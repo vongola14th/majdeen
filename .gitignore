@@ -1,0 +1,31 @@
+# dependensi
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# build
+/.next/
+/out/
+/build
+
+# lain-lain
+.DS_Store
+*.pem
+
+# log debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# berkas env lokal (JANGAN commit nilai asli)
+.env
+.env*.local
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts

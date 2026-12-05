@@ -1,0 +1,561 @@
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+/* ==============================================================================
+ * SISTEM DESAIN ARKANACBT (Bagian 2A)
+ * Prinsip utama: Keterbacaan tinggi, palet terkunci (Biru utama, Hijau sukses,
+ * Oranye perhatian — TANPA kuning, Merah kesalahan), kontras WCAG AA.
+ * ============================================================================== */
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-arabic-amiri: 'Amiri', serif;
+  --font-arabic-naskh: 'Noto Naskh Arabic', serif;
+
+  /* Keluarga Biru (Warna Utama) */
+  --color-biru-tua: #1e3a8a;
+  --color-biru-utama: #2563eb;
+  --color-biru-hover: #1d4ed8;
+  --color-biru-muda: #dbeafe;
+  --color-biru-sangat-muda: #eff6ff;
+
+  /* Hijau (Aksen Sukses / Lulus) */
+  --color-hijau-sukses: #15803d;
+  --color-hijau-muda: #dcfce7;
+  --color-hijau-latar: #f0fdf4;
+
+  /* Oranye (Aksen Perhatian / Peringatan — Pengganti Kuning) */
+  --color-oranye-perhatian: #ea580c;
+  --color-oranye-cerah: #f97316;
+  --color-oranye-latar: #fff7ed;
+
+  /* Merah (Kesalahan / Tidak Lulus) */
+  --color-merah-error: #dc2626;
+  --color-merah-latar: #fef2f2;
+
+  /* Netral */
+  --color-latar-halaman: #f4f7fb;
+  --color-teks-utama: #0f172a;
+  --color-teks-sekunder: #334155;
+  --color-garis-kartu: #e2e8f0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-teks-utama);
+    background-color: var(--color-latar-halaman);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html.dark {
+    color: #f1f5f9;
+    background-color: #090d16;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  /* Pastikan elemen form minimal 16px di HP agar Safari iOS tidak auto-zoom */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Preferensi kurangi gerak hanya untuk animasi berulang terus-menerus */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse,
+  .animate-bounce {
+    animation-duration: 2s !important;
+  }
+}
+
+/* Kelas utilitas kartu dan tombol konsisten */
+.kartu-putih {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.05), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+}
+
+.dark .kartu-putih {
+  background-color: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.2);
+}
+
+/* Glassmorphism 2026 */
+.glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  -webkit-backdrop-filter: blur(4px) saturate(125%);
+  backdrop-filter: blur(4px) saturate(125%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    0 8px 24px -8px rgba(15, 23, 42, 0.08);
+}
+
+.dark .glass-card {
+  background: linear-gradient(
+    180deg,
+    rgba(17, 25, 44, 0.28) 0%,
+    rgba(10, 16, 30, 0.18) 100%
+  );
+  -webkit-backdrop-filter: blur(4px) saturate(125%);
+  backdrop-filter: blur(4px) saturate(125%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* Khusus card list katalog & riwayat: blur lembut + gradasi transparansi kiri pekat -> kanan lebih transparan */
+.glass-card-katalog {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.38) 45%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  -webkit-backdrop-filter: blur(3px) saturate(120%);
+  backdrop-filter: blur(3px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+}
+
+.dark .glass-card-katalog {
+  background: linear-gradient(
+    90deg,
+    rgba(17, 25, 44, 0.65) 0%,
+    rgba(14, 21, 38, 0.32) 45%,
+    rgba(10, 16, 30, 0.08) 100%
+  );
+  -webkit-backdrop-filter: blur(3px) saturate(120%);
+  backdrop-filter: blur(3px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Stat card pastel tint di Light Mode (mengikuti warna ikon) */
+html:not(.dark) .stat-card-blue {
+  background: linear-gradient(135deg, rgba(239, 246, 255, 0.94) 0%, rgba(219, 234, 254, 0.72) 100%);
+  border-color: rgba(191, 219, 254, 0.85);
+}
+html:not(.dark) .stat-card-indigo {
+  background: linear-gradient(135deg, rgba(238, 242, 255, 0.94) 0%, rgba(224, 231, 255, 0.72) 100%);
+  border-color: rgba(199, 210, 254, 0.85);
+}
+html:not(.dark) .stat-card-emerald {
+  background: linear-gradient(135deg, rgba(236, 253, 245, 0.94) 0%, rgba(209, 250, 229, 0.72) 100%);
+  border-color: rgba(167, 243, 208, 0.85);
+}
+html:not(.dark) .stat-card-orange {
+  background: linear-gradient(135deg, rgba(255, 247, 237, 0.94) 0%, rgba(254, 215, 170, 0.58) 100%);
+  border-color: rgba(253, 186, 116, 0.8);
+}
+
+/* Shadow elevasi pekat & merata (atas-bawah-kiri-kanan) khusus 4 kartu statistik */
+.shadow-kartu-stat {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 0 20px 0 rgba(15, 23, 42, 0.16),
+    0 0 8px 0 rgba(15, 23, 42, 0.1);
+}
+
+.dark .shadow-kartu-stat {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    0 0 22px 0 rgba(0, 0, 0, 0.95),
+    0 0 10px 0 rgba(0, 0, 0, 0.85);
+}
+
+/* Shadow bawah kartu modern: tegas di Light Mode, lembut di Dark Mode */
+.shadow-kartu-bawah {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    0 14px 28px -6px rgba(15, 23, 42, 0.16),
+    0 5px 12px -2px rgba(15, 23, 42, 0.08);
+}
+
+.dark .shadow-kartu-bawah {
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 10px 24px -6px rgba(0, 0, 0, 0.65),
+    0 4px 10px -2px rgba(0, 0, 0, 0.45);
+}
+
+.glass-topbar {
+  background-color: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+}
+
+.dark .glass-topbar {
+  background-color: rgba(9, 14, 28, 0.72);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-sidebar {
+  background-color: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border-right: 1px solid rgba(226, 232, 240, 0.75);
+}
+
+.dark .glass-sidebar {
+  background-color: rgba(9, 14, 28, 0.78);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Tekstur Grid Arsitektural + Dot Presisi untuk Kanvas Member */
+.bg-tekstur-member {
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(37, 99, 235, 0.18) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 16px 16px;
+}
+
+.dark .bg-tekstur-member {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 16px 16px;
+}
+
+/* Micro-animations */
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+}
+
+.dark .hover-lift:hover {
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+}
+
+.tombol-utama {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  background-color: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: background-color 150ms ease;
+  cursor: pointer;
+}
+
+.tombol-utama:hover:not(:disabled) {
+  background-color: #1d4ed8;
+}
+
+.tombol-utama:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tombol-sekunder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.tombol-sekunder:hover:not(:disabled) {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.dark .tombol-sekunder {
+  background-color: rgba(30, 41, 59, 0.8);
+  color: #f1f5f9;
+  border-color: rgba(51, 65, 85, 0.8);
+}
+
+.dark .tombol-sekunder:hover:not(:disabled) {
+  background-color: rgba(51, 65, 85, 0.9);
+  border-color: rgba(100, 116, 139, 0.8);
+}
+
+/* Dukungan konten teks kaya & teks Arab (RTL / Bidirectional) */
+.konten-soal {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: inherit;
+  background-color: transparent;
+  unicode-bidi: plaintext;
+}
+
+.konten-soal[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-noto-naskh), var(--font-amiri), var(--font-sans);
+}
+
+.konten-soal[dir="ltr"] {
+  direction: ltr;
+  text-align: left;
+}
+
+/* =========================================================
+   SISTEM MICRO-ANIMATION 2026 (GEMINI NEON SPEC)
+   ========================================================= */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-pop: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes q-in-next {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0) scale(0.985);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes q-out-next {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) scale(0.975);
+    filter: blur(3px);
+  }
+}
+
+@keyframes q-in-prev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0) scale(0.985);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes q-out-prev {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.975);
+    filter: blur(3px);
+  }
+}
+
+/* ========================================================================== */
+/* ANIMASI SOAL DAN PILIHAN GANDA (ARKANACBT 2026 SPEC)                      */
+/* ========================================================================== */
+
+/* 1. Soal Masuk: Dari atas ke bawah, dari blur transparan menjadi solid */
+@keyframes soal-slide-down-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(-24px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+/* 2. Soal & Jawaban Keluar: Ngeblur, transparan, dan menghilang */
+@keyframes soal-blur-fade-out {
+  0% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(0.97) translateY(-10px);
+  }
+}
+
+/* 3. Pilihan Ganda Masuk: Meluncur naik bertahap satu per satu */
+@keyframes opsi-slide-up-in {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.animate-soal-in {
+  animation: soal-slide-down-in 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-soal-out {
+  animation: soal-blur-fade-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+.animate-opsi-stagger {
+  opacity: 0;
+  animation: opsi-slide-up-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.glass-option-2026 {
+  transition: transform 220ms var(--ease-spring-pop), background-color 200ms ease, border-color 200ms ease, box-shadow 240ms var(--ease-spring);
+}
+
+.glass-option-selected-blue {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.14) 0%, rgba(30, 58, 138, 0.22) 100%) !important;
+  border-color: #3b82f6 !important;
+  box-shadow: inset 0 1px 0 0 rgba(191, 219, 254, 0.35), 0 0 0 1px rgba(59, 130, 246, 0.45), 0 0 20px -3px rgba(37, 99, 235, 0.4) !important;
+}
+
+@keyframes glassFadeUp {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.animate-stagger {
+  opacity: 0;
+  animation: glassFadeUp 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes lightSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+.animate-light-sweep {
+  animation: lightSweep 2.6s ease-in-out infinite;
+}
+
+@keyframes auroraFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.bg-aurora-lulus {
+  background: linear-gradient(135deg, #047857, #16a34a, #0d9488, #059669);
+  background-size: 240% 240%;
+  animation: auroraFlow 7s ease-in-out infinite;
+}
+
+.bg-aurora-gagal {
+  background: linear-gradient(135deg, #9f1239, #dc2626, #e11d48, #b91c1c);
+  background-size: 240% 240%;
+  animation: auroraFlow 7s ease-in-out infinite;
+}
+
+@keyframes melayangHalus {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-melayang-halus {
+  animation: melayangHalus 3.6s ease-in-out infinite;
+}
+
+@keyframes melayangJelas {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.animate-melayang-jelas {
+  animation: melayangJelas 2.4s ease-in-out infinite;
+}
+
+@keyframes pulseRingMagic {
+  0% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.78);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(59, 130, 246, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+  }
+}
+
+.animate-pulse-magic {
+  animation: pulseRingMagic 1.8s ease-out infinite;
+}

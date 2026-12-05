@@ -1,0 +1,126 @@
+import AppShellPeserta from "@/components/AppShellPeserta";
+import HalamanKatalogDanRiwayat, {
+  type ItemRiwayatPeserta,
+} from "@/components/HalamanKatalogDanRiwayat";
+import { wajibLogin } from "@/lib/auth";
+import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import type { PercobaanUjian, Ujian } from "@/types/database";
+
+export const dynamic = "force-dynamic";
+
+export default async function DaftarUjianPage() {
+  const [{ profil }, pengaturan] = await Promise.all([
+    wajibLogin({ wajibProfilLengkap: true }),
+    ambilPengaturanSitus(),
+  ]);
+
+  const adminDb = buatKlienSupabaseAdmin();
+
+  // Ambil daftar ulangan terbit & seluruh percobaan pengguna secara paralel
+  const [{ data: daftarUjianRaw }, { data: percobaanListRaw }] =
+    await Promise.all([
+      adminDb
+        .from("ujian")
+        .select("*")
+        .eq("status", "terbit")
+        .order("created_at", { ascending: false }),
+      adminDb
+        .from("percobaan_ujian")
+        .select(
+          "id, ujian_id, status, nilai, grade, lulus, jumlah_benar, total_soal, durasi_detik, waktu_mulai, waktu_selesai, created_at, ujian:ujian_id(judul, nilai_kelulusan), sertifikat:sertifikat(id, status)"
+        )
+        .eq("peserta_id", profil.id)
+        .order("created_at", { ascending: false }),
+    ]);
+
+  const daftarUjian = (daftarUjianRaw || []) as Ujian[];
+
+  const percobaanList = (percobaanListRaw || []) as any[];
+
+  // Kelompokkan percobaan per ulangan untuk status katalog
+  const percobaanPerUjian: Record<string, PercobaanUjian[]> = {};
+  for (const p of percobaanList) {
+    if (!percobaanPerUjian[p.ujian_id]) {
+      percobaanPerUjian[p.ujian_id] = [];
+    }
+    percobaanPerUjian[p.ujian_id].push(p as PercobaanUjian);
+  }
+
+  // Format data riwayat untuk Tab Riwayat Saya
+  const daftarRiwayat: ItemRiwayatPeserta[] = percobaanList.map((r: any) => {
+    const cert = Array.isArray(r.sertifikat) ? r.sertifikat[0] : r.sertifikat;
+    return {
+      id: r.id,
+      ujian_id: r.ujian_id,
+      judul_ujian: r.ujian?.judul || "Ujian",
+      nilai_kelulusan: r.ujian?.nilai_kelulusan ?? 70,
+      status: r.status,
+      nilai: Number(r.nilai || 0),
+      grade: r.grade || null,
+      lulus: Boolean(r.lulus),
+      jumlah_benar: r.jumlah_benar || 0,
+      total_soal: r.total_soal || 0,
+      durasi_detik: r.durasi_detik || null,
+      waktu_mulai: r.waktu_mulai,
+      waktu_selesai: r.waktu_selesai,
+      sertifikat_id: cert?.status === "valid" ? cert.id : null,
+    };
+  });
+
+  // 3. Ambil jumlah sertifikat peserta
+  const { count: hitungSertifikat } = await adminDb
+    .from("sertifikat")
+    .select("*", { count: "exact", head: true })
+    .eq("peserta_id", profil.id)
+    .eq("status", "valid");
+
+  const totalSertifikatPeserta = hitungSertifikat || 0;
+
+  // 4. Hitung jumlah soal aktif per ulangan
+  const { data: soalAktifList } = await adminDb
+    .from("soal")
+    .select("ujian_id")
+    .eq("status", "aktif")
+    .eq("dihapus", false);
+
+  const jumlahSoalPerUjian: Record<string, number> = {};
+  for (const s of soalAktifList || []) {
+    jumlahSoalPerUjian[s.ujian_id] = (jumlahSoalPerUjian[s.ujian_id] || 0) + 1;
+  }
+
+  // Statistik ringkas peserta
+  const ulanganDiikutiSet = new Set(
+    percobaanList.filter((p) => p.status !== "dianulir").map((p) => p.ujian_id)
+  );
+  const ulanganLulusSet = new Set(
+    percobaanList.filter((p) => p.lulus).map((p) => p.ujian_id)
+  );
+
+  const totalDiikuti = ulanganDiikutiSet.size;
+  const totalLulus = ulanganLulusSet.size;
+
+  // Sapaan islami
+  const sapaanWaktu = "Assalamu'alaikum";
+
+  return (
+    <AppShellPeserta
+      namaSitus={pengaturan.nama_situs}
+      namaPengguna={profil.nama_lengkap}
+      peran={profil.peran}
+    >
+      <HalamanKatalogDanRiwayat
+        daftarUjian={daftarUjian}
+        daftarRiwayat={daftarRiwayat}
+        percobaanPerUjian={percobaanPerUjian}
+        jumlahSoalPerUjian={jumlahSoalPerUjian}
+        totalSertifikatPeserta={totalSertifikatPeserta}
+        totalDiikuti={totalDiikuti}
+        totalLulus={totalLulus}
+        sapaanWaktu={sapaanWaktu}
+        namaPeserta={profil.nama_lengkap || profil.email?.split("@")[0] || "Peserta"}
+        namaSitus={pengaturan.nama_situs}
+      />
+    </AppShellPeserta>
+  );
+}

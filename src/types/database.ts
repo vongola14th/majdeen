@@ -1,0 +1,267 @@
+export type PeranPengguna = "admin" | "editor_soal" | "peserta";
+
+export interface Profil {
+  id: string;
+  email: string;
+  nama_lengkap: string | null;
+  nomor_whatsapp: string | null;
+  peran: PeranPengguna;
+  profil_lengkap: boolean;
+  created_at?: string;
+  updated_at?: string;
+  dibuat_pada?: string;
+  diperbarui_pada?: string;
+}
+
+export interface PengaturanSitus {
+  id: number;
+  nama_situs: string;
+  deskripsi_situs?: string | null;
+  logo_url: string | null;
+  teks_sambutan?: string | null;
+  nilai_kelulusan_bawaan?: number;
+  nilai_kelulusan_default?: number;
+  batas_pelanggaran_bawaan?: number;
+  batas_pelanggaran_default?: number;
+  maks_percobaan_bawaan?: number | null;
+  grade_mumtaz_min?: number;
+  grade_jayyid_jiddan_min?: number;
+  grade_jayyid_min?: number;
+  leaderboard_publik?: boolean;
+  mode_beranda: "landing_page" | "langsung_login" | "landing" | "login" | "ujian";
+  sumber_landing: "bawaan" | "folder_khusus";
+  hero_judul?: string;
+  hero_deskripsi?: string;
+  hero_teks_tombol?: string;
+  hero_gambar_url?: string | null;
+  notif_terbit_aktif?: boolean;
+  notif_terbit_judul?: string | null;
+  notif_terbit_isi?: string | null;
+  updated_at?: string;
+  diperbarui_pada?: string;
+}
+
+export interface LandingSection {
+  id: string;
+  kode: string;
+  judul: string;
+  deskripsi: string | null;
+  konten_json: Record<string, unknown>;
+  gambar_url: string | null;
+  urutan: number;
+  aktif: boolean;
+  updated_at: string;
+}
+
+/**
+ * Kontrak props untuk folder khusus src/landing-custom/index.tsx (Bagian 5A).
+ * Hanya berisi data publik yang aman diserialkan — TANPA email dan TANPA WhatsApp.
+ */
+export interface LandingCustomProps {
+  namaSitus: string;
+  logoUrl: string | null;
+  teksSambutan: string | null;
+  sudahLogin: boolean;
+  urlLogin: "/login";
+  urlUjian: "/ujian";
+  urlLeaderboard: "/leaderboard" | null;
+  ujianPublik: Array<{
+    id: string;
+    judul: string;
+    deskripsi: string | null;
+  }>;
+  leaderboardPublik: Array<{
+    nama: string;
+    nilaiTerakhir: number;
+    rataRata: number;
+  }> | null;
+}
+
+export type StatusUjian = "draf" | "terbit" | "ditutup" | "arsip";
+export type ModeJadwal = "dadakan" | "terjadwal" | "berulang";
+export type TampilkanPembahasan = "tidak_pernah" | "setelah_ditutup" | "langsung";
+
+export interface Ujian {
+  id: string;
+  judul: string;
+  deskripsi: string | null;
+  petunjuk: string | null;
+  jumlah_soal_tampil: number;
+  timer_aktif: boolean;
+  durasi_menit: number;
+  nilai_kelulusan: number;
+  acak_soal: boolean;
+  acak_pilihan: boolean;
+  maks_percobaan: number | null;
+  mode_jadwal: ModeJadwal;
+  jadwal_mulai: string | null;
+  jadwal_selesai: string | null;
+  tampilkan_pembahasan: TampilkanPembahasan;
+  batas_pelanggaran: number;
+  status: StatusUjian;
+  dibuat_oleh: string | null;
+  created_at: string;
+  updated_at: string;
+  jumlah_soal?: number;
+}
+
+export type StatusSoal = "draf" | "aktif" | "arsip";
+export type ArahTeks = "ltr" | "rtl" | "auto";
+export type KunciJawaban = "A" | "B" | "C" | "D";
+
+export interface Soal {
+  id: string;
+  ujian_id: string;
+  kategori: string | null;
+  status: StatusSoal;
+  pertanyaan_html: string;
+  pertanyaan_dir: ArahTeks;
+  gambar_soal_url: string | null;
+  youtube_video_id: string | null;
+  pilihan_a_html: string;
+  pilihan_a_dir: ArahTeks;
+  pilihan_a_gambar_url: string | null;
+  pilihan_b_html: string;
+  pilihan_b_dir: ArahTeks;
+  pilihan_b_gambar_url: string | null;
+  pilihan_c_html: string;
+  pilihan_c_dir: ArahTeks;
+  pilihan_c_gambar_url: string | null;
+  pilihan_d_html: string;
+  pilihan_d_dir: ArahTeks;
+  pilihan_d_gambar_url: string | null;
+  kunci_jawaban: KunciJawaban;
+  pembahasan_html: string | null;
+  pembahasan_dir: ArahTeks;
+  pembahasan_gambar_url: string | null;
+  dihapus: boolean;
+  dibuat_oleh: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StatusPercobaan =
+  | "berlangsung"
+  | "selesai"
+  | "auto_submit_waktu"
+  | "auto_submit_pelanggaran"
+  | "dianulir";
+
+export interface PemetaanPilihan {
+  label: "A" | "B" | "C" | "D";
+  asal: "A" | "B" | "C" | "D";
+}
+
+export interface UrutanSoalItem {
+  soal_id: string;
+  pemetaan_pilihan: PemetaanPilihan[];
+}
+
+export interface PercobaanUjian {
+  id: string;
+  ujian_id: string;
+  peserta_id: string;
+  status: StatusPercobaan;
+  urutan_soal_json: UrutanSoalItem[];
+  waktu_mulai: string;
+  batas_waktu: string | null;
+  waktu_selesai: string | null;
+  durasi_detik: number | null;
+  jumlah_benar: number;
+  total_soal: number;
+  nilai: number;
+  lulus: boolean;
+  grade?: "mumtaz" | "jayyid_jiddan" | "jayyid" | null;
+  jumlah_pelanggaran: number;
+  alasan_anulir: string | null;
+  dianulir_oleh: string | null;
+  dianulir_pada: string | null;
+  created_at: string;
+}
+
+export interface JawabanPeserta {
+  id: string;
+  percobaan_id: string;
+  soal_id: string;
+  jawaban_dipilih: "A" | "B" | "C" | "D" | null;
+  ragu_ragu: boolean;
+  benar: boolean | null;
+  updated_at: string;
+}
+
+export interface LogPelanggaran {
+  id: string;
+  percobaan_id: string;
+  jenis: string;
+  keterangan: string | null;
+  terjadi_pada: string;
+}
+
+export interface SoalSiswa {
+  id: string;
+  nomor: number;
+  pertanyaan_html: string;
+  pertanyaan_dir: ArahTeks;
+  gambar_soal_url: string | null;
+  youtube_video_id: string | null;
+  pilihan: Array<{
+    label: "A" | "B" | "C" | "D";
+    html: string;
+    dir: ArahTeks;
+    gambar_url: string | null;
+  }>;
+}
+
+export type JenisElemenSertifikat = "teks" | "qr_code";
+
+export interface ElemenTemplateSertifikat {
+  id: string;
+  jenis: JenisElemenSertifikat;
+  placeholder: string;
+  teks_kustom?: string;
+  x_persen: number;
+  y_persen: number;
+  lebar_persen: number;
+  tinggi_persen?: number;
+  font_family: string;
+  font_size_pt: number;
+  font_weight: "normal" | "bold" | "600" | "700" | "800";
+  font_style: "normal" | "italic";
+  warna: string;
+  text_align: "left" | "center" | "right" | "justify";
+  word_wrap: boolean;
+  ukuran_qr?: number;
+}
+
+export interface TemplateSertifikat {
+  id: string;
+  nama: string;
+  adalah_bawaan: boolean;
+  aktif: boolean;
+  latar_path: string | null;
+  lebar_asli: number;
+  tinggi_asli: number;
+  elemen_json: ElemenTemplateSertifikat[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Sertifikat {
+  id: string;
+  kode_verifikasi: string;
+  percobaan_id: string;
+  peserta_id: string;
+  ujian_id: string;
+  template_id: string | null;
+  snapshot_data_json: {
+    nama_peserta: string;
+    judul_ujian: string;
+    nilai: number;
+    tanggal_lulus: string;
+    kode_verifikasi: string;
+    penyelenggara: string;
+  };
+  snapshot_template_json: TemplateSertifikat;
+  status: "valid" | "dibatalkan";
+  terbit_pada: string;
+}
