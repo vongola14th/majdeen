@@ -41,6 +41,22 @@ export default function PengaturanSitusForm({
   const [identities, setIdentities] = useState<UserIdentity[]>([]);
   const [sedangTautkan, setSedangTautkan] = useState(false);
   const [sedangPutus, setSedangPutus] = useState(false);
+  const [googleAktif, setGoogleAktif] = useState(true);
+
+  useEffect(() => {
+    let aktif = true;
+    fetch("/api/auth/google-status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { googleAktif?: boolean } | null) => {
+        if (aktif && typeof data?.googleAktif === "boolean") {
+          setGoogleAktif(data.googleAktif);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, []);
 
   // State Pengaturan Situs
   const [namaSitus, setNamaSitus] = useState(pengaturanAwal.nama_situs);
@@ -523,15 +539,30 @@ export default function PengaturanSitusForm({
                     <span>{sedangPutus ? "Melepas..." : "Putus Tautan Google"}</span>
                   </button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={tanganiTautkanGoogle}
-                    disabled={sedangTautkan}
-                    className="inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563eb] text-sm font-bold text-white shadow-xs hover:bg-[#1d4ed8] transition-all"
-                  >
-                    <LinkIcon className="h-4 w-4" />
-                    <span>{sedangTautkan ? "Mengarahkan..." : "Tautkan Akun Google"}</span>
-                  </button>
+                  <div className="flex flex-col items-start sm:items-end gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (googleAktif) tanganiTautkanGoogle();
+                      }}
+                      disabled={sedangTautkan || !googleAktif}
+                      className={`inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold shadow-xs transition-all ${
+                        googleAktif
+                          ? "bg-[#2563eb] text-white hover:bg-[#1d4ed8]"
+                          : "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed opacity-70"
+                      }`}
+                    >
+                      <LinkIcon className="h-4 w-4" />
+                      <span>
+                        {sedangTautkan ? "Mengarahkan..." : "Tautkan Akun Google"}
+                      </span>
+                    </button>
+                    {!googleAktif && (
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                        Login Google belum diaktifkan di Supabase.
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

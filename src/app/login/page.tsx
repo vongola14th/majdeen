@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Antigravity from "@/components/Antigravity";
 import LoginForm from "@/components/LoginForm";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { cekGoogleAuthAktif } from "@/lib/google-auth";
 import { cekStatusInstalasi } from "@/lib/instalasi";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 
@@ -16,9 +17,10 @@ export default async function LoginPage() {
     redirect("/install");
   }
 
-  const [pengguna, pengaturan] = await Promise.all([
+  const [pengguna, pengaturan, googleAktif] = await Promise.all([
     dapatkanPenggunaSaatIni(),
     ambilPengaturanSitus(),
+    cekGoogleAuthAktif(),
   ]);
   if (pengguna) {
     if (
@@ -48,7 +50,7 @@ export default async function LoginPage() {
       </div>
 
       <div className="relative z-10 flex-1 md:flex-none flex flex-col md:items-center md:justify-center w-full">
-        <LoginForm namaSitus={pengaturan.nama_situs} />
+        <LoginForm namaSitus={pengaturan.nama_situs} googleAktif={googleAktif} />
       </div>
     </div>
   );

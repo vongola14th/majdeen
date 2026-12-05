@@ -43,6 +43,22 @@ export default function ProfilForm({
   const [sukses, setSukses] = useState<string | null>(null);
 
   const [identitas, setIdentitas] = useState<IdentitasRingkas[]>([]);
+  const [googleAktif, setGoogleAktif] = useState(true);
+
+  useEffect(() => {
+    let aktif = true;
+    fetch("/api/auth/google-status")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { googleAktif?: boolean } | null) => {
+        if (aktif && typeof data?.googleAktif === "boolean") {
+          setGoogleAktif(data.googleAktif);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, []);
   const [memuatIdentitas, setMemuatIdentitas] = useState(true);
 
   useEffect(() => {
@@ -351,14 +367,28 @@ export default function ProfilForm({
                   <span>Lepas Tautan Google</span>
                 </button>
               ) : (
-                <button
-                  type="button"
-                  onClick={tanganiTautkanGoogle}
-                  className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 px-4 py-2 text-xs font-bold text-blue-600 dark:text-blue-400 hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition-colors shadow-xs cursor-pointer"
-                >
-                  <Link2 className="h-4 w-4" />
-                  <span>Hubungkan Akun Google</span>
-                </button>
+                <div className="flex flex-col items-start sm:items-end gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (googleAktif) tanganiTautkanGoogle();
+                    }}
+                    disabled={!googleAktif}
+                    className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition-colors shadow-xs ${
+                      googleAktif
+                        ? "border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100/70 dark:hover:bg-blue-900/40 cursor-pointer"
+                        : "border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 opacity-60 cursor-not-allowed"
+                    }`}
+                  >
+                    <Link2 className="h-4 w-4" />
+                    <span>Hubungkan Akun Google</span>
+                  </button>
+                  {!googleAktif && (
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                      Login Google belum diaktifkan oleh Admin.
+                    </span>
+                  )}
+                </div>
               )}
             </div>
           </div>

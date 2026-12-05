@@ -8,6 +8,7 @@ import AdminSidebar from "./AdminSidebar";
 import AdminTopbar from "./AdminTopbar";
 import BannerMigrasiAdmin from "./BannerMigrasiAdmin";
 import BannerUpdateVersi from "./BannerUpdateVersi";
+import ModalAktivasiGoogleAdmin from "./ModalAktivasiGoogleAdmin";
 import RippleGrid from "./ui/RippleGrid";
 import type { PeranPengguna } from "@/types/database";
 
@@ -16,6 +17,7 @@ interface AdminLayoutShellProps {
   namaPengguna: string | null;
   peran: PeranPengguna;
   email?: string | null;
+  googleAktif?: boolean;
   children: React.ReactNode;
 }
 
@@ -24,11 +26,13 @@ export default function AdminLayoutShell({
   namaPengguna,
   peran,
   email,
+  googleAktif = true,
   children,
 }: AdminLayoutShellProps) {
   const pathname = usePathname();
   const [mobileTerbuka, setMobileTerbuka] = useState(false);
   const [adalahModeGelap, setAdalahModeGelap] = useState(false);
+  const [modalGoogleTerbuka, setModalGoogleTerbuka] = useState(false);
   const adalahAdmin = peran === "admin";
 
   useEffect(() => {
@@ -94,8 +98,14 @@ export default function AdminLayoutShell({
           onBukaMobile={() => setMobileTerbuka(true)}
         />
         <main className="flex-1 w-full max-w-7xl mx-auto p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8">
-          {adalahAdmin && <BannerUpdateVersi />}
-          {adalahAdmin && <BannerMigrasiAdmin />}
+          {adalahAdmin && (
+            <ModalAktivasiGoogleAdmin
+              googleAktifAwal={googleAktif}
+              onTerbukaChange={setModalGoogleTerbuka}
+            />
+          )}
+          {adalahAdmin && !modalGoogleTerbuka && <BannerUpdateVersi />}
+          {adalahAdmin && !modalGoogleTerbuka && <BannerMigrasiAdmin />}
           {children}
         </main>
       </div>

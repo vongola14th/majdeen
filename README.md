@@ -96,6 +96,22 @@ Sistem ArkanaCBT telah selesai dibangun secara lengkap dari **Fase 1 hingga Fase
    - `anon public` key (atau `Publishable key`) -> untuk `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `service_role` key (atau `Secret key`) -> untuk `SUPABASE_SERVICE_ROLE_KEY` (**rahasia, hanya di server**)
 
+### D. Cara Memperbarui Aplikasi ke Versi Terbaru
+Saat versi baru dirilis, admin akan melihat pemberitahuan **"Pembaruan ArkanaCBT tersedia"** di halaman `/admin`. Cara memasangnya tergantung metode instalasi awal Anda:
+
+- **Jika Anda memasang lewat Jalur Fork:**
+  1. Buka repositori fork milik Anda di GitHub.
+  2. Klik **Sync fork -> Update branch**, lalu tunggu ~1 menit hingga Vercel selesai deploy otomatis.
+- **Jika Anda memasang lewat Tombol *Deploy with Vercel*:**
+  Karena Vercel membuatkan repositori baru yang berdiri sendiri, jalankan perintah berikut sekali saja di folder proyek lokal Anda (atau *clone* dulu repo GitHub milik Anda):
+  ```bash
+  git remote add upstream https://github.com/azulzulzul/arkanacbt.git
+  git pull upstream main --allow-unrelated-histories
+  git push origin main
+  ```
+  *(Untuk pembaruan berikutnya, cukup jalankan `git pull upstream main && git push origin main`.)*
+- **Terakhir:** Buka kembali halaman `/admin`. Jika versi baru memerlukan pembaruan database, klik tombol **Perbarui Sekarang** pada banner yang muncul.
+
 ---
 
 ## 4. Mengaktifkan Login Email + Kata Sandi dan Google

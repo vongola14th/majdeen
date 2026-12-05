@@ -39,43 +39,44 @@ export async function GET() {
       });
     }
 
-    const headers = {
-      Accept: "application/vnd.github+json",
-      "User-Agent": "ArkanaCBT-VersionCheck",
-    };
-
     let versiTerbaru = "";
     let tautanRilis = `https://github.com/${REPO_PUBLIK}/releases`;
 
-    // 1. Coba ambil dari GitHub Releases terlebih dahulu
-    const resRelease = await fetch(
-      `https://api.github.com/repos/${REPO_PUBLIK}/releases/latest`,
-      { headers, next: { revalidate: 3600 } }
+    // 1. Cek bebas rate-limit via redirect 302 pada github.com/<repo>/releases/latest
+    const resRedirect = await fetch(
+      `https://github.com/${REPO_PUBLIK}/releases/latest`,
+      {
+        method: "HEAD",
+        redirect: "manual",
+        headers: { "User-Agent": "ArkanaCBT-VersionCheck" },
+        next: { revalidate: 900 },
+        signal: AbortSignal.timeout(4000),
+      }
     ).catch(() => null);
 
-    if (resRelease?.ok) {
-      const data = (await resRelease.json()) as {
-        tag_name?: string;
-        html_url?: string;
-      };
-      if (data.tag_name) {
-        versiTerbaru = data.tag_name.replace(/^v/i, "");
-        if (data.html_url) tautanRilis = data.html_url;
-      }
+    const lokasi = resRedirect?.headers.get("location") || "";
+    const matchTag = lokasi.match(/\/releases\/tag\/([^/?#]+)/i);
+    if (matchTag?.[1]) {
+      const tagAsli = decodeURIComponent(matchTag[1]);
+      versiTerbaru = tagAsli.replace(/^v/i, "");
+      tautanRilis = lokasi;
     }
 
-    // 2. Fallback ke tag Git terbaru jika belum ada GitHub Release formal
+    // 2. Fallback bebas rate-limit via raw package.json di branch main
     if (!versiTerbaru) {
-      const resTags = await fetch(
-        `https://api.github.com/repos/${REPO_PUBLIK}/tags?per_page=1`,
-        { headers, next: { revalidate: 3600 } }
+      const resRaw = await fetch(
+        `https://raw.githubusercontent.com/${REPO_PUBLIK}/main/package.json`,
+        {
+          headers: { "User-Agent": "ArkanaCBT-VersionCheck" },
+          next: { revalidate: 900 },
+          signal: AbortSignal.timeout(4000),
+        }
       ).catch(() => null);
 
-      if (resTags?.ok) {
-        const tags = (await resTags.json()) as Array<{ name?: string }>;
-        if (tags[0]?.name) {
-          versiTerbaru = tags[0].name.replace(/^v/i, "");
-          tautanRilis = `https://github.com/${REPO_PUBLIK}/releases/tag/${encodeURIComponent(tags[0].name)}`;
+      if (resRaw?.ok) {
+        const dataPkg = (await resRaw.json()) as { version?: string };
+        if (dataPkg.version) {
+          versiTerbaru = dataPkg.version.replace(/^v/i, "");
         }
       }
     }

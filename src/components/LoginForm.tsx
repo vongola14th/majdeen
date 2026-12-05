@@ -19,7 +19,13 @@ import { buatKlienSupabaseBrowser } from "@/lib/supabase/client";
 
 type ModeForm = "masuk" | "daftar" | "lupa";
 
-export default function LoginForm({ namaSitus }: { namaSitus: string }) {
+export default function LoginForm({
+  namaSitus,
+  googleAktif = true,
+}: {
+  namaSitus: string;
+  googleAktif?: boolean;
+}) {
   const router = useRouter();
   const supabase = buatKlienSupabaseBrowser();
 
@@ -277,9 +283,20 @@ export default function LoginForm({ namaSitus }: { namaSitus: string }) {
             <>
               <button
                 type="button"
-                onClick={tanganiGoogle}
-                disabled={memuat}
-                className="flex h-10 md:h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 px-4 text-sm font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition-colors hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                onClick={() => {
+                  if (googleAktif) tanganiGoogle();
+                }}
+                disabled={memuat || !googleAktif}
+                title={
+                  googleAktif
+                    ? "Lanjutkan dengan Google"
+                    : "Masuk dengan Google belum diaktifkan oleh Admin"
+                }
+                className={`flex h-10 md:h-11 w-full items-center justify-center gap-2.5 rounded-xl border px-4 text-sm font-semibold shadow-2xs transition-colors ${
+                  googleAktif
+                    ? "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+                    : "border-slate-200/80 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/40 text-slate-400 dark:text-slate-500 opacity-60 grayscale cursor-not-allowed"
+                }`}
               >
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -301,6 +318,11 @@ export default function LoginForm({ namaSitus }: { namaSitus: string }) {
                 </svg>
                 <span>Lanjutkan dengan Google</span>
               </button>
+              {!googleAktif && (
+                <p className="mt-1.5 text-center text-[11px] text-slate-400 dark:text-slate-500">
+                  Masuk dengan Google belum diaktifkan oleh Admin.
+                </p>
+              )}
 
               <div className="my-3 md:my-5 flex items-center gap-3">
                 <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />

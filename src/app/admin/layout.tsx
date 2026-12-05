@@ -1,4 +1,5 @@
 import { wajibLogin } from "@/lib/auth";
+import { cekGoogleAuthAktif } from "@/lib/google-auth";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import AdminLayoutShell from "@/components/AdminLayoutShell";
 
@@ -9,12 +10,13 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [{ user, profil }, pengaturan] = await Promise.all([
+  const [{ user, profil }, pengaturan, googleAktif] = await Promise.all([
     wajibLogin({
       peranDiizinkan: ["admin", "editor_soal"],
       wajibProfilLengkap: true,
     }),
     ambilPengaturanSitus(),
+    cekGoogleAuthAktif(),
   ]);
 
   return (
@@ -23,6 +25,7 @@ export default async function AdminLayout({
       namaPengguna={profil.nama_lengkap}
       peran={profil.peran}
       email={user.email}
+      googleAktif={googleAktif}
     >
       {children}
     </AdminLayoutShell>

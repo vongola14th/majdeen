@@ -1,0 +1,22 @@
+name: Cek Integritas Atribusi ArkanaCBT
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  cek-atribusi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verifikasi integritas atribusi
+        run: node scripts/cek-atribusi.mjs
