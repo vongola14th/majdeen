@@ -102,14 +102,15 @@ Saat versi baru dirilis, admin akan melihat pemberitahuan **"Pembaruan ArkanaCBT
 - **Jika Anda memasang lewat Jalur Fork:**
   1. Buka repositori fork milik Anda di GitHub.
   2. Klik **Sync fork -> Update branch**, lalu tunggu ~1 menit hingga Vercel selesai deploy otomatis.
-- **Jika Anda memasang lewat Tombol *Deploy with Vercel*:**
-  Karena Vercel membuatkan repositori baru yang berdiri sendiri, jalankan perintah berikut sekali saja di folder proyek lokal Anda (atau *clone* dulu repo GitHub milik Anda):
+- **Jika Anda memasang lewat Tombol *Deploy with Vercel* (100% Online tanpa download ke PC):**
+  1. Buka repositori GitHub milik Anda di browser, klik tombol hijau **`<> Code`** -> tab **Codespaces** -> **Create codespace on main**.
+  2. Setelah terminal muncul di browser, tempel & jalankan:
   ```bash
   git remote add upstream https://github.com/azulzulzul/arkanacbt.git
-  git pull upstream main --allow-unrelated-histories
+  git pull upstream main --no-rebase --allow-unrelated-histories -X theirs --no-edit
   git push origin main
   ```
-  *(Untuk pembaruan berikutnya, cukup jalankan `git pull upstream main && git push origin main`.)*
+  *(Tutup Codespace setelah selesai. Untuk pembaruan berikutnya, cukup `git pull upstream main --no-rebase -X theirs --no-edit && git push origin main`.)*
 - **Terakhir:** Buka kembali halaman `/admin`. Jika versi baru memerlukan pembaruan database, klik tombol **Perbarui Sekarang** pada banner yang muncul.
 
 ---

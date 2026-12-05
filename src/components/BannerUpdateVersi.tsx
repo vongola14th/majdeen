@@ -21,7 +21,7 @@ interface InfoVersi {
 const KUNCI_TUTUP_SESI = "arkana_tutup_banner_update_versi";
 
 const PERINTAH_UPDATE_CLONE = `git remote add upstream https://github.com/azulzulzul/arkanacbt.git
-git pull upstream main --allow-unrelated-histories
+git pull upstream main --no-rebase --allow-unrelated-histories -X theirs --no-edit
 git push origin main`;
 
 export default function BannerUpdateVersi() {
@@ -177,47 +177,66 @@ export default function BannerUpdateVersi() {
                 </ol>
               </div>
 
-              {/* Cara 2: Tombol Deploy with Vercel */}
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2">
+              {/* Cara 2: Tombol Deploy with Vercel (100% Online via Codespaces) */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
                 <p className="font-bold text-slate-900 dark:text-white">
                   2. Jika dulu memasang lewat Tombol &ldquo;Deploy with
-                  Vercel&rdquo;
+                  Vercel&rdquo; (100% Online)
                 </p>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Saat tombol <em>Deploy with Vercel</em> diklik, Vercel
-                  membuatkan repositori baru yang berdiri sendiri di akun GitHub
-                  Anda, sehingga tidak ada tombol <em>Sync fork</em>. Untuk
-                  mengambil fitur baru, buka folder proyek Anda di komputer
-                  (atau <em>clone</em> dulu repo GitHub Anda), lalu jalankan
-                  perintah berikut di Terminal / Git Bash:
+                  Tidak perlu mengunduh file ke komputer. Anda bisa memperbarui
+                  langsung dari browser lewat <strong>GitHub Codespaces</strong>{" "}
+                  (gratis):
                 </p>
+                <ol className="list-decimal pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                  <li>Buka repositori GitHub milik Anda di browser.</li>
+                  <li>
+                    Klik tombol hijau <strong>&lt;&gt; Code</strong> → tab{" "}
+                    <strong>Codespaces</strong> →{" "}
+                    <strong>Create codespace on main</strong>.
+                  </li>
+                  <li>
+                    Setelah terminal muncul di browser, salin &amp; jalankan
+                    perintah berikut:
+                  </li>
+                </ol>
 
-                <div className="relative rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-slate-100 p-3 font-mono text-[11px] leading-relaxed overflow-x-auto">
-                  <button
-                    type="button"
-                    onClick={salinPerintah}
-                    className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-[10px] font-sans font-bold text-slate-200"
-                  >
-                    {tersalin ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-400" />
-                        <span>Tersalin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        <span>Salin</span>
-                      </>
-                    )}
-                  </button>
-                  <pre className="pr-14">{PERINTAH_UPDATE_CLONE}</pre>
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-slate-100 overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800 bg-slate-950/60">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Terminal Codespaces
+                    </span>
+                    <button
+                      type="button"
+                      onClick={salinPerintah}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[10px] font-bold text-slate-200"
+                    >
+                      {tersalin ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-400" />
+                          <span>Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Salin</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="p-3 font-mono text-[11px] leading-relaxed overflow-x-auto">
+                    {PERINTAH_UPDATE_CLONE}
+                  </pre>
                 </div>
 
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Catatan: baris pertama (<code>git remote add upstream</code>)
-                  dan <code>--allow-unrelated-histories</code> hanya perlu
-                  sekali di update pertama. Untuk update berikutnya cukup{" "}
-                  <code>git pull upstream main && git push origin main</code>.
+                  Setelah selesai, tutup Codespace dan tunggu ~1 menit hingga
+                  Vercel deploy ulang. Untuk update berikutnya, cukup jalankan{" "}
+                  <code>
+                    git pull upstream main --no-rebase -X theirs --no-edit &amp;&amp;
+                    git push origin main
+                  </code>
+                  .
                 </p>
               </div>
 
