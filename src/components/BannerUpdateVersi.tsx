@@ -78,18 +78,23 @@ export default function BannerUpdateVersi() {
 
   return (
     <>
-      <div className="mb-4 rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/90 dark:bg-blue-950/50 px-3.5 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/70 text-[#2563eb] dark:text-blue-300">
+      <div className="mb-4 rounded-2xl border border-blue-400/35 bg-gradient-to-r from-[#1e3a8a] via-[#2563eb] to-[#4338ca] px-4 py-3.5 shadow-lg shadow-blue-600/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/25 text-white">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="min-w-0 text-xs sm:text-sm">
-            <p className="font-bold text-slate-900 dark:text-white">
-              Pembaruan ArkanaCBT tersedia: v{info.versiTerbaru}
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              Versi Anda saat ini v{info.versiSaatIni}. Ikuti panduan update agar
-              mendapat fitur & perbaikan terbaru.
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                Update Tersedia
+              </span>
+              <p className="font-extrabold text-white">
+                ArkanaCBT v{info.versiTerbaru}
+              </p>
+            </div>
+            <p className="text-xs text-blue-100 mt-0.5">
+              Versi Anda saat ini v{info.versiSaatIni}. Perbarui sekarang untuk
+              mendapatkan fitur &amp; perbaikan terbaru.
             </p>
           </div>
         </div>
@@ -98,7 +103,7 @@ export default function BannerUpdateVersi() {
           <button
             type="button"
             onClick={() => setModalPanduanTerbuka(true)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white hover:bg-blue-50 px-3.5 py-1.5 text-xs font-extrabold text-[#1d4ed8] shadow-sm transition-colors cursor-pointer"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span>Cara Update</span>
@@ -108,7 +113,7 @@ export default function BannerUpdateVersi() {
             href={info.tautanRilis || "https://github.com/azulzulzul/arkanacbt"}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-blue-200 dark:border-blue-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-white/25 bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
           >
             <span>Lihat Rilis</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -119,7 +124,7 @@ export default function BannerUpdateVersi() {
             onClick={tanganiTutup}
             aria-label="Tutup pemberitahuan pembaruan"
             title="Tutup sementara"
-            className="rounded-xl p-1.5 text-slate-500 dark:text-slate-400 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+            className="rounded-xl p-1.5 text-blue-100 hover:bg-white/15 hover:text-white transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
