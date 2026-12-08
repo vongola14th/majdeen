@@ -7,7 +7,7 @@ import { LayoutDashboard, BookOpen, BarChart3, Settings, Menu } from "lucide-rea
 import AdminSidebar from "./AdminSidebar";
 import AdminTopbar from "./AdminTopbar";
 import BannerMigrasiAdmin from "./BannerMigrasiAdmin";
-import BannerUpdateVersi from "./BannerUpdateVersi";
+import BannerUpdateVersi, { type InfoVersiRilis } from "./BannerUpdateVersi";
 import ModalAktivasiGoogleAdmin from "./ModalAktivasiGoogleAdmin";
 import RippleGrid from "./ui/RippleGrid";
 import type { PeranPengguna } from "@/types/database";
@@ -33,7 +33,25 @@ export default function AdminLayoutShell({
   const [mobileTerbuka, setMobileTerbuka] = useState(false);
   const [adalahModeGelap, setAdalahModeGelap] = useState(false);
   const [modalGoogleTerbuka, setModalGoogleTerbuka] = useState(false);
+  const [infoVersi, setInfoVersi] = useState<InfoVersiRilis | null>(null);
+  const [modalVersiTerbuka, setModalVersiTerbuka] = useState(false);
   const adalahAdmin = peran === "admin";
+
+  useEffect(() => {
+    if (!adalahAdmin) return;
+    let aktif = true;
+    fetch("/api/admin/versi", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: InfoVersiRilis | null) => {
+        if (aktif && data) {
+          setInfoVersi(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      aktif = false;
+    };
+  }, [adalahAdmin]);
 
   useEffect(() => {
     const cekTema = () => {
@@ -96,6 +114,8 @@ export default function AdminLayoutShell({
         <AdminTopbar
           namaSitus={namaSitus}
           onBukaMobile={() => setMobileTerbuka(true)}
+          infoVersi={adalahAdmin ? infoVersi : null}
+          onBukaInfoVersi={() => setModalVersiTerbuka(true)}
         />
         <main className="flex-1 w-full max-w-7xl mx-auto p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8">
           {adalahAdmin && (
@@ -104,7 +124,14 @@ export default function AdminLayoutShell({
               onTerbukaChange={setModalGoogleTerbuka}
             />
           )}
-          {adalahAdmin && !modalGoogleTerbuka && <BannerUpdateVersi />}
+          {adalahAdmin && (
+            <BannerUpdateVersi
+              info={infoVersi}
+              tampilkanBanner={!modalGoogleTerbuka}
+              modalTerbuka={modalVersiTerbuka}
+              onUbahModal={setModalVersiTerbuka}
+            />
+          )}
           {adalahAdmin && !modalGoogleTerbuka && <BannerMigrasiAdmin />}
           {children}
         </main>

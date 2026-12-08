@@ -37,6 +37,16 @@ export interface PengaturanSitus {
   notif_terbit_aktif?: boolean;
   notif_terbit_judul?: string | null;
   notif_terbit_isi?: string | null;
+  notif_pengingat_aktif?: boolean;
+  notif_pengingat_jam?: number;
+  notif_pengingat_interval_hari?: number;
+  notif_pengingat_maks_hari?: number;
+  notif_pengingat_judul?: string | null;
+  notif_pengingat_isi?: string | null;
+  notif_pembahasan_aktif?: boolean;
+  notif_pembahasan_judul?: string | null;
+  notif_pembahasan_isi?: string | null;
+  tanya_ustadz_aktif?: boolean;
   updated_at?: string;
   diperbarui_pada?: string;
 }
@@ -98,8 +108,13 @@ export interface Ujian {
   jadwal_selesai: string | null;
   tampilkan_pembahasan: TampilkanPembahasan;
   batas_pelanggaran: number;
+  aktif_pesan_peserta?: boolean;
+  prompt_pesan_peserta?: string | null;
   status: StatusUjian;
   dibuat_oleh: string | null;
+  terakhir_pengingat_pada?: string | null;
+  jumlah_pengingat_terkirim?: number;
+  notif_pembahasan_terkirim?: boolean;
   created_at: string;
   updated_at: string;
   jumlah_soal?: number;
@@ -107,7 +122,9 @@ export interface Ujian {
 
 export type StatusSoal = "draf" | "aktif" | "arsip";
 export type ArahTeks = "ltr" | "rtl" | "auto";
-export type KunciJawaban = "A" | "B" | "C" | "D";
+export type HurufOpsi = "A" | "B" | "C" | "D";
+/** Format tunggal ("A") atau multi-jawaban terurut ("A,C" / "A,B,D") */
+export type KunciJawaban = string;
 
 export interface Soal {
   id: string;
@@ -136,6 +153,9 @@ export interface Soal {
   pembahasan_gambar_url: string | null;
   dihapus: boolean;
   dibuat_oleh: string | null;
+  terakhir_pengingat_pada?: string | null;
+  jumlah_pengingat_terkirim?: number;
+  notif_pembahasan_terkirim?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -176,6 +196,30 @@ export interface PercobaanUjian {
   alasan_anulir: string | null;
   dianulir_oleh: string | null;
   dianulir_pada: string | null;
+  pesan_dilewati?: boolean;
+  created_at: string;
+}
+
+export type KategoriPesanPeserta = "pertanyaan" | "kritik_saran";
+export type SumberPesanPeserta = "pasca_ujian" | "tanya_ustadz";
+export type StatusBacaPesan = "belum_dibaca" | "sudah_dibaca" | "selesai";
+
+export interface PesanPeserta {
+  id: string;
+  ujian_id: string | null;
+  percobaan_id: string | null;
+  peserta_id: string | null;
+  sumber: SumberPesanPeserta;
+  kategori: KategoriPesanPeserta;
+  isi: string;
+  anonim: boolean;
+  status_baca: StatusBacaPesan;
+  balasan: string | null;
+  dibalas_oleh: string | null;
+  dibalas_pada: string | null;
+  judul_ujian_snapshot: string | null;
+  nama_peserta_snapshot: string | null;
+  nilai_snapshot: number | null;
   created_at: string;
 }
 
@@ -183,7 +227,7 @@ export interface JawabanPeserta {
   id: string;
   percobaan_id: string;
   soal_id: string;
-  jawaban_dipilih: "A" | "B" | "C" | "D" | null;
+  jawaban_dipilih: string | null;
   ragu_ragu: boolean;
   benar: boolean | null;
   updated_at: string;
@@ -200,6 +244,7 @@ export interface LogPelanggaran {
 export interface SoalSiswa {
   id: string;
   nomor: number;
+  jumlah_kunci?: number;
   pertanyaan_html: string;
   pertanyaan_dir: ArahTeks;
   gambar_soal_url: string | null;

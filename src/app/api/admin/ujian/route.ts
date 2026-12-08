@@ -3,6 +3,7 @@ import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { formatTemplateNotifikasi, kirimPushKeSemua } from "@/lib/push";
+import { kirimNotifPembahasanUjian } from "@/lib/notif-otomatis";
 import type { ModeJadwal, StatusUjian, TampilkanPembahasan } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +97,16 @@ function validasiPayloadUjian(body: Record<string, unknown>) {
     return { error: "Pengaturan tampilkan pembahasan tidak valid." };
   }
 
+  const aktifPesanPeserta =
+    body.aktif_pesan_peserta !== undefined
+      ? Boolean(body.aktif_pesan_peserta)
+      : false;
+  const promptPesanPeserta =
+    typeof body.prompt_pesan_peserta === "string" &&
+    body.prompt_pesan_peserta.trim()
+      ? body.prompt_pesan_peserta.trim().slice(0, 300)
+      : null;
+
   const status = (body.status as StatusUjian) || "draf";
   if (!STATUS_VALID.includes(status)) {
     return { error: "Status ujian tidak valid." };
@@ -118,6 +129,8 @@ function validasiPayloadUjian(body: Record<string, unknown>) {
       jadwal_selesai: jadwalSelesai,
       tampilkan_pembahasan: tampilkanPembahasan,
       batas_pelanggaran: batasPelanggaran,
+      aktif_pesan_peserta: aktifPesanPeserta,
+      prompt_pesan_peserta: promptPesanPeserta,
       status,
     },
   };
@@ -354,6 +367,20 @@ export async function PATCH(request: NextRequest) {
         }
       } catch {
         // Kegagalan push notifikasi tidak membatalkan penerbitan ujian
+      }
+    }
+
+    // Otomatis kirim push notifikasi pembahasan terbuka saat ujian ditutup
+    if (
+      ujianSebelum?.status !== "ditutup" &&
+      ujianSebelum?.status !== "arsip" &&
+      (validasi.data.status === "ditutup" || validasi.data.status === "arsip") &&
+      validasi.data.tampilkan_pembahasan === "setelah_ditutup"
+    ) {
+      try {
+        await kirimNotifPembahasanUjian(id);
+      } catch {
+        // Kegagalan push tidak membatalkan penutupan ujian
       }
     }
 

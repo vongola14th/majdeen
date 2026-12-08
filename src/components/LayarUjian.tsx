@@ -25,9 +25,10 @@ import type {
   SoalSiswa,
   Ujian,
 } from "@/types/database";
+import { parseDaftarJawaban } from "@/lib/jawaban";
 
 interface JawabanState {
-  jawaban_dipilih: "A" | "B" | "C" | "D" | null;
+  jawaban_dipilih: string | null;
   ragu_ragu: boolean;
 }
 
@@ -182,8 +183,10 @@ export default function LayarUjian({
           // Abaikan
         }
 
-        // Arahkan ke halaman hasil
-        router.push(`/ujian/${ujian.id}/hasil`);
+        // Arahkan ke halaman hasil dengan parameter percobaan_id & baru=1
+        router.push(
+          `/ujian/${ujian.id}/hasil?percobaan_id=${percobaan.id}&baru=1`
+        );
       } catch (err: unknown) {
         alert(
           err instanceof Error
@@ -459,7 +462,7 @@ export default function LayarUjian({
   const simpanJawabanKeServer = useCallback(
     async (
       soalId: string,
-      pilihan: "A" | "B" | "C" | "D" | null,
+      pilihan: string | null,
       ragu: boolean,
       snapshotJawaban?: Record<string, JawabanState>
     ) => {
@@ -536,8 +539,22 @@ export default function LayarUjian({
     (label: "A" | "B" | "C" | "D") => {
       if (!soalAktif) return;
 
-      const jawabanSaatIni = jawabanSemua[soalAktif.id]?.jawaban_dipilih;
-      const pilihanBaru = jawabanSaatIni === label ? null : label;
+      const jawabanSaatIni = jawabanSemua[soalAktif.id]?.jawaban_dipilih ?? null;
+      const adalahMulti = (soalAktif.jumlah_kunci ?? 1) > 1;
+      let pilihanBaru: string | null = null;
+
+      if (!adalahMulti) {
+        pilihanBaru = jawabanSaatIni === label ? null : label;
+      } else {
+        const daftarSaatIni = parseDaftarJawaban(jawabanSaatIni);
+        const sudahAda = daftarSaatIni.includes(label);
+        const daftarBaru = sudahAda
+          ? daftarSaatIni.filter((h) => h !== label)
+          : [...daftarSaatIni, label];
+        const terurut = parseDaftarJawaban(daftarBaru);
+        pilihanBaru = terurut.length > 0 ? terurut.join(",") : null;
+      }
+
       const raguSaatIni = Boolean(jawabanSemua[soalAktif.id]?.ragu_ragu);
 
       const snapshotBaru: Record<string, JawabanState> = {
@@ -911,78 +928,111 @@ export default function LayarUjian({
 
             {/* Kartu Pilihan Jawaban A, B, C, D: Meluncur naik bertahap satu demi satu */}
             <div className="space-y-2.5 sm:space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
-                Pilih salah satu jawaban:
-              </p>
-
-              {soalAktif.pilihan.map((opsi, idx) => {
-                const terpilih = jawabanAktif?.jawaban_dipilih === opsi.label;
-                return (
-                  <button
-                    key={`${soalAktif.id}-${opsi.label}`}
-                    type="button"
-                    onClick={() => pilihJawaban(opsi.label)}
-                    style={{ animationDelay: `${idx * 65}ms` }}
-                    className={`
-                      w-full text-left rounded-2xl border-2 p-3.5 sm:p-5
-                      min-h-[54px] flex items-start gap-3 sm:gap-4 cursor-pointer
-                      glass-option-2026 animate-opsi-stagger active:scale-[0.985] transition-all group
-                      ${
-                        terpilih
-                          ? "border-blue-600 dark:border-blue-500 bg-blue-50/95 dark:bg-blue-950/80 text-blue-950 dark:text-blue-50 ring-2 ring-blue-500/30 scale-[1.008] shadow-md shadow-blue-500/10"
-                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-slate-800/80"
-                      }
-                    `}
-                  >
-                    {/* Badge Bulatan Huruf */}
-                    <span
-                      className={`
-                        flex-shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-xs sm:text-sm font-black mt-0.5 transition-transform
-                        ${
-                          terpilih
-                            ? "bg-blue-600 text-white shadow-md shadow-blue-600/30 scale-105"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700 group-hover:border-blue-400 dark:group-hover:border-blue-500"
-                        }
-                      `}
-                    >
-                      {opsi.label}
-                    </span>
-
-                    {/* Isi Teks Jawaban */}
-                    <div className="flex-1 min-w-0 pt-0.5 text-inherit">
-                      <div
-                        dir={opsi.dir}
-                        className={`leading-relaxed text-inherit font-medium ${
-                          opsi.dir === "rtl"
-                            ? ukuranTeks === "kecil"
-                              ? "font-[Amiri] text-base sm:text-lg"
-                              : ukuranTeks === "besar"
-                              ? "font-[Amiri] text-xl sm:text-2xl"
-                              : "font-[Amiri] text-lg sm:text-xl"
-                            : ukuranTeks === "kecil"
-                            ? "text-xs sm:text-sm"
-                            : ukuranTeks === "besar"
-                            ? "text-base sm:text-lg"
-                            : "text-sm sm:text-base"
-                        }`}
-                        dangerouslySetInnerHTML={{
-                          __html: opsi.html || `<span class="text-slate-400">Pilihan ${opsi.label}</span>`,
-                        }}
-                      />
-
-                      {opsi.gambar_url && (
-                        <div className="mt-2">
-                          <img
-                            src={opsi.gambar_url}
-                            alt={`Pilihan ${opsi.label}`}
-                            className="max-h-40 rounded-xl object-contain border border-slate-200 dark:border-slate-800"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </button>
+              {(() => {
+                const jumlahKunciSoal = soalAktif.jumlah_kunci ?? 1;
+                const adalahMultiSoal = jumlahKunciSoal > 1;
+                const daftarTerpilih = parseDaftarJawaban(
+                  jawabanAktif?.jawaban_dipilih
                 );
-              })}
+
+                return (
+                  <>
+                    {adalahMultiSoal ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800/70 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300">
+                          Pilih {jumlahKunciSoal} jawaban benar
+                        </span>
+                        <span
+                          className={`text-xs font-bold tabular-nums ${
+                            daftarTerpilih.length === jumlahKunciSoal
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          {daftarTerpilih.length}/{jumlahKunciSoal} dipilih
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
+                        Pilih salah satu jawaban:
+                      </p>
+                    )}
+
+                    {soalAktif.pilihan.map((opsi, idx) => {
+                      const terpilih = daftarTerpilih.includes(opsi.label);
+                      return (
+                        <button
+                          key={`${soalAktif.id}-${opsi.label}`}
+                          type="button"
+                          onClick={() => pilihJawaban(opsi.label)}
+                          style={{ animationDelay: `${idx * 65}ms` }}
+                          className={`
+                            w-full text-left rounded-2xl border-2 p-3.5 sm:p-5
+                            min-h-[54px] flex items-start gap-3 sm:gap-4 cursor-pointer
+                            glass-option-2026 animate-opsi-stagger active:scale-[0.985] transition-all group
+                            ${
+                              terpilih
+                                ? "border-blue-600 dark:border-blue-500 bg-blue-50/95 dark:bg-blue-950/80 text-blue-950 dark:text-blue-50 ring-2 ring-blue-500/30 scale-[1.008] shadow-md shadow-blue-500/10"
+                                : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 text-slate-800 dark:text-slate-100 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-slate-800/80"
+                            }
+                          `}
+                        >
+                          {/* Badge Huruf / Kotak Centang Multi */}
+                          <span
+                            className={`
+                              flex-shrink-0 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center ${
+                                adalahMultiSoal ? "rounded-lg" : "rounded-xl"
+                              } text-xs sm:text-sm font-black mt-0.5 transition-transform
+                              ${
+                                terpilih
+                                  ? "bg-blue-600 text-white shadow-md shadow-blue-600/30 scale-105"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700 group-hover:border-blue-400 dark:group-hover:border-blue-500"
+                              }
+                            `}
+                          >
+                            {adalahMultiSoal && terpilih ? "✓" : opsi.label}
+                          </span>
+
+                          {/* Isi Teks Jawaban */}
+                          <div className="flex-1 min-w-0 pt-0.5 text-inherit">
+                            <div
+                              dir={opsi.dir}
+                              className={`leading-relaxed text-inherit font-medium ${
+                                opsi.dir === "rtl"
+                                  ? ukuranTeks === "kecil"
+                                    ? "font-[Amiri] text-base sm:text-lg"
+                                    : ukuranTeks === "besar"
+                                    ? "font-[Amiri] text-xl sm:text-2xl"
+                                    : "font-[Amiri] text-lg sm:text-xl"
+                                  : ukuranTeks === "kecil"
+                                  ? "text-xs sm:text-sm"
+                                  : ukuranTeks === "besar"
+                                  ? "text-base sm:text-lg"
+                                  : "text-sm sm:text-base"
+                              }`}
+                              dangerouslySetInnerHTML={{
+                                __html:
+                                  opsi.html ||
+                                  `<span class="text-slate-400">Pilihan ${opsi.label}</span>`,
+                              }}
+                            />
+
+                            {opsi.gambar_url && (
+                              <div className="mt-2">
+                                <img
+                                  src={opsi.gambar_url}
+                                  alt={`Pilihan ${opsi.label}`}
+                                  className="max-h-40 rounded-xl object-contain border border-slate-200 dark:border-slate-800"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </>
+                );
+              })()}
             </div>
           </div>
         ) : (
@@ -1094,7 +1144,13 @@ export default function LayarUjian({
                   >
                     <span>{idx + 1}</span>
                     {adaJawaban && !ragu && (
-                      <span className="absolute bottom-1 text-[10px] opacity-80">
+                      <span
+                        className={`absolute bottom-1 opacity-85 truncate max-w-[90%] ${
+                          (j.jawaban_dipilih?.length ?? 0) > 1
+                            ? "text-[8px] tracking-tighter"
+                            : "text-[10px]"
+                        }`}
+                      >
                         {j.jawaban_dipilih}
                       </span>
                     )}

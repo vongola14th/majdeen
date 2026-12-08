@@ -58,7 +58,11 @@ function bangunIsiOutput() {
 
   const potonganLengkap = [
     ...BERKAS_SUMBER_DASAR.map((rel) => `-- >>> SUMBER: ${rel}\n${bacaSql(rel)}`),
-    ...migrasiLanjutan.map((m) => `-- >>> MIGRASI: ${m.berkas}\n${m.sql}`),
+    ...migrasiLanjutan.map((m) => {
+      const versiAman = m.versi.replace(/'/g, "''");
+      const deskripsiAman = m.deskripsi.replace(/'/g, "''");
+      return `-- >>> MIGRASI: ${m.berkas}\n${m.sql}\n\nINSERT INTO public.schema_migrations (version, description)\nVALUES ('${versiAman}', '${deskripsiAman}')\nON CONFLICT (version) DO NOTHING;`;
+    }),
   ];
 
   const sqlGabungan = potonganLengkap.join("\n\n") + "\n";

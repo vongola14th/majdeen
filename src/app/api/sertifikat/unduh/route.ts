@@ -5,9 +5,12 @@ import QRCode from "qrcode";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { ambilOriginSitus } from "@/lib/situs";
+import { buatTokenQrSertifikat } from "@/lib/sertifikat-token";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { dapatkanInfoGrade } from "@/lib/grade";
+import { pastikanSertifikatTerbit } from "@/lib/sertifikat-server";
 import {
   buatNamaFileSertifikat,
   ELEMEN_DEFAULT_SERTIFIKAT,
@@ -67,12 +70,6 @@ function escapeXml(teks: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
-}
-
-function buatKodeSertifikat(): string {
-  const acak = Math.random().toString(36).substring(2, 7).toUpperCase();
-  const waktu = Date.now().toString(36).slice(-4).toUpperCase();
-  return `ARK-${waktu}-${acak}`;
 }
 
 function normalisasiBobotFont(weight?: string): number {
@@ -308,69 +305,26 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 2. Selalu ambil template aktif terbaru agar perubahan di Desainer Sertifikat langsung berlaku
-    let { data: templateAktif } = await adminDb
-      .from("template_sertifikat")
-      .select("*")
-      .eq("aktif", true)
-      .maybeSingle();
-
-    if (!templateAktif) {
-      const { data: firstTemplate } = await adminDb
-        .from("template_sertifikat")
-        .select("*")
-        .limit(1)
-        .maybeSingle();
-      templateAktif = firstTemplate;
-    }
-
-    // 3. Ambil atau buat baris sertifikat di public.sertifikat
-    const { data: sertifikatAda } = await adminDb
-      .from("sertifikat")
-      .select("*")
-      .eq("percobaan_id", percobaanId)
-      .maybeSingle();
-
-    let sertifikat = sertifikatAda as Sertifikat | null;
-    const infoGrade = dapatkanInfoGrade(percobaan.grade);
+    // 2 & 3. Selalu ambil template aktif terbaru & pastikan baris sertifikat terbit
+    const { sertifikat, templateAktif } = await pastikanSertifikatTerbit(
+      adminDb,
+      {
+        percobaanId: percobaan.id,
+        pesertaId: percobaan.peserta_id,
+        ujianId: percobaan.ujian_id,
+        namaPeserta: percobaan.profil.nama_lengkap || "Peserta Ujian",
+        judulUjian: percobaan.ujian.judul || "Ujian Pembelajaran",
+        nilai: Number(percobaan.nilai) || 0,
+        grade: percobaan.grade,
+        waktuSelesai: percobaan.waktu_selesai,
+        namaPenyelenggara: "ArkanaCBT",
+      }
+    );
 
     if (!sertifikat) {
-      const kodeVerifikasi = buatKodeSertifikat();
-      const gradeLabelDenganArab = infoGrade.grade
-        ? `${infoGrade.label} (${infoGrade.arab})`
-        : "";
-      const snapshotData = {
-        nama_peserta: percobaan.profil.nama_lengkap || "Peserta Ujian",
-        judul_ujian: percobaan.ujian.judul || "Ujian Pembelajaran",
-        nilai: Number(percobaan.nilai) || 0,
-        grade: infoGrade.grade,
-        grade_label: gradeLabelDenganArab,
-        tanggal_lulus: percobaan.waktu_selesai || new Date().toISOString(),
-        kode_verifikasi: kodeVerifikasi,
-        penyelenggara: "ArkanaCBT",
-      };
-
-      const { data: sertifikatBaru, error: errSertifikatBaru } = await adminDb
-        .from("sertifikat")
-        .insert({
-          kode_verifikasi: kodeVerifikasi,
-          percobaan_id: percobaan.id,
-          peserta_id: percobaan.peserta_id,
-          ujian_id: percobaan.ujian_id,
-          template_id: templateAktif?.id || null,
-          snapshot_data_json: snapshotData,
-          snapshot_template_json: templateAktif || {},
-          status: "valid",
-        })
-        .select("*")
-        .single();
-
-      if (errSertifikatBaru || !sertifikatBaru) {
-        return new Response("Gagal membuat sertifikat kelulusan.", {
-          status: 500,
-        });
-      }
-      sertifikat = sertifikatBaru as Sertifikat;
+      return new Response("Gagal membuat sertifikat kelulusan.", {
+        status: 500,
+      });
     }
 
     const dataSertifikat = sertifikat.snapshot_data_json;
@@ -408,14 +362,48 @@ export async function GET(request: NextRequest) {
       ? `${infoGradeSnapshot.label} (${infoGradeSnapshot.arti})`
       : (dataSertifikat as { grade_label?: string }).grade_label || "";
 
-    // 4. Buat QR Code Verifikasi
-    const baseUrl = ambilOriginSitus(request.url);
-    const urlVerifikasi = `${baseUrl}/verify/${sertifikat.kode_verifikasi}`;
-    const qrBuffer = await QRCode.toBuffer(urlVerifikasi, {
-      margin: 1,
-      width: 320,
-      color: { dark: "#0f172a", light: "#ffffff" },
+    // 4. Buat QR Code Verifikasi Terenkripsi (AES-256-GCM + Error Correction Level H = 30%)
+    const baseUrl = ambilOriginSitus(request.url, request.headers);
+    const tokenQr = await buatTokenQrSertifikat({
+      id: sertifikat.id,
+      kode: sertifikat.kode_verifikasi,
+      nilai: Number(dataSertifikat.nilai ?? 0),
+      terbit: sertifikat.terbit_pada || dataSertifikat.tanggal_lulus || "",
     });
+    const urlVerifikasi = `${baseUrl}/verify/${tokenQr}`;
+    const [qrBuffer, pengaturanSitus] = await Promise.all([
+      QRCode.toBuffer(urlVerifikasi, {
+        margin: 1,
+        width: 480,
+        errorCorrectionLevel: "H",
+        color: { dark: "#0f172a", light: "#ffffff" },
+      }),
+      ambilPengaturanSitus(),
+    ]);
+
+    // Muat ikon situs (PNG/JPG) untuk disematkan di tengah QR Code
+    let logoQrBytes: Uint8Array | null = null;
+    const kandidatLogo = [
+      pengaturanSitus.logo_url?.trim() || null,
+      `${baseUrl}/pwa-icon/192`,
+    ].filter((u): u is string => Boolean(u));
+
+    for (const urlLogo of kandidatLogo) {
+      try {
+        const resLogo = await fetch(urlLogo, { cache: "no-store" });
+        if (!resLogo.ok) continue;
+        const buf = new Uint8Array(await resLogo.arrayBuffer());
+        // Pastikan format PNG atau JPEG (didukung pdf-lib & SVG)
+        const isPng = adalahPng(buf);
+        const isJpg = buf.length > 2 && buf[0] === 0xff && buf[1] === 0xd8;
+        if (isPng || isJpg) {
+          logoQrBytes = buf;
+          break;
+        }
+      } catch {
+        // Coba kandidat berikutnya
+      }
+    }
 
     // Nama file informatif: Nama-Peserta_Judul-Ujian.pdf
     const namaFilePdf = buatNamaFileSertifikat(
@@ -429,6 +417,11 @@ export async function GET(request: NextRequest) {
       const svgWidth = template.lebar_asli || 1754;
       const svgHeight = template.tinggi_asli || 1240;
       const qrDataUrl = `data:image/png;base64,${qrBuffer.toString("base64")}`;
+      const logoQrDataUrl = logoQrBytes
+        ? `data:${adalahPng(logoQrBytes) ? "image/png" : "image/jpeg"};base64,${Buffer.from(
+            logoQrBytes
+          ).toString("base64")}`
+        : "";
       const bytesLatarSvg = await muatBytesGambarLatar(template.latar_path);
       const latarDataUrl = bytesLatarSvg
         ? `data:${adalahPng(bytesLatarSvg) ? "image/png" : "image/jpeg"};base64,${Buffer.from(
@@ -487,8 +480,22 @@ export async function GET(request: NextRequest) {
               marginAman,
               Math.min(svgHeight - marginAman - qrBoxSize, rawY)
             );
+            const qrInnerSize = qrBoxSize - pad * 2;
+            const logoFrameSize = Math.round(qrInnerSize * 0.25);
+            const logoImgSize = Math.round(qrInnerSize * 0.2);
+            const frameX = boxX + (qrBoxSize - logoFrameSize) / 2;
+            const frameY = boxY + (qrBoxSize - logoFrameSize) / 2;
+            const logoX = boxX + (qrBoxSize - logoImgSize) / 2;
+            const logoY = boxY + (qrBoxSize - logoImgSize) / 2;
+            const clipId = `qr-logo-clip-${Math.round(boxX)}-${Math.round(boxY)}`;
+            const overlayLogoSvg = logoQrDataUrl
+              ? `<defs><clipPath id="${clipId}"><rect x="${logoX}" y="${logoY}" width="${logoImgSize}" height="${logoImgSize}" rx="${Math.round(logoImgSize * 0.2)}" /></clipPath></defs>
+            <rect x="${frameX}" y="${frameY}" width="${logoFrameSize}" height="${logoFrameSize}" rx="${Math.round(logoFrameSize * 0.22)}" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+            <image href="${logoQrDataUrl}" x="${logoX}" y="${logoY}" width="${logoImgSize}" height="${logoImgSize}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})" />`
+              : "";
             return `<rect x="${boxX}" y="${boxY}" width="${qrBoxSize}" height="${qrBoxSize}" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="2" />
-            <image href="${qrDataUrl}" x="${boxX + pad}" y="${boxY + pad}" width="${qrBoxSize - pad * 2}" height="${qrBoxSize - pad * 2}" />`;
+            <image href="${qrDataUrl}" x="${boxX + pad}" y="${boxY + pad}" width="${qrInnerSize}" height="${qrInnerSize}" />
+            ${overlayLogoSvg}`;
           }
 
           let teks = el.teks_kustom || el.placeholder || "";
@@ -714,8 +721,18 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Embed QR Code
+    // Embed QR Code & Logo Tengah QR
     const imgQr = await pdfDoc.embedPng(qrBuffer);
+    let imgLogoQr: Awaited<ReturnType<typeof pdfDoc.embedPng>> | null = null;
+    if (logoQrBytes) {
+      try {
+        imgLogoQr = adalahPng(logoQrBytes)
+          ? await pdfDoc.embedPng(logoQrBytes)
+          : await pdfDoc.embedJpg(logoQrBytes);
+      } catch {
+        imgLogoQr = null;
+      }
+    }
 
     // 7. Render Elemen-elemen Template secara WYSIWYG
     for (const el of template.elemen_json || []) {
@@ -751,12 +768,34 @@ export async function GET(request: NextRequest) {
           borderWidth: 1,
         });
 
+        const qrInnerSizePdf = qrBoxSize - paddingQr * 2;
         page.drawImage(imgQr, {
           x: boxX + paddingQr,
           y: boxY + paddingQr,
-          width: qrBoxSize - paddingQr * 2,
-          height: qrBoxSize - paddingQr * 2,
+          width: qrInnerSizePdf,
+          height: qrInnerSizePdf,
         });
+
+        // Sematkan ikon situs di tengah QR Code (aman dengan Error Correction Level H)
+        if (imgLogoQr) {
+          const frameSize = qrInnerSizePdf * 0.25;
+          const logoSize = qrInnerSizePdf * 0.2;
+          page.drawRectangle({
+            x: boxX + (qrBoxSize - frameSize) / 2,
+            y: boxY + (qrBoxSize - frameSize) / 2,
+            width: frameSize,
+            height: frameSize,
+            color: rgb(1, 1, 1),
+            borderColor: rgb(0.88, 0.91, 0.94),
+            borderWidth: 0.75,
+          });
+          page.drawImage(imgLogoQr, {
+            x: boxX + (qrBoxSize - logoSize) / 2,
+            y: boxY + (qrBoxSize - logoSize) / 2,
+            width: logoSize,
+            height: logoSize,
+          });
+        }
       } else {
         // Teks Elemen
         let teks = el.teks_kustom || el.placeholder || "";

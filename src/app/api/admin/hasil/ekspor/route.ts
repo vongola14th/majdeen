@@ -28,7 +28,11 @@ function formatTanggalWIB(isoString: string | null): string {
 
 function escapeCsvCell(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return '""';
-  const str = String(val);
+  let str = String(val);
+  // Netralisasi potensi CSV Formula Injection
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   // Gandakan tanda petik dua jika ada
   const escaped = str.replace(/"/g, '""');
   return `"${escaped}"`;

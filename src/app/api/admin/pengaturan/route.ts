@@ -79,16 +79,6 @@ export async function POST(request: NextRequest) {
     const gradeMumtazMin = typeof body.grade_mumtaz_min === "number" ? body.grade_mumtaz_min : 90;
     const gradeJayyidJiddanMin = typeof body.grade_jayyid_jiddan_min === "number" ? body.grade_jayyid_jiddan_min : 75;
     const gradeJayyidMin = typeof body.grade_jayyid_min === "number" ? body.grade_jayyid_min : 60;
-    const notifTerbitAktif =
-      body.notif_terbit_aktif !== undefined ? Boolean(body.notif_terbit_aktif) : true;
-    const notifTerbitJudul =
-      typeof body.notif_terbit_judul === "string" && body.notif_terbit_judul.trim()
-        ? body.notif_terbit_judul.trim()
-        : "📝 Ujian Baru: {judul}";
-    const notifTerbitIsi =
-      typeof body.notif_terbit_isi === "string" && body.notif_terbit_isi.trim()
-        ? body.notif_terbit_isi.trim()
-        : "{jumlah} soal • {durasi}. Sudah dibuka sekarang, yuk kerjakan sebelum terlambat!";
 
     if (!namaSitus) {
       return NextResponse.json(
@@ -140,7 +130,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const payloadData = {
+    const payloadData: Record<string, unknown> = {
       nama_situs: namaSitus,
       logo_url: logoUrl,
       teks_sambutan: deskripsiSitus,
@@ -152,11 +142,18 @@ export async function POST(request: NextRequest) {
       grade_mumtaz_min: gradeMumtazMin,
       grade_jayyid_jiddan_min: gradeJayyidJiddanMin,
       grade_jayyid_min: gradeJayyidMin,
-      notif_terbit_aktif: notifTerbitAktif,
-      notif_terbit_judul: notifTerbitJudul,
-      notif_terbit_isi: notifTerbitIsi,
       updated_at: new Date().toISOString(),
     };
+
+    if (body.notif_terbit_aktif !== undefined) {
+      payloadData.notif_terbit_aktif = Boolean(body.notif_terbit_aktif);
+    }
+    if (typeof body.notif_terbit_judul === "string" && body.notif_terbit_judul.trim()) {
+      payloadData.notif_terbit_judul = body.notif_terbit_judul.trim();
+    }
+    if (typeof body.notif_terbit_isi === "string" && body.notif_terbit_isi.trim()) {
+      payloadData.notif_terbit_isi = body.notif_terbit_isi.trim();
+    }
 
     const adminDb = buatKlienSupabaseAdmin();
     const { data: pengaturanAda } = await adminDb

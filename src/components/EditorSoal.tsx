@@ -27,7 +27,10 @@ import {
   Redo2,
   CheckCircle2,
   Circle,
+  CheckSquare,
+  Square,
 } from "lucide-react";
+import { parseDaftarJawaban } from "@/lib/jawaban";
 
 /* ========================================================================== *
  *  TIPE                                                                       *
@@ -44,7 +47,7 @@ export interface DataSoal {
   opsi_b: string;
   opsi_c: string;
   opsi_d: string;
-  jawaban_benar: OpsiJawaban | null;
+  jawaban_benar: string | null;
   penjelasan?: string;
   font_arab: "amiri" | "noto-naskh";
   arah_teks: "ltr" | "rtl";
@@ -287,10 +290,20 @@ function PreviewSoal({
       />
 
       {/* Opsi */}
+      {parseDaftarJawaban(data.jawaban_benar).length > 1 && (
+        <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300">
+          <CheckSquare size={14} />
+          <span>
+            Pilih {parseDaftarJawaban(data.jawaban_benar).length} jawaban benar
+          </span>
+        </div>
+      )}
       <div className="space-y-2">
         {opsiLabel.map((label, i) => {
           const isi = data[opsiKey[i]] as string;
-          const benar = data.jawaban_benar === label;
+          const daftarBenar = parseDaftarJawaban(data.jawaban_benar);
+          const benar = daftarBenar.includes(label);
+          const adalahMulti = daftarBenar.length > 1;
           return (
             <div
               key={label}
@@ -305,7 +318,7 @@ function PreviewSoal({
             >
               <span
                 className={`
-                  flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center
+                  flex-shrink-0 w-7 h-7 ${adalahMulti ? "rounded-lg" : "rounded-full"} flex items-center justify-center
                   text-sm font-bold mt-0.5
                   ${benar
                     ? "bg-hijau-sukses text-white"
@@ -422,6 +435,9 @@ export default function EditorSoal({
     return { ...SOAL_KOSONG, ...dataSoalAwal };
   });
 
+  const [multiJawaban, setMultiJawaban] = useState<boolean>(
+    () => parseDaftarJawaban(data.jawaban_benar).length > 1
+  );
   const [tampilPreview, setTampilPreview] = useState(false);
   const [sedangSimpan, setSedangSimpan] = useState(false);
   const [pesanSimpan, setPesanSimpan] = useState<string | null>(null);
@@ -616,11 +632,51 @@ export default function EditorSoal({
 
           {/* Opsi A–D */}
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-teks-sekunder dark:text-slate-400 uppercase tracking-wider">
-              Opsi Jawaban — klik lingkaran untuk menandai jawaban benar
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-teks-sekunder dark:text-slate-400 uppercase tracking-wider">
+                {multiJawaban
+                  ? `Opsi Jawaban — centang 2 atau lebih jawaban benar (${parseDaftarJawaban(data.jawaban_benar).length} dipilih)`
+                  : "Opsi Jawaban — klik lingkaran untuk menandai jawaban benar"}
+              </p>
+
+              {/* 1 Saklar Kecil Multi-Jawaban (default OFF) */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={multiJawaban}
+                onClick={() => {
+                  const aktifBaru = !multiJawaban;
+                  setMultiJawaban(aktifBaru);
+                  if (!aktifBaru) {
+                    const daftar = parseDaftarJawaban(data.jawaban_benar);
+                    if (daftar.length > 1) {
+                      perbarui({ jawaban_benar: daftar[0] });
+                    }
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-blue-400 transition-colors cursor-pointer"
+                title="Aktifkan jika soal ini memiliki lebih dari 1 jawaban benar"
+              >
+                <span>Multi-Jawaban</span>
+                <span
+                  className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                    multiJawaban
+                      ? "bg-blue-600"
+                      : "bg-slate-300 dark:bg-slate-600"
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition-transform ${
+                      multiJawaban ? "translate-x-3.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </span>
+              </button>
+            </div>
+
             {opsiConfig.map(({ label, bidang, placeholder }) => {
-              const benar = data.jawaban_benar === label;
+              const daftarBenar = parseDaftarJawaban(data.jawaban_benar);
+              const benar = daftarBenar.includes(label);
               return (
                 <div
                   key={label}
@@ -635,15 +691,32 @@ export default function EditorSoal({
                   {/* Tombol pilih jawaban benar */}
                   <button
                     type="button"
-                    onClick={() =>
-                      perbarui({
-                        jawaban_benar: benar ? null : label,
-                      })
-                    }
-                    className="flex-shrink-0 mt-1.5 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-full transition-all"
+                    onClick={() => {
+                      if (!multiJawaban) {
+                        perbarui({
+                          jawaban_benar: benar ? null : label,
+                        });
+                      } else {
+                        const baru = benar
+                          ? daftarBenar.filter((h) => h !== label)
+                          : [...daftarBenar, label];
+                        const terurut = parseDaftarJawaban(baru);
+                        perbarui({
+                          jawaban_benar:
+                            terurut.length > 0 ? terurut.join(",") : null,
+                        });
+                      }
+                    }}
+                    className="flex-shrink-0 mt-1.5 min-w-[48px] min-h-[48px] flex items-center justify-center rounded-full transition-all cursor-pointer"
                     title={benar ? `Hapus ${label} sebagai jawaban benar` : `Tandai ${label} sebagai jawaban benar`}
                   >
-                    {benar ? (
+                    {multiJawaban ? (
+                      benar ? (
+                        <CheckSquare size={26} className="text-hijau-sukses" />
+                      ) : (
+                        <Square size={26} className="text-garis-kartu dark:text-slate-600 hover:text-biru-utama transition-colors" />
+                      )
+                    ) : benar ? (
                       <CheckCircle2 size={28} className="text-hijau-sukses" />
                     ) : (
                       <Circle size={28} className="text-garis-kartu dark:text-slate-600 hover:text-biru-utama transition-colors" />

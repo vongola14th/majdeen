@@ -4,6 +4,7 @@ import DaftarSertifikatPeserta, {
 } from "@/components/DaftarSertifikatPeserta";
 import { wajibLogin } from "@/lib/auth";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { pastikanSertifikatTerbit } from "@/lib/sertifikat-server";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { Award, Sparkles, GraduationCap, CheckCircle2 } from "lucide-react";
 
@@ -16,6 +17,44 @@ export default async function SertifikatPage() {
   ]);
 
   const adminDb = buatKlienSupabaseAdmin();
+
+  // 0. Sinkronkan percobaan lulus yang belum punya baris sertifikat (mis. dari ujian sebelumnya)
+  const [{ data: percobaanLulus }, { data: sertifikatAwal }] = await Promise.all([
+    adminDb
+      .from("percobaan_ujian")
+      .select("id, ujian_id, nilai, grade, waktu_selesai, ujian:ujian_id(judul)")
+      .eq("peserta_id", profil.id)
+      .eq("lulus", true)
+      .neq("status", "dianulir"),
+    adminDb
+      .from("sertifikat")
+      .select("percobaan_id")
+      .eq("peserta_id", profil.id),
+  ]);
+
+  const setSudahAda = new Set(
+    (sertifikatAwal || []).map((s: { percobaan_id: string }) => s.percobaan_id)
+  );
+  const perluTerbit = (percobaanLulus || []).filter(
+    (p: { id: string }) => !setSudahAda.has(p.id)
+  );
+  if (perluTerbit.length > 0) {
+    await Promise.all(
+      perluTerbit.map((p: any) =>
+        pastikanSertifikatTerbit(adminDb, {
+          percobaanId: p.id,
+          pesertaId: profil.id,
+          ujianId: p.ujian_id,
+          namaPeserta: profil.nama_lengkap || profil.email || "Peserta Ujian",
+          judulUjian: p.ujian?.judul || "Ujian Pembelajaran",
+          nilai: Number(p.nilai) || 0,
+          grade: p.grade,
+          waktuSelesai: p.waktu_selesai,
+          namaPenyelenggara: pengaturan.nama_situs || "ArkanaCBT",
+        }).catch(() => null)
+      )
+    );
+  }
 
   // 1. Ambil sertifikat peserta yang berstatus 'valid'
   const { data: certsRaw } = await adminDb

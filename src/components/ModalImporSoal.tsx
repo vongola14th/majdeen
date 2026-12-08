@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import * as XLSX from "xlsx";
+import { validasiFormatKunci } from "@/lib/jawaban";
 import {
   FileSpreadsheet,
   Download,
@@ -27,7 +28,7 @@ export interface SoalValid {
   pilihan_c_gambar_url?: string | null;
   pilihan_d: string;
   pilihan_d_gambar_url?: string | null;
-  kunci_jawaban: "A" | "B" | "C" | "D";
+  kunci_jawaban: string;
   pembahasan?: string | null;
   pembahasan_gambar_url?: string | null;
   kategori?: string | null;
@@ -194,10 +195,10 @@ export default function ModalImporSoal({
           alasan.push("Pilihan D tidak boleh kosong.");
         }
 
-        const kunciUpper = kunciRaw.toUpperCase();
-        if (!["A", "B", "C", "D"].includes(kunciUpper)) {
+        const hasilKunci = validasiFormatKunci(kunciRaw);
+        if (!hasilKunci.valid) {
           alasan.push(
-            `Kunci jawaban harus A, B, C, atau D (ditemukan: "${kunciRaw || "kosong"}").`
+            `Kunci jawaban harus A, B, C, D atau gabungan seperti A,C (ditemukan: "${kunciRaw || "kosong"}").`
           );
         }
 
@@ -221,7 +222,7 @@ export default function ModalImporSoal({
             pilihan_c_gambar_url: gbrC || null,
             pilihan_d: pilihanD,
             pilihan_d_gambar_url: gbrD || null,
-            kunci_jawaban: kunciUpper as "A" | "B" | "C" | "D",
+            kunci_jawaban: hasilKunci.valid ? hasilKunci.kunci : "A",
             pembahasan: pembahasan || null,
             pembahasan_gambar_url: gbrPembahasan || null,
             kategori: kategori || null,
@@ -306,7 +307,7 @@ export default function ModalImporSoal({
               Langkah 1: Unduh Format Template
             </h3>
             <p className="mt-1 text-xs text-blue-800/90 dark:text-blue-300/80 leading-relaxed">
-              Pastikan kolom sesuai format: <code>soal</code>, <code>pilihan_a</code>, <code>pilihan_b</code>, <code>pilihan_c</code>, <code>pilihan_d</code>, dan <code>kunci_jawaban</code> (A/B/C/D). Kolom gambar, video YouTube, pembahasan, dan kategori bersifat opsional.
+              Pastikan kolom sesuai format: <code>soal</code>, <code>pilihan_a</code>, <code>pilihan_b</code>, <code>pilihan_c</code>, <code>pilihan_d</code>, dan <code>kunci_jawaban</code> (A/B/C/D, atau pisahkan koma seperti <code>A,C</code> untuk multi-jawaban). Kolom gambar, video YouTube, pembahasan, dan kategori bersifat opsional.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2.5">
@@ -437,7 +438,7 @@ export default function ModalImporSoal({
                               {item.soal}
                             </td>
                             <td className="py-2.5 px-3 text-center">
-                              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#dcfce7] font-bold text-[#15803d]">
+                              <span className="inline-flex h-6 min-w-6 px-1.5 items-center justify-center rounded-full bg-[#dcfce7] font-bold text-[#15803d]">
                                 {item.kunci_jawaban}
                               </span>
                             </td>

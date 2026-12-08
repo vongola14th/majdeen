@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { validasiFormatKunci } from "@/lib/jawaban";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ interface SoalImporPayload {
   pilihan_c_gambar_url?: string | null;
   pilihan_d: string;
   pilihan_d_gambar_url?: string | null;
-  kunci_jawaban: "A" | "B" | "C" | "D";
+  kunci_jawaban: string;
   pembahasan?: string | null;
   pembahasan_gambar_url?: string | null;
   kategori?: string | null;
@@ -75,11 +76,21 @@ export async function POST(request: NextRequest) {
     }
 
     // Format baris ke format tabel public.soal
-    const rowsToInsert = daftar_soal.map((item) => {
-      const kunci = item.kunci_jawaban.trim().toUpperCase() as "A" | "B" | "C" | "D";
+    const rowsToInsert = [];
+    for (let idx = 0; idx < daftar_soal.length; idx++) {
+      const item = daftar_soal[idx];
+      const hasilKunci = validasiFormatKunci(item.kunci_jawaban);
+      if (!hasilKunci.valid) {
+        return NextResponse.json(
+          {
+            error: `Kunci jawaban tidak valid pada baris soal ke-${idx + 1}. Gunakan A, B, C, D atau gabungan seperti A,C.`,
+          },
+          { status: 400 }
+        );
+      }
       const ytId = ekstrakYouTubeId(item.video_youtube_url);
 
-      return {
+      rowsToInsert.push({
         ujian_id,
         kategori: item.kategori?.trim() || null,
         status: "aktif",
@@ -99,13 +110,13 @@ export async function POST(request: NextRequest) {
         pilihan_d_html: item.pilihan_d.trim(),
         pilihan_d_dir: "auto",
         pilihan_d_gambar_url: item.pilihan_d_gambar_url?.trim() || null,
-        kunci_jawaban: kunci,
+        kunci_jawaban: hasilKunci.kunci,
         pembahasan_html: item.pembahasan?.trim() || null,
         pembahasan_dir: "auto",
         pembahasan_gambar_url: item.pembahasan_gambar_url?.trim() || null,
         dihapus: false,
-      };
-    });
+      });
+    }
 
     // Insert massal
     const { data: hasil, error: errInsert } = await adminDb

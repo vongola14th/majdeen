@@ -3,6 +3,11 @@ import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { hitungGrade } from "@/lib/grade";
+import { pastikanSertifikatTerbit } from "@/lib/sertifikat-server";
+import {
+  evaluasiJawabanAllOrNothing,
+  normalisasiJawabanString,
+} from "@/lib/jawaban";
 import type {
   PercobaanUjian,
   Soal,
@@ -25,7 +30,7 @@ export async function POST(request: NextRequest) {
       alasan?: StatusPercobaan;
       jawaban_terakhir?: Array<{
         soal_id: string;
-        jawaban_dipilih: "A" | "B" | "C" | "D" | null;
+        jawaban_dipilih: string | null;
         ragu_ragu?: boolean;
       }>;
     };
@@ -85,7 +90,7 @@ export async function POST(request: NextRequest) {
             {
               percobaan_id: percobaanId,
               soal_id: j.soal_id,
-              jawaban_dipilih: j.jawaban_dipilih ?? null,
+              jawaban_dipilih: normalisasiJawabanString(j.jawaban_dipilih),
               ragu_ragu: Boolean(j.ragu_ragu),
               updated_at: new Date().toISOString(),
             },
@@ -127,21 +132,18 @@ export async function POST(request: NextRequest) {
       mapJawaban[j.soal_id] = { id: j.id, jawaban_dipilih: j.jawaban_dipilih };
     }
 
-    // 5. Penilaian server: bandingkan pilihan peserta dengan kunci asli
+    // 5. Penilaian server (All-or-Nothing untuk tunggal maupun multi-jawaban)
     let jumlahBenar = 0;
     for (const item of urutan) {
       const kunciAsli = mapKunci[item.soal_id];
       const jawabanItem = mapJawaban[item.soal_id];
-      let benar = false;
-
-      if (jawabanItem?.jawaban_dipilih && kunciAsli) {
-        const mapping = item.pemetaan_pilihan.find(
-          (p) => p.label === jawabanItem.jawaban_dipilih
-        );
-        if (mapping && mapping.asal === kunciAsli) {
-          benar = true;
-          jumlahBenar++;
-        }
+      const benar = evaluasiJawabanAllOrNothing(
+        jawabanItem?.jawaban_dipilih,
+        kunciAsli,
+        item.pemetaan_pilihan
+      );
+      if (benar) {
+        jumlahBenar++;
       }
 
       if (jawabanItem) {
@@ -198,6 +200,25 @@ export async function POST(request: NextRequest) {
         { error: errUpdate?.message || "Gagal menyimpan hasil penilaian ujian." },
         { status: 500 }
       );
+    }
+
+    // 7. Terbitkan sertifikat otomatis segera setelah peserta dinyatakan lulus
+    if (lulus) {
+      try {
+        await pastikanSertifikatTerbit(adminDb, {
+          percobaanId: percobaanUpdated.id,
+          pesertaId: percobaan.peserta_id,
+          ujianId: percobaan.ujian_id,
+          namaPeserta: sesi.profil.nama_lengkap || sesi.profil.email || "Peserta Ujian",
+          judulUjian: ujian?.judul || "Ujian Pembelajaran",
+          nilai,
+          grade,
+          waktuSelesai: sekarang.toISOString(),
+          namaPenyelenggara: pengaturan.nama_situs || "ArkanaCBT",
+        });
+      } catch {
+        // Kegagalan terbit otomatis tidak membatalkan penyimpanan hasil; tetap ada fallback saat unduh
+      }
     }
 
     return NextResponse.json({

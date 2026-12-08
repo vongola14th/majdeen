@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import EditorSoal, { type DataSoal } from "@/components/EditorSoal";
 import ModalImporSoal from "@/components/ModalImporSoal";
+import { adalahMultiJawaban, formatLabelKunci } from "@/lib/jawaban";
 import type { Soal, StatusSoal, Ujian } from "@/types/database";
 
 const LABEL_STATUS_SOAL: Record<StatusSoal, { teks: string; kelas: string }> = {
@@ -155,7 +156,7 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
 
   const tanganiSimpanDariEditor = async (data: DataSoal) => {
     if (!data.jawaban_benar) {
-      throw new Error("Pilih salah satu kunci jawaban benar (A, B, C, atau D).");
+      throw new Error("Pilih minimal satu kunci jawaban benar (A, B, C, atau D).");
     }
 
     const payload = {
@@ -601,8 +602,13 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
                         #{index + 1}
                       </span>
 
-                      <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm">
-                        Kunci: {soal.kunci_jawaban}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white shadow-sm">
+                        <span>Kunci: {formatLabelKunci(soal.kunci_jawaban)}</span>
+                        {adalahMultiJawaban(soal.kunci_jawaban) && (
+                          <span className="rounded bg-white/20 px-1 text-[10px]">
+                            Multi
+                          </span>
+                        )}
                       </span>
 
                       <span

@@ -6,8 +6,10 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener("fetch", function () {
-  // Pass-through agar memenuhi kriteria installable PWA Android & Desktop
+self.addEventListener("fetch", function (event) {
+  if (event.request.mode === "navigate") {
+    event.respondWith(fetch(event.request));
+  }
 });
 
 self.addEventListener("push", function (event) {
@@ -25,13 +27,28 @@ self.addEventListener("push", function (event) {
     body: data.body || "",
     icon: data.icon || "/pwa-icon/192",
     badge: data.badge || "/pwa-icon/192",
+    ...(data.image ? { image: data.image } : {}),
     vibrate: [120, 60, 120],
     data: {
       url: data.url || "/ujian",
     },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then(function (windowClients) {
+          for (let i = 0; i < windowClients.length; i++) {
+            windowClients[i].postMessage({
+              type: "ARKANA_PUSH_MASUK",
+              url: options.data.url,
+            });
+          }
+        }),
+    ])
+  );
 });
 
 self.addEventListener("notificationclick", function (event) {

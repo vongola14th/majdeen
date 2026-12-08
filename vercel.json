@@ -2,5 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "node scripts/cek-atribusi.mjs && next build",
-  "regions": ["sin1"]
+  "regions": ["sin1"],
+  "crons": [
+    {
+      "path": "/api/health",
+      "schedule": "0 3 */3 * *"
+    },
+    {
+      "path": "/api/cron/notifikasi",
+      "schedule": "0 1 * * *"
+    }
+  ]
 }

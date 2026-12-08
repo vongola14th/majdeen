@@ -2,20 +2,23 @@ import Link from "next/link";
 import {
   ShieldCheck,
   ShieldX,
-  Award,
+  QrCode,
   CheckCircle2,
-  Calendar,
-  BookOpen,
   Download,
-  ExternalLink,
   ArrowLeft,
   Building2,
   GraduationCap,
 } from "lucide-react";
 import SakelarTema from "@/components/SakelarTema";
 import KreditArkana from "@/components/KreditArkana";
+import SembunyikanUrlVerifikasi from "@/components/SembunyikanUrlVerifikasi";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { buatNamaFileSertifikat } from "@/lib/sertifikat";
+import {
+  apakahTokenQrTerenkripsi,
+  verifikasiTokenQrSertifikat,
+} from "@/lib/sertifikat-token";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Sertifikat } from "@/types/database";
 
@@ -40,24 +43,81 @@ export default async function HalamanVerifikasiSertifikat({
   const { kode } = await params;
   const kodeBersih = decodeURIComponent(kode).trim();
 
-  const sesi = await dapatkanPenggunaSaatIni();
-  const pengaturan = await ambilPengaturanSitus();
+  const [sesi, pengaturan] = await Promise.all([
+    dapatkanPenggunaSaatIni(),
+    ambilPengaturanSitus(),
+  ]);
 
   const adminDb = buatKlienSupabaseAdmin();
 
-  // Query sertifikat berdasarkan kode_verifikasi
-  const { data: sertifikatData, error } = await adminDb
-    .from("sertifikat")
-    .select("*")
-    .ilike("kode_verifikasi", kodeBersih)
-    .maybeSingle();
+  let sertifikat: Sertifikat | null = null;
+  let statusVerifikasi: "valid" | "wajib_scan" | "tidak_valid" = "tidak_valid";
+  let dariScanQrTerenkripsi = false;
 
-  const sertifikat = sertifikatData as Sertifikat | null;
+  if (kodeBersih === "terverifikasi") {
+    statusVerifikasi = "wajib_scan";
+  } else if (apakahTokenQrTerenkripsi(kodeBersih)) {
+    // Jalur resmi hasil scan QR terenkripsi (AES-256-GCM)
+    const hasilToken = await verifikasiTokenQrSertifikat(kodeBersih);
+    if (hasilToken.valid) {
+      const { data: sertifikatData } = await adminDb
+        .from("sertifikat")
+        .select("*")
+        .eq("id", hasilToken.id)
+        .maybeSingle();
+
+      const calon = sertifikatData as Sertifikat | null;
+      if (
+        calon &&
+        calon.status === "valid" &&
+        calon.kode_verifikasi.toUpperCase() === hasilToken.kode.toUpperCase()
+      ) {
+        sertifikat = calon;
+        statusVerifikasi = "valid";
+        dariScanQrTerenkripsi = true;
+      }
+    }
+  } else {
+    // Jalur kode manual (mis. /verify/ARK-XXXX-XXXXX):
+    // Hanya izinkan jika dibuka oleh pemilik sertifikat atau Admin yang sedang login.
+    // Untuk publik/tamu, WAJIB scan QR terenkripsi agar kode tercetak tidak bisa dicopy-paste manual.
+    if (sesi) {
+      const { data: sertifikatData } = await adminDb
+        .from("sertifikat")
+        .select("*")
+        .ilike("kode_verifikasi", kodeBersih)
+        .maybeSingle();
+
+      const calon = sertifikatData as Sertifikat | null;
+      if (
+        calon &&
+        calon.status === "valid" &&
+        (sesi.profil.peran === "admin" || calon.peserta_id === sesi.user.id)
+      ) {
+        sertifikat = calon;
+        statusVerifikasi = "valid";
+      } else {
+        statusVerifikasi = "wajib_scan";
+      }
+    } else {
+      statusVerifikasi = "wajib_scan";
+    }
+  }
+
   const data = sertifikat?.snapshot_data_json;
-  const adalahValid = Boolean(sertifikat && sertifikat.status === "valid");
+  const bolehUnduh = Boolean(
+    sertifikat?.percobaan_id &&
+      sesi &&
+      (sesi.profil.peran === "admin" || sertifikat.peserta_id === sesi.user.id)
+  );
 
   return (
     <div className="min-h-dvh bg-[#f8fafc] dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      {/* Sembunyikan token QR dari address bar setelah berhasil terverifikasi */}
+      {statusVerifikasi === "valid" && dariScanQrTerenkripsi && (
+        <SembunyikanUrlVerifikasi />
+      )}
+
       <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0d121f]/95 backdrop-blur-xl px-4 py-3 shadow-xs">
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
@@ -89,7 +149,7 @@ export default async function HalamanVerifikasiSertifikat({
           </Link>
         </div>
 
-        {adalahValid && data ? (
+        {statusVerifikasi === "valid" && sertifikat && data ? (
           /* ================================================================ *
            *  SERTIFIKAT SAH & TERVERIFIKASI                                  *
            * ================================================================ */
@@ -105,7 +165,7 @@ export default async function HalamanVerifikasiSertifikat({
               </span>
 
               <h1 className="text-2xl sm:text-4xl font-black">
-                Sertifikat Sah & Terdaftar
+                Sertifikat Sah &amp; Terdaftar
               </h1>
 
               <p className="text-sm text-white/90 font-mono tracking-wider">
@@ -158,7 +218,9 @@ export default async function HalamanVerifikasiSertifikat({
                 <div className="flex items-center gap-2.5">
                   <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   <div>
-                    <span className="text-slate-500 dark:text-slate-400">Diterbitkan Oleh:</span>{" "}
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Diterbitkan Oleh:
+                    </span>{" "}
                     <strong className="text-slate-900 dark:text-white font-bold">
                       {data.penyelenggara || pengaturan.nama_situs}
                     </strong>
@@ -171,13 +233,16 @@ export default async function HalamanVerifikasiSertifikat({
                 </span>
               </div>
 
-              {/* Aksi Unduh Sertifikat Asli */}
-              {sertifikat.percobaan_id && (
+              {/* Aksi Unduh Sertifikat Asli (Hanya Pemilik / Admin) */}
+              {bolehUnduh && sertifikat.percobaan_id && (
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <a
                     href={`/api/sertifikat/unduh?percobaan_id=${sertifikat.percobaan_id}&format=pdf`}
-                    target="_blank"
-                    rel="noreferrer"
+                    download={buatNamaFileSertifikat(
+                      data.nama_peserta,
+                      data.judul_ujian,
+                      "pdf"
+                    )}
                     className="tombol-utama w-full sm:w-auto !min-h-[48px] !px-8 text-center shadow-md"
                   >
                     <Download className="h-5 w-5" />
@@ -187,9 +252,36 @@ export default async function HalamanVerifikasiSertifikat({
               )}
             </div>
           </div>
+        ) : statusVerifikasi === "wajib_scan" ? (
+          /* ================================================================ *
+           *  WAJIB SCAN QR TERENKRIPSI (ANTI COPY-PASTE LINK / KODE MANUAL)   *
+           * ================================================================ */
+          <div className="glass-card rounded-3xl overflow-hidden shadow-2xl border-2 border-amber-300 dark:border-amber-800/60 text-center p-8 sm:p-12 space-y-5">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+              <QrCode className="h-12 w-12" />
+            </div>
+
+            <div className="space-y-2">
+              <span className="inline-block rounded-full bg-amber-50 dark:bg-amber-950/60 px-3.5 py-1 text-xs font-bold text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                Verifikasi Wajib Scan QR Resmi
+              </span>
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
+                Pindai QR Code pada Sertifikat
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto pt-1 leading-relaxed">
+                Demi mencegah pemalsuan, verifikasi sertifikat hanya dapat dilakukan dengan memindai <strong>QR Code terenkripsi</strong> langsung dari dokumen sertifikat resmi (bukan dengan menyalin tautan atau mengetik nomor seri secara manual).
+              </p>
+            </div>
+
+            <div className="pt-4">
+              <Link href="/" className="tombol-sekunder !min-h-[44px]">
+                Kembali ke Beranda
+              </Link>
+            </div>
+          </div>
         ) : (
           /* ================================================================ *
-           *  SERTIFIKAT TIDAK DITEMUKAN / DIBATALKAN                          *
+           *  SERTIFIKAT TIDAK VALID / QR TERINDIKASI PALSU                    *
            * ================================================================ */
           <div className="glass-card rounded-3xl overflow-hidden shadow-2xl border-2 border-rose-300 dark:border-rose-900/60 text-center p-8 sm:p-12 space-y-5">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
@@ -201,10 +293,10 @@ export default async function HalamanVerifikasiSertifikat({
                 Verifikasi Tidak Valid
               </span>
               <h1 className="text-2xl font-black text-slate-900 dark:text-white sm:text-3xl">
-                Sertifikat Tidak Ditemukan
+                Sertifikat Tidak Ditemukan atau QR Tidak Sah
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto pt-1 leading-relaxed">
-                Nomor seri <code className="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded font-mono font-bold text-rose-600 dark:text-rose-400">{kodeBersih}</code> tidak terdaftar dalam sistem ArkanaCBT atau telah dibatalkan oleh lembaga penyelenggara.
+                Tanda tangan kriptografi QR Code tidak valid, telah dimodifikasi, atau sertifikat ini telah dibatalkan oleh lembaga penyelenggara.
               </p>
             </div>
 

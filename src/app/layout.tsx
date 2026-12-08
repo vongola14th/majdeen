@@ -46,6 +46,15 @@ export default function RootLayout({
                     d.style.colorScheme = 'light';
                   }
                 } catch (e) {}
+                try {
+                  window.addEventListener('beforeinstallprompt', function(ev) {
+                    ev.preventDefault();
+                    window.__arkanaDeferredPrompt = ev;
+                  });
+                  window.addEventListener('appinstalled', function() {
+                    window.__arkanaDeferredPrompt = null;
+                  });
+                } catch (e) {}
               })();
             `,
           }}

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { evaluasiJawabanAllOrNothing } from "@/lib/jawaban";
 import type { PercobaanUjian, Soal, Ujian, UrutanSoalItem } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -37,16 +38,13 @@ async function nilaiDanKunciPelanggaran(
   for (const item of urutan) {
     const kunciAsli = mapKunci[item.soal_id];
     const jawabanItem = mapJawaban[item.soal_id];
-    let benar = false;
-
-    if (jawabanItem?.jawaban_dipilih && kunciAsli) {
-      const mapping = item.pemetaan_pilihan.find(
-        (p) => p.label === jawabanItem.jawaban_dipilih
-      );
-      if (mapping && mapping.asal === kunciAsli) {
-        benar = true;
-        jumlahBenar++;
-      }
+    const benar = evaluasiJawabanAllOrNothing(
+      jawabanItem?.jawaban_dipilih,
+      kunciAsli,
+      item.pemetaan_pilihan
+    );
+    if (benar) {
+      jumlahBenar++;
     }
 
     if (jawabanItem) {

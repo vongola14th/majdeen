@@ -55,6 +55,8 @@ interface FormUjianState {
   jadwal_mulai: string;
   jadwal_selesai: string;
   tampilkan_pembahasan: TampilkanPembahasan;
+  aktif_pesan_peserta: boolean;
+  prompt_pesan_peserta: string;
   status: StatusUjian;
 }
 
@@ -74,6 +76,8 @@ const FORM_AWAL: FormUjianState = {
   jadwal_mulai: "",
   jadwal_selesai: "",
   tampilkan_pembahasan: "setelah_ditutup",
+  aktif_pesan_peserta: false,
+  prompt_pesan_peserta: "",
   status: "draf",
 };
 
@@ -235,6 +239,8 @@ export default function DasborUjian() {
       jadwal_mulai: keInputDateTimeLocal(ujian.jadwal_mulai),
       jadwal_selesai: keInputDateTimeLocal(ujian.jadwal_selesai),
       tampilkan_pembahasan: ujian.tampilkan_pembahasan,
+      aktif_pesan_peserta: Boolean(ujian.aktif_pesan_peserta),
+      prompt_pesan_peserta: ujian.prompt_pesan_peserta || "",
       status: ujian.status,
     });
     setErrorForm(null);
@@ -286,6 +292,8 @@ export default function DasborUjian() {
         jadwal_mulai: form.jadwal_mulai ? new Date(form.jadwal_mulai).toISOString() : null,
         jadwal_selesai: form.jadwal_selesai ? new Date(form.jadwal_selesai).toISOString() : null,
         tampilkan_pembahasan: form.tampilkan_pembahasan,
+        aktif_pesan_peserta: Boolean(form.aktif_pesan_peserta),
+        prompt_pesan_peserta: form.prompt_pesan_peserta.trim() || null,
         status: form.status,
       };
 
@@ -1311,6 +1319,65 @@ export default function DasborUjian() {
                         </div>
                       </div>
                     )}
+
+                    {/* Saklar Pesan Peserta Pasca-Ujian (Pertanyaan, Kritik & Saran) */}
+                    <div className="rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-0.5">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white">
+                            Aktifkan Pesan Peserta Pasca-Ujian
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            Tampilkan form opsional (Pertanyaan / Kritik &amp; Saran, mendukung mode Anonim) setelah peserta mengumpulkan jawaban dan sebelum melihat nilai.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={form.aktif_pesan_peserta}
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              aktif_pesan_peserta: !form.aktif_pesan_peserta,
+                            })
+                          }
+                          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                            form.aktif_pesan_peserta
+                              ? "bg-blue-600"
+                              : "bg-slate-300 dark:bg-slate-600"
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
+                              form.aktif_pesan_peserta
+                                ? "translate-x-6"
+                                : "translate-x-1"
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {form.aktif_pesan_peserta && (
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                            Kalimat Pengantar Khusus (Opsional)
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={300}
+                            value={form.prompt_pesan_peserta}
+                            onChange={(e) =>
+                              setForm({
+                                ...form,
+                                prompt_pesan_peserta: e.target.value,
+                              })
+                            }
+                            placeholder="Contoh: Ada materi yang belum dipahami? Tulis pertanyaan atau masukan Anda sebelum melihat nilai."
+                            className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

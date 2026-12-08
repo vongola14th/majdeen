@@ -28,6 +28,18 @@ export const PENGATURAN_BAWAAN: PengaturanSitus = {
   notif_terbit_judul: "📝 Ujian Baru: {judul}",
   notif_terbit_isi:
     "{jumlah} soal • {durasi}. Sudah dibuka sekarang, yuk kerjakan sebelum terlambat!",
+  notif_pengingat_aktif: true,
+  notif_pengingat_jam: 8,
+  notif_pengingat_interval_hari: 1,
+  notif_pengingat_maks_hari: 0,
+  notif_pengingat_judul: "⏰ Pengingat: {judul}",
+  notif_pengingat_isi:
+    "Anda belum mengerjakan ujian ini ({jumlah} soal). Yuk kerjakan sebelum ditutup!",
+  notif_pembahasan_aktif: true,
+  notif_pembahasan_judul: "📖 Pembahasan Dibuka: {judul}",
+  notif_pembahasan_isi:
+    "Ujian telah ditutup. Cek nilai & pelajari pembahasan lengkapnya sekarang!",
+  tanya_ustadz_aktif: false,
   updated_at: new Date().toISOString(),
 };
 

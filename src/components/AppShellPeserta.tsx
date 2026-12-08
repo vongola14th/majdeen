@@ -23,6 +23,7 @@ import type { PeranPengguna } from "@/types/database";
 import SakelarTema from "./SakelarTema";
 import TombolPushNotifikasi from "./TombolPushNotifikasi";
 import BannerPushMelayang from "./BannerPushMelayang";
+import TombolTanyaUstadzMelayang from "./TombolTanyaUstadzMelayang";
 import KreditArkana from "./KreditArkana";
 import RippleGrid from "./ui/RippleGrid";
 
@@ -478,6 +479,9 @@ export default function AppShellPeserta({
           </Link>
         </div>
       </nav>
+
+      {/* Floating Tanya Ustadz Button Khusus Peserta Non-Admin (Di Atas Bottom Navbar) */}
+      {!adalahStaf && <TombolTanyaUstadzMelayang />}
 
       {/* Floating Switch-to-Admin Button Khusus Mobile (Untuk Admin / Editor Soal) */}
       {adalahStaf && (

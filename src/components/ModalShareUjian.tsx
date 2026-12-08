@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import {
   X,
   Copy,
@@ -13,6 +12,7 @@ import {
   QrCode,
   Loader2,
 } from "lucide-react";
+import { buatQrDenganLogo } from "@/lib/qr-client";
 
 export interface ModalShareUjianProps {
   ujian: {
@@ -28,6 +28,7 @@ export default function ModalShareUjian({
 }: ModalShareUjianProps) {
   const [urlShare, setUrlShare] = useState("");
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [blobQr, setBlobQr] = useState<Blob | null>(null);
   const [blobThumbnail, setBlobThumbnail] = useState<Blob | null>(null);
   const [previewImgUrl, setPreviewImgUrl] = useState<string | null>(null);
   const [sedangSiapkanGambar, setSedangSiapkanGambar] = useState(false);
@@ -48,6 +49,8 @@ export default function ModalShareUjian({
     setTeksTersalin(false);
     setStatusShare(null);
     setBlobThumbnail(null);
+    setBlobQr(null);
+    setQrDataUrl(null);
     setPreviewImgUrl(null);
     setModeMedia("gambar");
     setSedangSiapkanGambar(true);
@@ -55,22 +58,20 @@ export default function ModalShareUjian({
     let aktif = true;
     let objectUrlDibuat: string | null = null;
 
-    QRCode.toDataURL(link, {
-      width: 320,
-      margin: 2,
-      color: {
-        dark: "#0f172a",
-        light: "#ffffff",
-      },
-    })
-      .then((dataUrl) => {
-        if (aktif) setQrDataUrl(dataUrl);
+    buatQrDenganLogo(link)
+      .then(({ dataUrl, blob }) => {
+        if (!aktif) return;
+        setQrDataUrl(dataUrl);
+        setBlobQr(blob);
       })
       .catch(() => {
-        if (aktif) setQrDataUrl(null);
+        if (aktif) {
+          setQrDataUrl(null);
+          setBlobQr(null);
+        }
       });
 
-    // Muat gambar pratinjau soal #1 (PNG) untuk preview & lampiran share medsos
+    // Muat gambar pratinjau soal #1 (PNG) untuk preview OG thumbnail & tombol Unduh PNG
     fetch(`/ujian/${ujian.id}/opengraph-image`, { cache: "no-store" })
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => {
@@ -102,6 +103,7 @@ export default function ModalShareUjian({
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "");
   const namaFilePreview = `Pratinjau_${slugUjian || ujian.id}.png`;
+  const namaFileQr = `qr-ujian-${slugUjian || ujian.id}.png`;
 
   function picuDownloadBlob(blob: Blob, namaFile: string) {
     const urlObj = URL.createObjectURL(blob);
@@ -139,7 +141,7 @@ export default function ModalShareUjian({
     if (!qrDataUrl || !ujian) return;
     const a = document.createElement("a");
     a.href = qrDataUrl;
-    a.download = `qr-ujian-${slugUjian || ujian.id}.png`;
+    a.download = namaFileQr;
     a.click();
   }
 
@@ -148,55 +150,83 @@ export default function ModalShareUjian({
     picuDownloadBlob(blobThumbnail, namaFilePreview);
   }
 
-  async function bagikanNativeDenganGambar() {
+  async function bagikanUtama() {
     setStatusShare(null);
     if (!ujian) return;
-    try {
-      if (blobThumbnail) {
-        const file = new File([blobThumbnail], namaFilePreview, {
-          type: "image/png",
-        });
-        if (
-          typeof navigator !== "undefined" &&
-          navigator.share &&
-          navigator.canShare?.({ files: [file] })
-        ) {
+
+    // Mode QR Code: lampirkan file PNG QR Code + teks
+    if (modeMedia === "qr") {
+      try {
+        if (blobQr) {
+          const fileQr = new File([blobQr], namaFileQr, { type: "image/png" });
+          if (
+            typeof navigator !== "undefined" &&
+            navigator.share &&
+            navigator.canShare?.({ files: [fileQr] })
+          ) {
+            await navigator.share({
+              title: ujian.judul,
+              text: teksLengkap,
+              files: [fileQr],
+            });
+            return;
+          }
+          picuDownloadBlob(blobQr, namaFileQr);
+        }
+
+        if (navigator?.clipboard) {
+          await navigator.clipboard.writeText(teksLengkap);
+        }
+
+        if (typeof navigator !== "undefined" && navigator.share) {
           await navigator.share({
             title: ujian.judul,
-            text: teksLengkap,
-            files: [file],
+            text: teksAjakan,
+            url: urlShare,
           });
-          return;
+        } else {
+          setStatusShare(
+            "Gambar QR diunduh & teks disalin. Siap dibagikan ke medsos."
+          );
         }
-        picuDownloadBlob(blobThumbnail, namaFilePreview);
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          if (blobQr) picuDownloadBlob(blobQr, namaFileQr);
+          if (navigator?.clipboard) {
+            await navigator.clipboard.writeText(teksLengkap).catch(() => {});
+          }
+          setStatusShare(
+            "Gambar QR diunduh & teks disalin. Siap dibagikan ke medsos."
+          );
+        }
       }
+      return;
+    }
 
-      if (navigator?.clipboard) {
-        await navigator.clipboard.writeText(teksLengkap);
-      }
-
+    // Mode Gambar Soal #1 (OG Preview): kirim tautan murni TANPA melampirkan file gambar
+    // agar WhatsApp/Telegram/FB menampilkan og:image sebagai thumbnail link preview.
+    try {
       if (typeof navigator !== "undefined" && navigator.share) {
         await navigator.share({
           title: ujian.judul,
           text: teksAjakan,
           url: urlShare,
         });
-      } else {
-        setStatusShare(
-          "Gambar pratinjau soal diunduh & teks disalin. Siap ditempel ke medsos."
-        );
+        return;
       }
+
+      if (navigator?.clipboard) {
+        await navigator.clipboard.writeText(teksLengkap);
+      }
+      setStatusShare(
+        "Tautan & teks ajakan disalin. Tempel di WhatsApp/medsos untuk memunculkan pratinjau soal #1."
+      );
     } catch (err: unknown) {
       if ((err as { name?: string })?.name !== "AbortError") {
-        if (blobThumbnail) {
-          picuDownloadBlob(blobThumbnail, namaFilePreview);
-        }
         if (navigator?.clipboard) {
-          await navigator.clipboard.writeText(teksLengkap);
+          await navigator.clipboard.writeText(teksLengkap).catch(() => {});
         }
-        setStatusShare(
-          "Gambar pratinjau soal diunduh & teks disalin. Siap diunggah ke medsos."
-        );
+        setStatusShare("Tautan & teks ajakan berhasil disalin.");
       }
     }
   }
@@ -206,34 +236,72 @@ export default function ModalShareUjian({
   ) {
     setStatusShare(null);
 
-    // Di HP yang mendukung Web Share Level 2, langsung kirim gambar pratinjau soal #1 + teks
-    if (blobThumbnail && typeof navigator !== "undefined" && navigator.share) {
-      const file = new File([blobThumbnail], namaFilePreview, {
-        type: "image/png",
-      });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ text: teksLengkap, files: [file] });
-          return;
-        } catch (err: unknown) {
-          if ((err as { name?: string })?.name === "AbortError") return;
+    // 1. Mode QR Code: lampirkan gambar QR di HP, atau unduh QR + buka medsos di desktop
+    if (modeMedia === "qr") {
+      if (blobQr && typeof navigator !== "undefined" && navigator.share) {
+        const fileQr = new File([blobQr], namaFileQr, { type: "image/png" });
+        if (navigator.canShare?.({ files: [fileQr] })) {
+          try {
+            await navigator.share({ text: teksLengkap, files: [fileQr] });
+            return;
+          } catch (err: unknown) {
+            if ((err as { name?: string })?.name === "AbortError") return;
+          }
         }
       }
-    }
 
-    // Cadangan desktop: unduh PNG pratinjau soal #1 & salin teks, lalu buka medsos
-    if (blobThumbnail) {
-      picuDownloadBlob(blobThumbnail, namaFilePreview);
-    }
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(teksLengkap).catch(() => {});
-    }
+      if (blobQr) {
+        picuDownloadBlob(blobQr, namaFileQr);
+      }
+      if (navigator?.clipboard) {
+        navigator.clipboard.writeText(teksLengkap).catch(() => {});
+      }
 
-    if (platform === "instagram") {
-      setStatusShare("Gambar pratinjau soal diunduh & teks disalin. Siap unggah ke Instagram!");
+      if (platform === "instagram") {
+        setStatusShare("Gambar QR diunduh & teks disalin. Siap unggah ke Instagram!");
+        return;
+      }
+
+      let urlTujuan = "";
+      if (platform === "whatsapp") {
+        urlTujuan = `https://wa.me/?text=${encodeURIComponent(teksLengkap)}`;
+      } else if (platform === "telegram") {
+        urlTujuan = `https://t.me/share/url?url=${encodeURIComponent(
+          urlShare
+        )}&text=${encodeURIComponent(teksAjakan)}`;
+      } else if (platform === "facebook") {
+        urlTujuan = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+          urlShare
+        )}&quote=${encodeURIComponent(teksAjakan)}`;
+      } else if (platform === "x") {
+        urlTujuan = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+          teksAjakan
+        )}&url=${encodeURIComponent(urlShare)}`;
+      }
+
+      if (urlTujuan) {
+        window.open(urlTujuan, "_blank", "noopener,noreferrer");
+        setStatusShare("Gambar QR diunduh & teks disalin. Lampirkan QR di chat.");
+      }
       return;
     }
 
+    // 2. Mode Gambar Soal #1 (OG Preview):
+    // Instagram tidak punya link-preview share URL, jadi khusus IG unduh gambar + salin teks
+    if (platform === "instagram") {
+      if (blobThumbnail) {
+        picuDownloadBlob(blobThumbnail, namaFilePreview);
+      }
+      if (navigator?.clipboard) {
+        navigator.clipboard.writeText(teksLengkap).catch(() => {});
+      }
+      setStatusShare(
+        "Gambar pratinjau soal diunduh & teks disalin. Siap unggah ke Instagram!"
+      );
+      return;
+    }
+
+    // WhatsApp, Telegram, Facebook, X -> kirim link + teks murni agar muncul og:image preview
     let urlTujuan = "";
     if (platform === "whatsapp") {
       urlTujuan = `https://wa.me/?text=${encodeURIComponent(teksLengkap)}`;
@@ -253,9 +321,6 @@ export default function ModalShareUjian({
 
     if (urlTujuan) {
       window.open(urlTujuan, "_blank", "noopener,noreferrer");
-      setStatusShare(
-        "Gambar pratinjau soal diunduh & teks disalin. Lampirkan gambar jika perlu."
-      );
     }
   }
 
@@ -298,7 +363,10 @@ export default function ModalShareUjian({
           <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 p-1">
             <button
               type="button"
-              onClick={() => setModeMedia("gambar")}
+              onClick={() => {
+                setModeMedia("gambar");
+                setStatusShare(null);
+              }}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer ${
                 modeMedia === "gambar"
                   ? "bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-xs"
@@ -310,7 +378,10 @@ export default function ModalShareUjian({
             </button>
             <button
               type="button"
-              onClick={() => setModeMedia("qr")}
+              onClick={() => {
+                setModeMedia("qr");
+                setStatusShare(null);
+              }}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer ${
                 modeMedia === "qr"
                   ? "bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-xs"
@@ -371,11 +442,11 @@ export default function ModalShareUjian({
                   <img
                     src={qrDataUrl}
                     alt={`QR Code untuk ujian ${ujian.judul}`}
-                    className="h-40 w-40 rounded-lg"
+                    className="h-44 w-44 rounded-lg"
                   />
                 </div>
               ) : (
-                <div className="h-40 w-40 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+                <div className="h-44 w-44 rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
               )}
               <button
                 type="button"
@@ -428,24 +499,17 @@ export default function ModalShareUjian({
           </div>
         )}
 
-        {/* Tombol Utama: Bagikan Gambar + Teks (Serupa Share Sertifikat) */}
+        {/* Tombol Utama: Bagikan Tautan (tab Gambar) atau Bagikan QR + Teks (tab QR) */}
         <button
           type="button"
-          disabled={sedangSiapkanGambar}
-          onClick={bagikanNativeDenganGambar}
+          disabled={modeMedia === "qr" && !qrDataUrl}
+          onClick={bagikanUtama}
           className="w-full min-h-[42px] inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/25 hover:from-blue-500 hover:to-indigo-500 transition-all cursor-pointer disabled:opacity-60"
         >
-          {sedangSiapkanGambar ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Menyiapkan Gambar...</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="h-4 w-4" />
-              <span>Bagikan Gambar + Teks</span>
-            </>
-          )}
+          <Share2 className="h-4 w-4" />
+          <span>
+            {modeMedia === "qr" ? "Bagikan QR + Teks" : "Bagikan Tautan Ujian"}
+          </span>
         </button>
 
         {/* Baris Ikon Medsos Compact */}
@@ -453,10 +517,14 @@ export default function ModalShareUjian({
           {/* WhatsApp */}
           <button
             type="button"
-            disabled={sedangSiapkanGambar}
+            disabled={modeMedia === "qr" && !qrDataUrl}
             onClick={() => bagikanKePlatform("whatsapp")}
             aria-label="Bagikan ke WhatsApp"
-            title="WhatsApp (Gambar + Teks)"
+            title={
+              modeMedia === "qr"
+                ? "WhatsApp (Lampirkan QR)"
+                : "WhatsApp (Link + Pratinjau OG)"
+            }
             className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-[#25D366] text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -467,10 +535,14 @@ export default function ModalShareUjian({
           {/* Instagram */}
           <button
             type="button"
-            disabled={sedangSiapkanGambar}
+            disabled={modeMedia === "qr" ? !qrDataUrl : sedangSiapkanGambar}
             onClick={() => bagikanKePlatform("instagram")}
             aria-label="Bagikan ke Instagram"
-            title="Instagram (Gambar + Teks)"
+            title={
+              modeMedia === "qr"
+                ? "Instagram (Unduh QR + Teks)"
+                : "Instagram (Unduh Gambar + Teks)"
+            }
             className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -481,10 +553,14 @@ export default function ModalShareUjian({
           {/* Facebook */}
           <button
             type="button"
-            disabled={sedangSiapkanGambar}
+            disabled={modeMedia === "qr" && !qrDataUrl}
             onClick={() => bagikanKePlatform("facebook")}
             aria-label="Bagikan ke Facebook"
-            title="Facebook (Gambar + Teks)"
+            title={
+              modeMedia === "qr"
+                ? "Facebook (Lampirkan QR)"
+                : "Facebook (Link + Pratinjau OG)"
+            }
             className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-[#1877F2] text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -495,10 +571,14 @@ export default function ModalShareUjian({
           {/* Telegram */}
           <button
             type="button"
-            disabled={sedangSiapkanGambar}
+            disabled={modeMedia === "qr" && !qrDataUrl}
             onClick={() => bagikanKePlatform("telegram")}
             aria-label="Bagikan ke Telegram"
-            title="Telegram (Gambar + Teks)"
+            title={
+              modeMedia === "qr"
+                ? "Telegram (Lampirkan QR)"
+                : "Telegram (Link + Pratinjau OG)"
+            }
             className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-[#229ED9] text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -509,10 +589,12 @@ export default function ModalShareUjian({
           {/* X / Twitter */}
           <button
             type="button"
-            disabled={sedangSiapkanGambar}
+            disabled={modeMedia === "qr" && !qrDataUrl}
             onClick={() => bagikanKePlatform("x")}
             aria-label="Bagikan ke X"
-            title="X (Gambar + Teks)"
+            title={
+              modeMedia === "qr" ? "X (Lampirkan QR)" : "X (Link + Pratinjau OG)"
+            }
             className="flex h-11 flex-1 items-center justify-center rounded-2xl bg-slate-900 dark:bg-slate-700 text-white shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
           >
             <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">

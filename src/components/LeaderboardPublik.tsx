@@ -318,12 +318,9 @@ export default function LeaderboardPublik({
           <div className="flex items-center gap-2">
             <Trophy className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Peringkat Peserta ({peringkatTersaring.length} Peserta)
+              Peringkat Peserta ({peringkatTersaring.length})
             </h2>
           </div>
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            Tie-Break: Nilai &gt; Durasi &gt; Waktu Selesai
-          </span>
         </div>
 
         {sedangMuat ? (

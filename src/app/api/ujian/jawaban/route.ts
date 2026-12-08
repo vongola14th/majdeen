@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { normalisasiJawabanString } from "@/lib/jawaban";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +15,13 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as {
       percobaan_id?: string;
       soal_id?: string;
-      jawaban_dipilih?: "A" | "B" | "C" | "D" | null;
+      jawaban_dipilih?: string | null;
       ragu_ragu?: boolean;
     };
 
     const percobaanId = body.percobaan_id?.trim();
     const soalId = body.soal_id?.trim();
-    const jawabanDipilih = body.jawaban_dipilih ?? null;
+    const jawabanDipilih = normalisasiJawabanString(body.jawaban_dipilih);
     const raguRagu = Boolean(body.ragu_ragu);
 
     if (!percobaanId || !soalId) {

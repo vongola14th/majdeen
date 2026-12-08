@@ -15,8 +15,6 @@ import {
   Sparkles,
   HelpCircle,
   RefreshCw,
-  Bell,
-  Send,
   Upload,
   Trash2,
   GraduationCap,
@@ -33,9 +31,7 @@ export default function PengaturanSitusForm({
   profilAwal: Profil;
   pengaturanAwal: PengaturanSitus;
 }) {
-  const [tabAktif, setTabAktif] = useState<"akun" | "situs" | "notifikasi">(
-    "akun"
-  );
+  const [tabAktif, setTabAktif] = useState<"akun" | "situs">("akun");
 
   // State Akun Saya & Penautan
   const [identities, setIdentities] = useState<UserIdentity[]>([]);
@@ -94,29 +90,6 @@ export default function PengaturanSitusForm({
     pengaturanAwal.grade_jayyid_min ?? 60
   );
 
-  // State Pengaturan Push Notifikasi
-  const [notifTerbitAktif, setNotifTerbitAktif] = useState<boolean>(
-    pengaturanAwal.notif_terbit_aktif ?? true
-  );
-  const [notifTerbitJudul, setNotifTerbitJudul] = useState<string>(
-    pengaturanAwal.notif_terbit_judul || "📝 Ujian Baru: {judul}"
-  );
-  const [notifTerbitIsi, setNotifTerbitIsi] = useState<string>(
-    pengaturanAwal.notif_terbit_isi ||
-      "{jumlah} soal • {durasi}. Sudah dibuka sekarang, yuk kerjakan sebelum terlambat!"
-  );
-
-  // State Kirim Push Notifikasi Manual
-  const [infoPush, setInfoPush] = useState<{
-    terkonfigurasi: boolean;
-    jumlah_perangkat: number;
-    tabel_siap: boolean;
-  } | null>(null);
-  const [manualJudul, setManualJudul] = useState("");
-  const [manualIsi, setManualIsi] = useState("");
-  const [manualUrl, setManualUrl] = useState("/ujian");
-  const [sedangKirimPush, setSedangKirimPush] = useState(false);
-
   // Status UI
   const [sedangSimpan, setSedangSimpan] = useState(false);
   const [pesanSukses, setPesanSukses] = useState<string | null>(null);
@@ -138,22 +111,6 @@ export default function PengaturanSitusForm({
     }
     muatIdentitas();
   }, []);
-
-  useEffect(() => {
-    if (tabAktif !== "notifikasi") return;
-    fetch("/api/admin/push", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.sukses) {
-          setInfoPush({
-            terkonfigurasi: Boolean(json.terkonfigurasi),
-            jumlah_perangkat: Number(json.jumlah_perangkat || 0),
-            tabel_siap: Boolean(json.tabel_siap),
-          });
-        }
-      })
-      .catch(() => {});
-  }, [tabAktif]);
 
   const identitasGoogle = identities.find((id) => id.provider === "google");
 
@@ -247,9 +204,6 @@ export default function PengaturanSitusForm({
           grade_mumtaz_min: Number(gradeMumtazMin),
           grade_jayyid_jiddan_min: Number(gradeJayyidJiddanMin),
           grade_jayyid_min: Number(gradeJayyidMin),
-          notif_terbit_aktif: notifTerbitAktif,
-          notif_terbit_judul: notifTerbitJudul,
-          notif_terbit_isi: notifTerbitIsi,
         }),
       });
 
@@ -322,39 +276,6 @@ export default function PengaturanSitusForm({
     e.target.value = "";
   };
 
-  const handleKirimPushManual = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSedangKirimPush(true);
-    setPesanSukses(null);
-    setPesanError(null);
-
-    try {
-      const res = await fetch("/api/admin/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          judul: manualJudul,
-          isi: manualIsi,
-          url: manualUrl,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Gagal mengirim push notifikasi.");
-      }
-      setPesanSukses(json.pesan || "Push notifikasi berhasil dikirim.");
-      setManualJudul("");
-      setManualIsi("");
-      setTimeout(() => setPesanSukses(null), 5000);
-    } catch (err: unknown) {
-      setPesanError(
-        err instanceof Error ? err.message : "Gagal mengirim push notifikasi."
-      );
-    } finally {
-      setSedangKirimPush(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Toast Notifikasi */}
@@ -398,19 +319,6 @@ export default function PengaturanSitusForm({
         >
           <Settings className="h-4 w-4" />
           <span>Pengaturan Situs</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabAktif("notifikasi")}
-          className={`flex-1 min-w-[160px] inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl font-bold text-sm transition-all cursor-pointer ${
-            tabAktif === "notifikasi"
-              ? "bg-[#2563eb] text-white shadow-xs"
-              : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"
-          }`}
-        >
-          <Bell className="h-4 w-4" />
-          <span>Push Notifikasi</span>
         </button>
       </div>
 
@@ -893,275 +801,6 @@ export default function PengaturanSitusForm({
             </button>
           </div>
         </form>
-      )}
-
-      {/* TAB 3: PUSH NOTIFIKASI (OTOMATIS SAAT TERBIT & KIRIM MANUAL) */}
-      {tabAktif === "notifikasi" && (
-        <div className="space-y-6">
-          {/* Status Perangkat Terdaftar */}
-          <div className="glass-card shadow-kartu-bawah rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60">
-                <Bell className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-900 dark:text-white">
-                  Perangkat Peserta Terdaftar
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {infoPush === null
-                    ? "Memuat status perangkat..."
-                    : !infoPush.tabel_siap
-                    ? "Jalankan migrasi-fase-10.sql di Supabase untuk mengaktifkan tabel push."
-                    : !infoPush.terkonfigurasi
-                    ? "VAPID key belum terpasang di environment server."
-                    : `${infoPush.jumlah_perangkat} perangkat siap menerima push notifikasi gratis (Web Push VAPID).`}
-                </p>
-              </div>
-            </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-bold border ${
-                infoPush?.terkonfigurasi && infoPush?.tabel_siap
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60"
-                  : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60"
-              }`}
-            >
-              {infoPush?.terkonfigurasi && infoPush?.tabel_siap
-                ? `${infoPush.jumlah_perangkat} Perangkat Aktif`
-                : "Perlu Setup"}
-            </span>
-          </div>
-
-          {/* A. Template Push Notifikasi Otomatis Saat Terbit Ujian */}
-          <form
-            onSubmit={tanganiSimpanPengaturan}
-            className="glass-card shadow-kartu-bawah rounded-3xl p-6 sm:p-8 space-y-5"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                  1. Template Otomatis Saat Ujian Diterbitkan
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  Setiap ujian diterbitkan, sistem otomatis mengirim push notifikasi menggunakan kata-kata di bawah ini.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={notifTerbitAktif}
-                  onChange={(e) => setNotifTerbitAktif(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                />
-                <span>Aktifkan Otomatis</span>
-              </label>
-            </div>
-
-            {/* Preset Gaya Kata-Kata */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                Gaya Cepat:
-              </span>
-              {[
-                {
-                  nama: "Rapi & Jelas",
-                  judul: "📝 Ujian Baru: {judul}",
-                  isi: "{jumlah} soal • {durasi}. Sudah dibuka sekarang, yuk kerjakan sebelum terlambat!",
-                },
-                {
-                  nama: "Santai & Mengajak",
-                  judul: "🔥 {judul} Sudah Dibuka!",
-                  isi: "Siap uji pemahamanmu? Cuma {jumlah} soal ({durasi}), langsung mulai sekarang.",
-                },
-                {
-                  nama: "Tantangan KKM",
-                  judul: "🎯 Tantangan Baru: {judul}",
-                  isi: "Bisa tembus KKM {kkm}? Klik untuk mulai kerjakan {jumlah} soal sekarang.",
-                },
-              ].map((preset) => (
-                <button
-                  key={preset.nama}
-                  type="button"
-                  onClick={() => {
-                    setNotifTerbitJudul(preset.judul);
-                    setNotifTerbitIsi(preset.isi);
-                  }}
-                  className="rounded-lg border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
-                >
-                  {preset.nama}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                  Judul Notifikasi
-                </label>
-                <input
-                  type="text"
-                  value={notifTerbitJudul}
-                  onChange={(e) => setNotifTerbitJudul(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                  Isi Pesan Notifikasi
-                </label>
-                <textarea
-                  rows={2}
-                  value={notifTerbitIsi}
-                  onChange={(e) => setNotifTerbitIsi(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                />
-                <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                  Variabel otomatis yang bisa dipakai: <code>{"{judul}"}</code>,{" "}
-                  <code>{"{jumlah}"}</code>, <code>{"{durasi}"}</code>,{" "}
-                  <code>{"{kkm}"}</code>.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                disabled={sedangSimpan}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#2563eb] px-6 py-2 text-sm font-bold text-white shadow-xs hover:bg-[#1d4ed8] disabled:opacity-50 cursor-pointer"
-              >
-                <Save className="h-4 w-4" />
-                <span>{sedangSimpan ? "Menyimpan..." : "Simpan Template"}</span>
-              </button>
-            </div>
-          </form>
-
-          {/* B. Kirim Push Notifikasi Manual (Broadcast) */}
-          <form
-            onSubmit={handleKirimPushManual}
-            className="glass-card shadow-kartu-bawah rounded-3xl p-6 sm:p-8 space-y-5"
-          >
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                2. Kirim Push Notifikasi Manual
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Kirim pengumuman, pengingat batas waktu, atau info hasil ujian langsung ke HP/browser peserta.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                Template Cepat:
-              </span>
-              {[
-                {
-                  nama: "Pengingat Deadline",
-                  judul: "⏳ Pengingat: Ujian Segera Ditutup",
-                  isi: "Jangan sampai terlewat! Segera selesaikan ujian aktif sebelum jadwal berakhir.",
-                  url: "/ujian",
-                },
-                {
-                  nama: "Pembahasan Dibuka",
-                  judul: "📊 Hasil & Pembahasan Sudah Tersedia",
-                  isi: "Cek skor dan pelajari pembahasan ujian terbarumu sekarang.",
-                  url: "/ujian?tab=riwayat",
-                },
-                {
-                  nama: "Pengumuman Umum",
-                  judul: `📢 Info dari ${namaSitus}`,
-                  isi: "Ada pembaruan penting di portal belajar. Klik untuk melihat detailnya.",
-                  url: "/ujian",
-                },
-              ].map((tpl) => (
-                <button
-                  key={tpl.nama}
-                  type="button"
-                  onClick={() => {
-                    setManualJudul(tpl.judul);
-                    setManualIsi(tpl.isi);
-                    setManualUrl(tpl.url);
-                  }}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                >
-                  {tpl.nama}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                  Judul Push Notifikasi
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={manualJudul}
-                  onChange={(e) => setManualJudul(e.target.value)}
-                  placeholder="Contoh: ⏳ Ujian Fikih Segera Ditutup"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                  Tujuan Saat Diklik (URL)
-                </label>
-                <input
-                  type="text"
-                  value={manualUrl}
-                  onChange={(e) => setManualUrl(e.target.value)}
-                  placeholder="/ujian"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-                Isi Pesan
-              </label>
-              <textarea
-                rows={3}
-                required
-                value={manualIsi}
-                onChange={(e) => setManualIsi(e.target.value)}
-                placeholder="Tulis pesan singkat yang jelas untuk peserta..."
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none"
-              />
-            </div>
-
-            {pesanError && (
-              <div className="flex items-center gap-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/50 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{pesanError}</span>
-              </div>
-            )}
-
-            {pesanSukses && (
-              <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/50 p-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>{pesanSukses}</span>
-              </div>
-            )}
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={sedangKirimPush}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-6 py-2 text-sm font-bold text-white shadow-xs disabled:opacity-50 cursor-pointer"
-              >
-                <Send className="h-4 w-4" />
-                <span>
-                  {sedangKirimPush
-                    ? "Mengirim..."
-                    : "Kirim Push Notifikasi Sekarang"}
-                </span>
-              </button>
-            </div>
-          </form>
-        </div>
       )}
 
       <div className="pt-2 pb-4 text-center">

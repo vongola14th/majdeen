@@ -1,17 +1,28 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, Home } from "lucide-react";
+import { ArrowUp, ChevronRight, Home, Share2 } from "lucide-react";
 import SakelarTema from "./SakelarTema";
+import TombolPushNotifikasi from "./TombolPushNotifikasi";
+import ModalShareWeb from "./ModalShareWeb";
+import type { InfoVersiRilis } from "./BannerUpdateVersi";
 
 interface AdminTopbarProps {
   namaSitus: string;
   onBukaMobile?: () => void;
+  infoVersi?: InfoVersiRilis | null;
+  onBukaInfoVersi?: () => void;
 }
 
-export default function AdminTopbar({}: AdminTopbarProps) {
+export default function AdminTopbar({
+  namaSitus,
+  infoVersi,
+  onBukaInfoVersi,
+}: AdminTopbarProps) {
   const pathname = usePathname();
+  const [modalShareWebTerbuka, setModalShareWebTerbuka] = useState(false);
 
   // Susun breadcrumb berdasarkan rute saat ini
   const dapatkanBreadcrumb = () => {
@@ -24,6 +35,10 @@ export default function AdminTopbar({}: AdminTopbarProps) {
     } else if (pathname.includes("/admin/ujian/") && pathname.endsWith("/soal")) {
       bagian.push({ label: "Ujian", href: "/admin/ujian" });
       bagian.push({ label: "Kelola Soal" });
+    } else if (pathname === "/admin/pesan") {
+      bagian.push({ label: "Pesan Peserta" });
+    } else if (pathname === "/admin/notifikasi") {
+      bagian.push({ label: "Push Notifikasi" });
     } else if (pathname === "/admin/hasil") {
       bagian.push({ label: "Hasil & Percobaan" });
     } else if (pathname === "/admin/leaderboard") {
@@ -77,17 +92,59 @@ export default function AdminTopbar({}: AdminTopbarProps) {
         </nav>
       </div>
 
-      {/* Sisi Kanan: Status Sistem & Sakelar Tema */}
-      <div className="flex items-center gap-3">
+      {/* Sisi Kanan: Versi, Status Sistem & Sakelar Tema */}
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        {infoVersi?.aktif &&
+          (infoVersi.adaUpdate ? (
+            <button
+              type="button"
+              onClick={onBukaInfoVersi}
+              title={`Pembaruan tersedia: v${infoVersi.versiTerbaru}. Klik untuk lihat changelog & cara update`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-300/80 dark:border-blue-700/70 text-[11px] font-bold text-[#2563eb] dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+            >
+              <ArrowUp className="h-3 w-3 animate-bounce" />
+              <span>
+                v{infoVersi.versiSaatIni} → v{infoVersi.versiTerbaru}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onBukaInfoVersi}
+              title="Lihat catatan rilis (Changelog)"
+              className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors cursor-pointer"
+            >
+              v{infoVersi.versiSaatIni}
+            </button>
+          ))}
+
         {/* Status Indikator */}
         <div className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/50 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>Sistem Aktif</span>
         </div>
 
-        {/* Sakelar Tema */}
+        {/* Bagikan Website Utama */}
+        <button
+          type="button"
+          onClick={() => setModalShareWebTerbuka(true)}
+          title="Bagikan tautan website utama"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/60 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+        >
+          <Share2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Bagikan Web</span>
+        </button>
+
+        {/* Tombol Push Notifikasi & Sakelar Tema */}
+        <TombolPushNotifikasi ringkas />
         <SakelarTema ringkas />
       </div>
+
+      <ModalShareWeb
+        terbuka={modalShareWebTerbuka}
+        namaSitus={namaSitus}
+        onTutup={() => setModalShareWebTerbuka(false)}
+      />
     </header>
   );
 }

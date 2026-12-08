@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { hitungJumlahKunci } from "@/lib/jawaban";
 import type {
   ArahTeks,
   PemetaanPilihan,
@@ -63,6 +64,7 @@ function bentukSoalSiswa(
   return {
     id: soal.id,
     nomor,
+    jumlah_kunci: hitungJumlahKunci(soal.kunci_jawaban),
     pertanyaan_html: soal.pertanyaan_html,
     pertanyaan_dir: (soal.pertanyaan_dir as ArahTeks) || "ltr",
     gambar_soal_url: soal.gambar_soal_url,
@@ -195,7 +197,7 @@ export async function POST(request: NextRequest) {
 
         const mapJawaban: Record<
           string,
-          { jawaban_dipilih: "A" | "B" | "C" | "D" | null; ragu_ragu: boolean }
+          { jawaban_dipilih: string | null; ragu_ragu: boolean }
         > = {};
         for (const j of jawabanData || []) {
           mapJawaban[j.soal_id] = {

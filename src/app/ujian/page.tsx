@@ -1,4 +1,5 @@
 import AppShellPeserta from "@/components/AppShellPeserta";
+import BannerInstallPwa from "@/components/BannerInstallPwa";
 import HalamanKatalogDanRiwayat, {
   type ItemRiwayatPeserta,
 } from "@/components/HalamanKatalogDanRiwayat";
@@ -109,6 +110,7 @@ export default async function DaftarUjianPage() {
       namaPengguna={profil.nama_lengkap}
       peran={profil.peran}
     >
+      <BannerInstallPwa namaSitus={pengaturan.nama_situs} varian="inline" />
       <HalamanKatalogDanRiwayat
         daftarUjian={daftarUjian}
         daftarRiwayat={daftarRiwayat}

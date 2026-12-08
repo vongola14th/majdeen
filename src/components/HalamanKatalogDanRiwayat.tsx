@@ -24,6 +24,7 @@ import {
 import { dapatkanInfoGrade } from "@/lib/grade";
 import RekamanMateriNonaktif from "@/components/RekamanMateriNonaktif";
 import ModalShareUjian from "@/components/ModalShareUjian";
+import ModalShareWeb from "@/components/ModalShareWeb";
 import { Component as TombolKilau } from "@/components/ui/button";
 import type { PercobaanUjian, Ujian } from "@/types/database";
 
@@ -129,6 +130,7 @@ export default function HalamanKatalogDanRiwayat({
     id: string;
     judul: string;
   } | null>(null);
+  const [modalShareWebTerbuka, setModalShareWebTerbuka] = useState(false);
   const sekarang = new Date();
 
   // Periksa apakah ada ulangan aktif yang sedang berlangsung
@@ -159,6 +161,14 @@ export default function HalamanKatalogDanRiwayat({
               <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-slate-300">
                 {namaSitus}
               </span>
+              <button
+                type="button"
+                onClick={() => setModalShareWebTerbuka(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 text-[11px] font-bold text-white border border-white/20 transition-colors cursor-pointer"
+              >
+                <Share2 className="h-3 w-3" />
+                <span>Ajak Murojaah</span>
+              </button>
             </div>
 
             <h1 className="text-2xl font-black tracking-tight sm:text-3xl text-white">
@@ -421,13 +431,17 @@ export default function HalamanKatalogDanRiwayat({
                   : null;
                 const nilaiKkm = ujian.nilai_kelulusan;
 
-                // Tentukan varian kartu ala notifikasi modern (Information / Success / Warning Mepet KKM / Error)
+                // Tentukan varian kartu: Lulus Mepet (<= 5 poin di atas KKM) -> oranye; Lulus -> hijau; Belum Lulus -> merah
+                const lulusMepet = Boolean(
+                  percobaanTerakhir?.lulus &&
+                    nilaiTerakhir !== null &&
+                    nilaiTerakhir - nilaiKkm <= 5
+                );
                 let varianKartu: VarianKartuStatus = "info";
                 if (percobaanAktif) {
                   varianKartu = "peringatan";
                 } else if (percobaanTerakhir && nilaiTerakhir !== null) {
-                  const mepetKkm = Math.abs(nilaiTerakhir - nilaiKkm) <= 10;
-                  if (mepetKkm) {
+                  if (lulusMepet) {
                     varianKartu = "peringatan";
                   } else if (percobaanTerakhir.lulus) {
                     varianKartu = "sukses";
@@ -479,15 +493,27 @@ export default function HalamanKatalogDanRiwayat({
                             </span>
                           ) : percobaanTerakhir ? (
                             percobaanTerakhir.lulus ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                                Lulus KKM
-                                {infoGradeTerakhir && (
-                                  <span className="font-arabic-amiri font-bold text-emerald-800 dark:text-emerald-300">
-                                    ({infoGradeTerakhir.arab})
-                                  </span>
-                                )}
-                              </span>
+                              lulusMepet ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-950/60 px-2.5 py-0.5 text-[11px] font-bold text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60">
+                                  <CheckCircle2 className="h-3 w-3 text-orange-600 dark:text-orange-400" />
+                                  Lulus Mepet
+                                  {infoGradeTerakhir && (
+                                    <span className="font-arabic-amiri font-bold text-orange-800 dark:text-orange-300">
+                                      ({infoGradeTerakhir.arab})
+                                    </span>
+                                  )}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                  Lulus KKM
+                                  {infoGradeTerakhir && (
+                                    <span className="font-arabic-amiri font-bold text-emerald-800 dark:text-emerald-300">
+                                      ({infoGradeTerakhir.arab})
+                                    </span>
+                                  )}
+                                </span>
+                              )
                             ) : (
                               <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/60 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
                                 <AlertCircle className="h-3 w-3 text-rose-600 dark:text-rose-400" />
@@ -547,7 +573,9 @@ export default function HalamanKatalogDanRiwayat({
                           </span>
                           <span
                             className={`text-base font-black tabular-nums ${
-                              percobaanTerakhir.lulus
+                              lulusMepet
+                                ? "text-orange-600 dark:text-orange-400"
+                                : percobaanTerakhir.lulus
                                 ? "text-emerald-600 dark:text-emerald-400"
                                 : "text-rose-600 dark:text-rose-400"
                             }`}
@@ -662,11 +690,12 @@ export default function HalamanKatalogDanRiwayat({
                 const adalahDianulir = item.status === "dianulir";
                 const nilaiBulat = Math.round(Number(item.nilai || 0));
                 const kkm = item.nilai_kelulusan ?? 70;
-                const mepetKkm = !adalahDianulir && Math.abs(nilaiBulat - kkm) <= 10;
+                const lulusMepet =
+                  !adalahDianulir && item.lulus && nilaiBulat - kkm <= 5;
 
                 const varianRiwayat: VarianKartuStatus = adalahDianulir
                   ? "gagal"
-                  : mepetKkm
+                  : lulusMepet
                   ? "peringatan"
                   : item.lulus
                   ? "sukses"
@@ -707,10 +736,17 @@ export default function HalamanKatalogDanRiwayat({
                               Dianulir
                             </span>
                           ) : item.lulus ? (
-                            <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
-                              <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                              Lulus KKM
-                            </span>
+                            lulusMepet ? (
+                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-950/60 px-2 py-0.5 text-[11px] font-bold text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60">
+                                <CheckCircle2 className="h-3 w-3 text-orange-600 dark:text-orange-400" />
+                                Lulus Mepet
+                              </span>
+                            ) : (
+                              <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+                                <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                                Lulus KKM
+                              </span>
+                            )
                           ) : (
                             <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
                               <XCircle className="h-3 w-3 text-rose-600 dark:text-rose-400" />
@@ -769,6 +805,12 @@ export default function HalamanKatalogDanRiwayat({
       <ModalShareUjian
         ujian={ujianDibagikan}
         onTutup={() => setUjianDibagikan(null)}
+      />
+
+      <ModalShareWeb
+        terbuka={modalShareWebTerbuka}
+        namaSitus={namaSitus}
+        onTutup={() => setModalShareWebTerbuka(false)}
       />
     </div>
   );

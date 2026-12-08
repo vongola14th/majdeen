@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
-import type { ArahTeks, KunciJawaban, StatusSoal } from "@/types/database";
+import { validasiFormatKunci } from "@/lib/jawaban";
+import type { ArahTeks, StatusSoal } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
 const STATUS_VALID: StatusSoal[] = ["draf", "aktif", "arsip"];
 const ARAH_VALID: ArahTeks[] = ["ltr", "rtl", "auto"];
-const KUNCI_VALID: KunciJawaban[] = ["A", "B", "C", "D"];
 
 function apakahStaf(peran: string): boolean {
   return peran === "admin" || peran === "editor_soal";
@@ -35,10 +35,13 @@ function validasiPayloadSoal(body: Record<string, unknown>, wajibUjianId: boolea
     return { error: "Pertanyaan soal wajib diisi." };
   }
 
-  const kunciJawaban = body.kunci_jawaban as KunciJawaban | undefined;
-  if (!kunciJawaban || !KUNCI_VALID.includes(kunciJawaban)) {
-    return { error: "Kunci jawaban wajib dipilih (A, B, C, atau D)." };
+  const hasilKunci = validasiFormatKunci(body.kunci_jawaban);
+  if (!hasilKunci.valid) {
+    return {
+      error: "Kunci jawaban wajib dipilih (minimal 1 huruf dari A, B, C, atau D).",
+    };
   }
+  const kunciJawaban = hasilKunci.kunci;
 
   const status = (body.status as StatusSoal) || "aktif";
   if (!STATUS_VALID.includes(status)) {

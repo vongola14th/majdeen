@@ -20,7 +20,10 @@ import {
   RefreshCw,
   Undo2,
   Redo2,
+  Pipette,
+  X,
 } from "lucide-react";
+import PemilihWarnaSertifikat from "@/components/PemilihWarnaSertifikat";
 import type {
   ElemenTemplateSertifikat,
   TemplateSertifikat,
@@ -88,6 +91,7 @@ export default function DesainerSertifikat({
   // Dragging & Undo/Redo state
   const canvasRef = useRef<HTMLDivElement>(null);
   const [sedangDrag, setSedangDrag] = useState(false);
+  const [modePipetCanvas, setModePipetCanvas] = useState(false);
   const dragIdRef = useRef<string | null>(null);
   const dragSnapshotRef = useRef<ElemenTemplateSertifikat[] | null>(null);
 
@@ -353,6 +357,71 @@ export default function DesainerSertifikat({
     return teks;
   };
 
+  const aktifkanPipetCanvas = () => {
+    setPesanError(null);
+    setModePipetCanvas(true);
+    setTimeout(() => {
+      canvasRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
+
+  const tanganiTapPipetCanvas = async (
+    e: React.MouseEvent<HTMLDivElement>
+  ) => {
+    if (!modePipetCanvas || !canvasRef.current || !elemenTerpilihId) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const rasioX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const rasioY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+
+    const sumber = (template.latar_path || "/sertifikat-dummy.png").trim();
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.crossOrigin = "anonymous";
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = sumber;
+      });
+
+      const off = document.createElement("canvas");
+      off.width = img.naturalWidth || 1754;
+      off.height = img.naturalHeight || 1240;
+      const ctx = off.getContext("2d");
+      if (!ctx) throw new Error("Canvas tidak tersedia");
+
+      const targetAspect = rect.width / rect.height;
+      const imgAspect = off.width / off.height;
+      let sx = 0,
+        sy = 0,
+        sw = off.width,
+        sh = off.height;
+      if (imgAspect > targetAspect) {
+        sw = off.height * targetAspect;
+        sx = (off.width - sw) / 2;
+      } else {
+        sh = off.width / targetAspect;
+        sy = (off.height - sh) / 2;
+      }
+
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, off.width, off.height);
+      const px = Math.min(off.width - 1, Math.max(0, Math.floor(rasioX * off.width)));
+      const py = Math.min(off.height - 1, Math.max(0, Math.floor(rasioY * off.height)));
+      const pixel = ctx.getImageData(px, py, 1, 1).data;
+      const hex = `#${[pixel[0], pixel[1], pixel[2]]
+        .map((n) => n.toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase()}`;
+
+      perbaruiElemen(elemenTerpilihId, { warna: hex });
+      setModePipetCanvas(false);
+    } catch {
+      setModePipetCanvas(false);
+      setPesanError(
+        "Tidak dapat mengambil warna dari gambar latar ini karena kebijakan CORS. Gunakan area spektrum warna."
+      );
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Toast Notifikasi */}
@@ -496,12 +565,35 @@ export default function DesainerSertifikat({
           </div>
 
           {/* Wrapper Rasio Canvas */}
-          <div className="rounded-3xl border border-slate-200/80 p-3 sm:p-5 bg-slate-900/5 shadow-inner">
+          <div className="rounded-3xl border border-slate-200/80 p-3 sm:p-5 bg-slate-900/5 shadow-inner space-y-2.5">
+            {modePipetCanvas && (
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-blue-600 text-white px-3.5 py-2 text-xs font-bold shadow-md">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Pipette className="h-4 w-4 shrink-0 animate-bounce" />
+                  <span className="truncate">
+                    Mode Pipet Aktif — Tap titik warna pada gambar sertifikat
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setModePipetCanvas(false)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white/20 hover:bg-white/30 px-2.5 py-1 text-[11px] font-bold shrink-0 cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                  Batal
+                </button>
+              </div>
+            )}
+
             <div
               ref={canvasRef}
               onPointerMove={onPointerMoveCanvas}
               onPointerUp={onPointerUpCanvas}
-              className="relative w-full aspect-[1754/1240] [container-type:inline-size] rounded-2xl bg-white shadow-2xl overflow-hidden touch-none select-none border border-slate-200"
+              className={`relative w-full aspect-[1754/1240] [container-type:inline-size] rounded-2xl bg-white shadow-2xl overflow-hidden touch-none select-none border ${
+                modePipetCanvas
+                  ? "border-blue-500 ring-2 ring-blue-500/40"
+                  : "border-slate-200"
+              }`}
               style={{
                 backgroundImage: template.latar_path
                   ? `url('${template.latar_path}')`
@@ -510,6 +602,14 @@ export default function DesainerSertifikat({
                 backgroundPosition: "center",
               }}
             >
+              {/* Lapisan Tap Pipet Khusus Mode Pipet Canvas (Mobile / Safari / Firefox) */}
+              {modePipetCanvas && (
+                <div
+                  onClick={tanganiTapPipetCanvas}
+                  className="absolute inset-0 z-30 cursor-crosshair bg-blue-500/5"
+                  title="Tap untuk ambil warna di titik ini"
+                />
+              )}
               {/* Elemen-elemen di Canvas */}
               {template.elemen_json.map((el) => {
                 const terpilih = el.id === elemenTerpilihId;
@@ -541,8 +641,16 @@ export default function DesainerSertifikat({
                     }}
                   >
                     {el.jenis === "qr_code" ? (
-                      <div className="w-full aspect-square flex items-center justify-center p-[8%] bg-white/95 rounded-xl border border-slate-200 shadow-sm">
+                      <div className="relative w-full aspect-square flex items-center justify-center p-[8%] bg-white/95 rounded-xl border border-slate-200 shadow-sm">
                         <QrCode className="w-full h-full text-slate-900" />
+                        <span className="pointer-events-none absolute flex h-[24%] w-[24%] items-center justify-center rounded-md bg-white p-[3%] shadow-xs ring-1 ring-slate-200">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src="/pwa-icon/192"
+                            alt="Ikon Situs"
+                            className="h-full w-full rounded-sm object-cover"
+                          />
+                        </span>
                       </div>
                     ) : (
                       <div
@@ -697,28 +805,13 @@ export default function DesainerSertifikat({
                     <label className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider block mb-1.5">
                       Warna Teks
                     </label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={elemenTerpilih.warna}
-                        onChange={(e) =>
-                          perbaruiElemen(elemenTerpilih.id, {
-                            warna: e.target.value,
-                          })
-                        }
-                        className="h-10 w-10 rounded-xl cursor-pointer border border-slate-200 dark:border-slate-800 bg-transparent"
-                      />
-                      <input
-                        type="text"
-                        value={elemenTerpilih.warna}
-                        onChange={(e) =>
-                          perbaruiElemen(elemenTerpilih.id, {
-                            warna: e.target.value,
-                          })
-                        }
-                        className="flex-1 min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white px-2 py-1 text-xs font-mono uppercase"
-                      />
-                    </div>
+                    <PemilihWarnaSertifikat
+                      nilai={elemenTerpilih.warna}
+                      onChange={(hexBaru) =>
+                        perbaruiElemen(elemenTerpilih.id, { warna: hexBaru })
+                      }
+                      onAktifkanPipetCanvas={aktifkanPipetCanvas}
+                    />
                   </div>
                 </div>
 

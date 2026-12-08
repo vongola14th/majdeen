@@ -15,11 +15,18 @@ import {
   FileCheck2,
 } from "lucide-react";
 import AppShellPeserta from "@/components/AppShellPeserta";
+import GerbangHasilPesan, {
+  type ItemPesanPesertaRingkas,
+} from "@/components/GerbangHasilPesan";
+import CountdownPembahasan from "@/components/CountdownPembahasan";
 import Velaris from "@/components/ui/velaris";
 import { wajibLogin } from "@/lib/auth";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { lengkapiNamaPembalas } from "@/lib/pesan";
 import { dapatkanInfoGrade } from "@/lib/grade";
+import { buatNamaFileSertifikat } from "@/lib/sertifikat";
+import { parseDaftarJawaban } from "@/lib/jawaban";
 import type {
   ArahTeks,
   JawabanPeserta,
@@ -43,32 +50,49 @@ function formatDurasi(detik: number | null): string {
 
 export default async function HasilUjianPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ percobaan_id?: string; baru?: string }>;
 }) {
   const adminDb = buatKlienSupabaseAdmin();
-  const [{ id }, { profil }, pengaturan] = await Promise.all([
+  const [{ id }, sp, { profil }, pengaturan] = await Promise.all([
     params,
+    searchParams,
     wajibLogin({ wajibProfilLengkap: true }),
     ambilPengaturanSitus(),
   ]);
 
-  // 1. Ambil data ujian & percobaan terakhir secara paralel
+  const percobaanIdDiminta = sp.percobaan_id?.trim() || "";
+  const adalahBaruKumpul = sp.baru === "1";
+
+  // 1. Ambil data ujian & percobaan (hormati ?percobaan_id= jika ada) secara paralel
+  const queryPercobaan = percobaanIdDiminta
+    ? adminDb
+        .from("percobaan_ujian")
+        .select("*")
+        .eq("id", percobaanIdDiminta)
+        .eq("peserta_id", profil.id)
+        .eq("ujian_id", id)
+        .neq("status", "berlangsung")
+        .maybeSingle()
+    : adminDb
+        .from("percobaan_ujian")
+        .select("*")
+        .eq("peserta_id", profil.id)
+        .eq("ujian_id", id)
+        .neq("status", "berlangsung")
+        .order("waktu_selesai", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
   const [
     { data: ujianData, error: errUjian },
     { data: percobaanData, error: errPercobaan },
     { count: hitungPercobaan },
   ] = await Promise.all([
     adminDb.from("ujian").select("*").eq("id", id).maybeSingle(),
-    adminDb
-      .from("percobaan_ujian")
-      .select("*")
-      .eq("peserta_id", profil.id)
-      .eq("ujian_id", id)
-      .neq("status", "berlangsung")
-      .order("waktu_selesai", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+    queryPercobaan,
     adminDb
       .from("percobaan_ujian")
       .select("*", { count: "exact", head: true })
@@ -110,10 +134,16 @@ export default async function HasilUjianPage({
   const percobaan = percobaanData as PercobaanUjian;
 
   // 3. Cek apakah pembahasan boleh ditampilkan
+  const sudahLewatJadwalSelesai =
+    Boolean(ujian.jadwal_selesai) &&
+    new Date() >= new Date(ujian.jadwal_selesai as string);
+
   const bolehTampilPembahasan =
     ujian.tampilkan_pembahasan === "langsung" ||
     (ujian.tampilkan_pembahasan === "setelah_ditutup" &&
-      (ujian.status === "ditutup" || ujian.status === "arsip"));
+      (ujian.status === "ditutup" ||
+        ujian.status === "arsip" ||
+        sudahLewatJadwalSelesai));
 
   // 4. Jika pembahasan boleh tampil, ambil data soal dan jawaban peserta
   let daftarReview: Array<{
@@ -169,12 +199,49 @@ export default async function HasilUjianPage({
   const adalahLulus = percobaan.lulus;
   const infoGrade = dapatkanInfoGrade(percobaan.grade);
 
+  // 6. Ambil pesan peserta yang sudah pernah dikirim untuk percobaan ini (graceful jika migrasi belum dijalankan)
+  let daftarPesanAwal: ItemPesanPesertaRingkas[] = [];
+  try {
+    const { data: pesanRows } = await adminDb
+      .from("pesan_peserta")
+      .select(
+        "id, kategori, isi, anonim, status_baca, balasan, dibalas_oleh, dibalas_pada, created_at"
+      )
+      .eq("percobaan_id", percobaan.id)
+      .eq("peserta_id", profil.id)
+      .order("created_at", { ascending: true });
+    if (Array.isArray(pesanRows)) {
+      daftarPesanAwal = (await lengkapiNamaPembalas(
+        adminDb,
+        pesanRows
+      )) as ItemPesanPesertaRingkas[];
+    }
+  } catch {
+    daftarPesanAwal = [];
+  }
+
+  const tampilkanGerbangAwal =
+    adalahBaruKumpul &&
+    Boolean(ujian.aktif_pesan_peserta) &&
+    !Boolean(percobaan.pesan_dilewati) &&
+    daftarPesanAwal.length === 0 &&
+    percobaan.status !== "dianulir" &&
+    percobaan.status !== "auto_submit_pelanggaran";
+
   return (
     <AppShellPeserta
       namaSitus={pengaturan.nama_situs}
       namaPengguna={profil.nama_lengkap}
       peran={profil.peran}
     >
+      <GerbangHasilPesan
+        percobaanId={percobaan.id}
+        judulUjian={ujian.judul}
+        aktifPesanPeserta={Boolean(ujian.aktif_pesan_peserta)}
+        promptPesanPeserta={ujian.prompt_pesan_peserta}
+        tampilkanGerbangAwal={tampilkanGerbangAwal}
+        daftarPesanAwal={daftarPesanAwal}
+      >
       <div className="space-y-4 sm:space-y-6">
         <Link
           href="/ujian"
@@ -188,11 +255,6 @@ export default async function HasilUjianPage({
         <div className="glass-card rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-200/80 dark:border-white/[0.08]">
           {adalahLulus ? (
             <Velaris className="rounded-t-2xl sm:rounded-t-3xl bg-aurora-lulus p-5 sm:p-8 text-center text-white">
-              {/* Scrim tipis agar teks putih & badge tetap kontras di atas green living gradient */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-emerald-950/20"
-              />
               <div className="relative z-10 space-y-2.5">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3.5 py-1 text-[11px] sm:text-xs font-bold uppercase tracking-wider backdrop-blur-md border border-white/25 shadow-xs">
                   <CheckCircle2 className="h-3.5 w-3.5 text-white shrink-0" />
@@ -306,8 +368,11 @@ export default async function HasilUjianPage({
               {adalahLulus && (
                 <a
                   href={`/api/sertifikat/unduh?percobaan_id=${percobaan.id}&format=pdf`}
-                  target="_blank"
-                  rel="noreferrer"
+                  download={buatNamaFileSertifikat(
+                    profil.nama_lengkap || "Peserta",
+                    ujian.judul,
+                    "pdf"
+                  )}
                   className={`${!(bolehUlang && ujian.status === "terbit") ? "col-span-2" : ""
                     } min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-500 transition-all active:scale-[0.98]`}
                 >
@@ -359,9 +424,16 @@ export default async function HasilUjianPage({
                       }`}
                   >
                     <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-2.5">
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                        Nomor #{item.nomor}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                          Nomor #{item.nomor}
+                        </span>
+                        {parseDaftarJawaban(soal.kunci_jawaban).length > 1 && (
+                          <span className="rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                            Multi-Jawaban ({parseDaftarJawaban(soal.kunci_jawaban).length} benar)
+                          </span>
+                        )}
+                      </div>
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${item.benar
                             ? "bg-emerald-50 dark:bg-emerald-950/60 text-[#16a34a] dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60"
@@ -389,52 +461,72 @@ export default async function HasilUjianPage({
 
                     {/* Review Pilihan */}
                     <div className="space-y-2 pt-1">
-                      {item.pemetaan.map((p) => {
-                        const dipilih = item.jawabanDipilih === p.label;
-                        const adalahKunci = p.asal === soal.kunci_jawaban;
+                      {(() => {
+                        const daftarDipilih = parseDaftarJawaban(
+                          item.jawabanDipilih
+                        );
+                        const daftarKunci = parseDaftarJawaban(
+                          soal.kunci_jawaban
+                        );
+                        const adalahMulti = daftarKunci.length > 1;
 
-                        return (
-                          <div
-                            key={p.label}
-                            className={`flex items-start gap-3 rounded-2xl border p-3.5 text-sm transition-all ${adalahKunci
-                                ? "border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 text-slate-900 dark:text-white ring-1 ring-emerald-500/30"
-                                : dipilih
+                        return item.pemetaan.map((p) => {
+                          const dipilih = daftarDipilih.includes(p.label);
+                          const adalahKunci = daftarKunci.includes(p.asal);
+
+                          return (
+                            <div
+                              key={p.label}
+                              className={`flex items-start gap-3 rounded-2xl border p-3.5 text-sm transition-all ${
+                                adalahKunci
+                                  ? "border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 text-slate-900 dark:text-white ring-1 ring-emerald-500/30"
+                                  : dipilih
                                   ? "border-rose-500 bg-rose-50/80 dark:bg-rose-950/40 text-slate-900 dark:text-white ring-1 ring-rose-500/30"
                                   : "border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 text-slate-800 dark:text-slate-200"
                               }`}
-                          >
-                            <span
-                              className={`flex-shrink-0 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${adalahKunci
-                                  ? "bg-[#16a34a] text-white"
-                                  : dipilih
+                            >
+                              <span
+                                className={`flex-shrink-0 flex h-6 w-6 items-center justify-center ${
+                                  adalahMulti ? "rounded-md" : "rounded-full"
+                                } text-xs font-bold ${
+                                  adalahKunci
+                                    ? "bg-[#16a34a] text-white"
+                                    : dipilih
                                     ? "bg-[#dc2626] text-white"
                                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
                                 }`}
-                            >
-                              {p.label}
-                            </span>
-
-                            <div
-                              className="flex-1 min-w-0"
-                              dangerouslySetInnerHTML={{
-                                __html:
-                                  mapAsal[p.asal] || `<span class="text-slate-400">Pilihan ${p.label}</span>`,
-                              }}
-                            />
-
-                            {adalahKunci && (
-                              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0">
-                                Kunci Jawaban
+                              >
+                                {p.label}
                               </span>
-                            )}
-                            {!adalahKunci && dipilih && (
-                              <span className="text-xs font-bold text-rose-600 dark:text-rose-400 flex-shrink-0">
-                                Jawaban Anda
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
+
+                              <div
+                                className="flex-1 min-w-0"
+                                dangerouslySetInnerHTML={{
+                                  __html:
+                                    mapAsal[p.asal] ||
+                                    `<span class="text-slate-400">Pilihan ${p.label}</span>`,
+                                }}
+                              />
+
+                              {adalahKunci && dipilih && (
+                                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0">
+                                  Kunci &amp; Jawaban Anda
+                                </span>
+                              )}
+                              {adalahKunci && !dipilih && (
+                                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0">
+                                  Kunci Jawaban
+                                </span>
+                              )}
+                              {!adalahKunci && dipilih && (
+                                <span className="text-xs font-bold text-rose-600 dark:text-rose-400 flex-shrink-0">
+                                  Jawaban Anda
+                                </span>
+                              )}
+                            </div>
+                          );
+                        });
+                      })()}
                     </div>
 
                     {/* Pembahasan */}
@@ -456,14 +548,15 @@ export default async function HasilUjianPage({
               })}
             </div>
           </div>
+        ) : ujian.tampilkan_pembahasan === "setelah_ditutup" ? (
+          <CountdownPembahasan targetIso={ujian.jadwal_selesai} />
         ) : (
           <div className="glass-card rounded-3xl p-6 sm:p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            {ujian.tampilkan_pembahasan === "setelah_ditutup"
-              ? "Pembahasan soal akan ditampilkan setelah ujian resmi ditutup oleh pengajar."
-              : "Pembahasan untuk ujian ini dinonaktifkan."}
+            Pembahasan untuk ujian ini dinonaktifkan.
           </div>
         )}
       </div>
+      </GerbangHasilPesan>
     </AppShellPeserta>
   );
 }

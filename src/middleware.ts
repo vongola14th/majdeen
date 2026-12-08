@@ -114,12 +114,13 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(ujianUrl);
       }
 
-      // Editor Soal hanya boleh membuka /admin, /admin/ujian, dan /admin/soal
+      // Editor Soal hanya boleh membuka /admin, /admin/ujian, /admin/soal, dan /admin/pesan
       if (peran === "editor_soal") {
         const diizinkan =
           pathname === "/admin" ||
           pathname.startsWith("/admin/ujian") ||
-          pathname.startsWith("/admin/soal");
+          pathname.startsWith("/admin/soal") ||
+          pathname.startsWith("/admin/pesan");
 
         if (!diizinkan) {
           const redirectUrl = request.nextUrl.clone();
@@ -136,6 +137,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|apple-icon|pwa-icon|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|ttf)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|sw\\.js|manifest\\.webmanifest|apple-icon|pwa-icon|pwa-screenshot|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|ttf)$).*)",
   ],
 };
