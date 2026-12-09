@@ -25,14 +25,14 @@ export interface InfoVersiRilis {
   tautanRilis?: string;
   tautanRepoPengguna?: string | null;
   tautanCodespace?: string;
+  tautanPasangWorkflow?: string | null;
+  tautanJalankanWorkflow?: string | null;
   changelog?: EntriChangelog[];
 }
 
 const KUNCI_TUTUP_SESI = "arkana_tutup_banner_update_versi";
 
-const PERINTAH_UPDATE_CLONE = `git remote add upstream https://github.com/azulzulzul/arkanacbt.git
-git pull upstream main --no-rebase --allow-unrelated-histories -X theirs --no-edit
-git push origin main`;
+const PERINTAH_UPDATE_CLONE = `(git remote set-url upstream https://github.com/azulzulzul/arkanacbt.git 2>/dev/null || git remote add upstream https://github.com/azulzulzul/arkanacbt.git) && git pull upstream main --no-rebase --allow-unrelated-histories -X theirs --no-edit && git push origin main`;
 
 export default function BannerUpdateVersi({
   info,
@@ -275,108 +275,162 @@ export default function BannerUpdateVersi({
                   </ol>
                 </div>
 
-                {/* Cara 2: Tombol Deploy with Vercel (100% Online via Codespaces) */}
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5">
-                  <p className="font-bold text-slate-900 dark:text-white">
-                    2. Jika dulu memasang lewat Tombol &ldquo;Deploy with
-                    Vercel&rdquo; (100% Online)
-                  </p>
+                {/* Cara 2: Tombol Deploy with Vercel — Update 1-Klik via GitHub Actions (Nol Terminal) */}
+                <div className="rounded-2xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/40 dark:bg-blue-950/20 p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      2. Jalur &ldquo;Deploy with Vercel&rdquo; — Update 1-Klik
+                      (Tanpa Terminal)
+                    </p>
+                    <span className="rounded-full bg-blue-100 dark:bg-blue-900/60 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                      Ramah HP
+                    </span>
+                  </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Tidak perlu mengunduh file ke komputer. Anda bisa
-                    memperbarui langsung dari browser lewat{" "}
-                    <strong>GitHub Codespaces</strong> (gratis):
+                    Cukup pasang tombol otomatis sekali di GitHub Anda, setelah
+                    itu setiap update tinggal 2 klik tanpa terminal atau ketik
+                    kode apa pun:
                   </p>
 
-                  {/* Pintasan Langsung ke GitHub Codespaces */}
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <a
-                      href="https://github.com/codespaces"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all"
-                    >
-                      <span>Buka GitHub Codespaces</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                    {info.tautanRepoPengguna && (
+                  {info.tautanPasangWorkflow && info.tautanJalankanWorkflow ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <a
+                          href={info.tautanPasangWorkflow}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-300 transition-colors"
+                        >
+                          <span>A. Pasang Update Otomatis (1× Saja)</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </a>
+                        <a
+                          href={info.tautanJalankanWorkflow}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all"
+                        >
+                          <span>B. Jalankan Update Sekarang</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </a>
+                      </div>
+
+                      <ol className="list-decimal pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                        <li>
+                          <strong>Khusus pertama kali saja:</strong> klik tombol{" "}
+                          <strong>A. Pasang Update Otomatis</strong> di atas
+                          (isi file sudah terisi otomatis), lalu klik tombol
+                          hijau <strong>Commit changes</strong> →{" "}
+                          <strong>Commit changes</strong>.
+                        </li>
+                        <li>
+                          <strong>Untuk update sekarang &amp; seterusnya:</strong>{" "}
+                          klik tombol <strong>B. Jalankan Update Sekarang</strong>{" "}
+                          → klik <strong>Run workflow</strong> →{" "}
+                          <strong>Run workflow</strong>.
+                        </li>
+                        <li>
+                          Tunggu ~1 menit hingga Vercel selesai deploy ulang
+                          secara otomatis.
+                        </li>
+                      </ol>
+                    </>
+                  ) : (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Tautan otomatis akan aktif saat aplikasi berjalan di
+                      Vercel. Gunakan opsi cadangan Codespaces di bawah ini.
+                    </p>
+                  )}
+                </div>
+
+                {/* Cara 3: Cadangan via GitHub Codespaces (Dilipat agar rapi) */}
+                <details className="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5 group">
+                  <summary className="cursor-pointer list-none flex items-center justify-between font-bold text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+                    <span>
+                      3. Opsi Cadangan: Update via GitHub Codespaces (Terminal)
+                    </span>
+                    <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                      Buka / Tutup
+                    </span>
+                  </summary>
+
+                  <div className="pt-2 space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <a
-                        href={info.tautanRepoPengguna}
+                        href="https://github.com/codespaces"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-3 py-1.5 text-xs font-bold hover:opacity-90 transition-opacity"
                       >
-                        <span>Buka Repo GitHub</span>
+                        <span>Buka GitHub Codespaces</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
-                    )}
-                  </div>
-
-                  <ol className="list-decimal pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                    <li>
-                      Klik tombol <strong>Buka GitHub Codespaces</strong> di
-                      atas.
-                    </li>
-                    <li>
-                      Jika sudah pernah membuat sebelumnya, langsung pilih &amp;
-                      buka Codespace Anda dari daftar. Jika belum ada, klik{" "}
-                      <strong>New codespace</strong> (atau langsung{" "}
-                      <a
-                        href={
-                          info.tautanCodespace ||
-                          "https://github.com/codespaces/new"
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-bold text-[#2563eb] dark:text-blue-400 underline underline-offset-2 hover:opacity-80"
-                      >
-                        Buat Codespace Baru ↗
-                      </a>
-                      ) dan pilih repositori Anda.
-                    </li>
-                    <li>
-                      Setelah terminal muncul di browser, salin &amp; jalankan
-                      perintah berikut:
-                    </li>
-                  </ol>
-
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-slate-100 overflow-hidden">
-                    <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800 bg-slate-950/60">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                        Terminal Codespaces
-                      </span>
-                      <button
-                        type="button"
-                        onClick={salinPerintah}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[10px] font-bold text-slate-200"
-                      >
-                        {tersalin ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-400" />
-                            <span>Tersalin</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            <span>Salin</span>
-                          </>
-                        )}
-                      </button>
+                      {info.tautanRepoPengguna && (
+                        <a
+                          href={info.tautanRepoPengguna}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                        >
+                          <span>Buka Repo GitHub</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </a>
+                      )}
                     </div>
-                    <pre className="p-3 font-mono text-[11px] leading-relaxed overflow-x-auto">
-                      {PERINTAH_UPDATE_CLONE}
-                    </pre>
-                  </div>
 
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Setelah selesai, tutup Codespace dan tunggu ~1 menit hingga
-                    Vercel deploy ulang. Untuk update berikutnya, cukup jalankan{" "}
-                    <code>
-                      git pull upstream main --no-rebase -X theirs --no-edit
-                      &amp;&amp; git push origin main
-                    </code>
-                    .
-                  </p>
-                </div>
+                    <ol className="list-decimal pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                      <li>
+                        Klik <strong>Buka GitHub Codespaces</strong> di atas.
+                        Pilih Codespace lama Anda jika sudah ada, atau klik{" "}
+                        <strong>New codespace</strong> (atau{" "}
+                        <a
+                          href={
+                            info.tautanCodespace ||
+                            "https://github.com/codespaces/new"
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-bold text-[#2563eb] dark:text-blue-400 underline underline-offset-2"
+                        >
+                          Buat Baru ↗
+                        </a>
+                        ).
+                      </li>
+                      <li>
+                        Saat terminal muncul, salin &amp; jalankan 1 perintah
+                        berikut (aman untuk update pertama maupun berikutnya):
+                      </li>
+                    </ol>
+
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-slate-100 overflow-hidden">
+                      <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800 bg-slate-950/60">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          Terminal Codespaces (1 Baris Anti-Error)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={salinPerintah}
+                          className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[10px] font-bold text-slate-200"
+                        >
+                          {tersalin ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-400" />
+                              <span>Tersalin</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              <span>Salin</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <pre className="p-3 font-mono text-[11px] leading-relaxed overflow-x-auto">
+                        {PERINTAH_UPDATE_CLONE}
+                      </pre>
+                    </div>
+                  </div>
+                </details>
 
                 {/* Langkah Terakhir */}
                 <div className="rounded-2xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/50 dark:bg-blue-950/30 p-3.5 space-y-1">

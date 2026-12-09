@@ -8,6 +8,28 @@ export const dynamic = "force-dynamic";
 
 const REPO_PUBLIK = "azulzulzul/arkanacbt";
 
+const ISI_WORKFLOW_UPDATE = `name: Update ArkanaCBT
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tarik versi terbaru ArkanaCBT
+        run: |
+          git config user.name "ArkanaCBT Updater"
+          git config user.email "updater@arkanacbt.local"
+          git remote add upstream https://github.com/${REPO_PUBLIK}.git
+          git fetch upstream main
+          git merge upstream/main --allow-unrelated-histories -X theirs --no-edit
+          git push origin HEAD:main
+`;
+
 export interface EntriChangelog {
   versi: string;
   tanggal: string;
@@ -163,6 +185,12 @@ export async function GET() {
     const tautanCodespace = repoTerdeteksi
       ? `https://github.com/codespaces/new?hide_repo_select=true&ref=${encodeURIComponent(repoBranch)}&repo=${encodeURIComponent(`${repoOwner}/${repoSlug}`)}`
       : "https://github.com/codespaces/new";
+    const tautanPasangWorkflow = repoTerdeteksi
+      ? `https://github.com/${encodeURIComponent(repoOwner)}/${encodeURIComponent(repoSlug)}/new/${encodeURIComponent(repoBranch)}?filename=${encodeURIComponent(".github/workflows/update-arkanacbt.yml")}&value=${encodeURIComponent(ISI_WORKFLOW_UPDATE)}`
+      : null;
+    const tautanJalankanWorkflow = repoTerdeteksi
+      ? `https://github.com/${encodeURIComponent(repoOwner)}/${encodeURIComponent(repoSlug)}/actions/workflows/update-arkanacbt.yml`
+      : null;
 
     return NextResponse.json({
       aktif: true,
@@ -172,6 +200,8 @@ export async function GET() {
       tautanRilis,
       tautanRepoPengguna,
       tautanCodespace,
+      tautanPasangWorkflow,
+      tautanJalankanWorkflow,
       changelog,
     });
   } catch {

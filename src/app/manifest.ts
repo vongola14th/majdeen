@@ -1,19 +1,20 @@
 import type { MetadataRoute } from "next";
-import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
 export const dynamic = "force-dynamic";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const pengaturan = await ambilPengaturanSitus();
+  const pengaturan = await ambilPengaturanSitusSegar();
   const nama = pengaturan.nama_situs || "ArkanaCBT";
 
   return {
     id: "/",
-    name: `${nama} — Sistem Ulangan Online`,
+    name: nama,
     short_name: nama,
     description:
+      pengaturan.teks_sambutan ||
       pengaturan.deskripsi_situs ||
-      "Sistem latihan dan ulangan pilihan ganda online yang nyaman di handphone maupun komputer.",
+      `Portal belajar dan ujian online ${nama}.`,
     start_url: "/login",
     scope: "/",
     display: "standalone",

@@ -11,13 +11,12 @@ export async function buatMetadataWebUtama(): Promise<Metadata> {
 
   const origin = ambilOriginSitus(null, h);
   const namaSitus = pengaturan.nama_situs || "ArkanaCBT";
-  const judulOg = pengaturan.hero_judul?.trim()
-    ? `${namaSitus} — ${pengaturan.hero_judul.trim()}`
-    : `${namaSitus} — Platform Murojaah & Ujian Online`;
   const deskripsiRaw =
     pengaturan.teks_sambutan?.trim() ||
+    pengaturan.deskripsi_situs?.trim() ||
     pengaturan.hero_deskripsi?.trim() ||
     `Yuk murojaah dan latihan soal online bersama di ${namaSitus}. Mudah diakses dari HP maupun komputer.`;
+  const judulOg = namaSitus;
   const deskripsiOg =
     deskripsiRaw.length > 140
       ? `${deskripsiRaw.slice(0, 137)}...`

@@ -16,9 +16,8 @@ export async function GET(
   const pengaturan = await ambilPengaturanSitusSegar();
   const logoUrl = pengaturan.logo_url?.trim() || null;
 
-  const radius = maskable ? 0 : Math.round(ukuran * 0.22);
+  const radius = logoUrl || maskable ? 0 : Math.round(ukuran * 0.22);
   const iconSize = Math.round(ukuran * (maskable ? 0.48 : 0.56));
-  const paddingLogo = maskable ? Math.round(ukuran * 0.14) : 0;
 
   return new ImageResponse(
     (
@@ -31,9 +30,10 @@ export async function GET(
           justifyContent: "center",
           borderRadius: `${radius}px`,
           overflow: "hidden",
-          padding: `${paddingLogo}px`,
-          backgroundImage:
-            "linear-gradient(135deg, #1d4ed8 0%, #3730a3 55%, #1e1b4b 100%)",
+          backgroundImage: logoUrl
+            ? undefined
+            : "linear-gradient(135deg, #1d4ed8 0%, #3730a3 55%, #1e1b4b 100%)",
+          backgroundColor: logoUrl ? "transparent" : undefined,
         }}
       >
         {logoUrl ? (
@@ -41,13 +41,12 @@ export async function GET(
           <img
             src={logoUrl}
             alt="Ikon Aplikasi"
-            width={ukuran - paddingLogo * 2}
-            height={ukuran - paddingLogo * 2}
+            width={ukuran}
+            height={ukuran}
             style={{
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              borderRadius: maskable ? `${Math.round(ukuran * 0.16)}px` : "0px",
             }}
           />
         ) : (

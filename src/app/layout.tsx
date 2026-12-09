@@ -4,23 +4,35 @@ import "./globals.css";
 import NavigasiLoadingBar from "@/components/NavigasiLoadingBar";
 import DaftarkanServiceWorker from "@/components/DaftarkanServiceWorker";
 import { ambilOriginSitus } from "@/lib/situs";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(ambilOriginSitus()),
-  title: "ArkanaCBT — Sistem Ulangan Online",
-  description:
-    "Sistem latihan dan ulangan pilihan ganda online yang nyaman di handphone maupun komputer.",
-  icons: {
-    icon: [{ url: "/pwa-icon/192", type: "image/png", sizes: "192x192" }],
-    shortcut: "/pwa-icon/192",
-    apple: "/apple-icon",
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "ArkanaCBT",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const pengaturan = await ambilPengaturanSitusSegar();
+  const namaSitus = pengaturan.nama_situs || "ArkanaCBT";
+  const deskripsi =
+    pengaturan.teks_sambutan?.trim() ||
+    pengaturan.deskripsi_situs?.trim() ||
+    "Sistem latihan dan ulangan pilihan ganda online yang nyaman di handphone maupun komputer.";
+
+  return {
+    metadataBase: new URL(ambilOriginSitus()),
+    title: {
+      default: namaSitus,
+      template: `%s | ${namaSitus}`,
+    },
+    description: deskripsi,
+    icons: {
+      icon: [{ url: "/pwa-icon/192", type: "image/png", sizes: "192x192" }],
+      shortcut: "/pwa-icon/192",
+      apple: "/apple-icon",
+    },
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: namaSitus,
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

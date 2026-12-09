@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.0.6] - 2026-12-09
+### Fitur Baru & Perbaikan
+- **Update 1-Klik via GitHub Actions (Tanpa Terminal):** Menambahkan tombol pintasan otomatis (*A. Pasang Update Otomatis 1× Saja* dan *B. Jalankan Update Sekarang*) pada modal panduan update Admin bagi pengguna jalur *Deploy with Vercel*, serta menyederhanakan perintah cadangan Codespaces menjadi 1 baris anti-error.
+- **Ikon PWA Full-Bleed Tanpa Bingkai Biru:** Ikon kustom yang diunggah di Pengaturan Situs kini tampil penuh (*full-bleed*) di layar utama HP dan splash screen tanpa bingkai/padding biru bawaan.
+- **Nama & Metadata Aplikasi 100% Dinamis:** Judul tab browser, `appleWebApp.title`, `manifest.webmanifest`, dan judul pratinjau web kini bersih mengikuti *Nama Situs* & *Deskripsi Singkat* tanpa teks bawaan *Sistem Ulangan Online* yang ter-hardcode.
+
 ## [v1.0.5] - 2026-12-09
 ### Perbaikan & Peningkatan
 - **Pembaruan Logo Tengah QR Code:** Menghapus cache permanen pada `/pwa-icon/192`, menambahkan *cache-buster* pada QR bagikan, dan mengubah fallback kompresi ikon situs ke JPEG/PNG agar logo baru langsung ikut tampil di QR sertifikat maupun QR bagikan.
