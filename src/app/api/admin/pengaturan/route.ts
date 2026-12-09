@@ -49,6 +49,10 @@ export async function POST(request: NextRequest) {
       typeof body.logo_url === "string" && body.logo_url.trim()
         ? body.logo_url.trim()
         : null;
+    const badgeUrl =
+      typeof body.badge_url === "string" && body.badge_url.trim()
+        ? body.badge_url.trim()
+        : null;
     const deskripsiSitus = (body.deskripsi_situs as string | undefined)?.trim() ?? "";
     const modeBeranda = body.mode_beranda as "landing" | "login" | "ujian" | undefined;
     const sumberLanding = body.sumber_landing as "bawaan" | "folder_khusus" | undefined;
@@ -123,6 +127,26 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    if (badgeUrl) {
+      const adalahDataUriBadge = /^data:image\/png;base64,/i.test(badgeUrl);
+      const adalahUrlAmanBadge =
+        /^https?:\/\/.+/i.test(badgeUrl) ||
+        (badgeUrl.startsWith("/") && !badgeUrl.startsWith("//"));
+
+      if (!adalahDataUriBadge && !adalahUrlAmanBadge) {
+        return NextResponse.json(
+          { error: "Badge notifikasi harus berupa PNG transparan atau URL aman." },
+          { status: 400 }
+        );
+      }
+      if (adalahDataUriBadge && badgeUrl.length > 210_000) {
+        return NextResponse.json(
+          { error: "Ukuran badge notifikasi terlalu besar (maksimal 150 KB)." },
+          { status: 400 }
+        );
+      }
+    }
+
     if (gradeJayyidMin >= gradeJayyidJiddanMin || gradeJayyidJiddanMin >= gradeMumtazMin) {
       return NextResponse.json(
         { error: "Urutan ambang grade harus: Ambang Jayyid < Ambang Jayyid Jiddan < Ambang Mumtaz." },
@@ -144,6 +168,10 @@ export async function POST(request: NextRequest) {
       grade_jayyid_min: gradeJayyidMin,
       updated_at: new Date().toISOString(),
     };
+
+    if (body.badge_url !== undefined) {
+      payloadData.badge_url = badgeUrl;
+    }
 
     if (body.notif_terbit_aktif !== undefined) {
       payloadData.notif_terbit_aktif = Boolean(body.notif_terbit_aktif);

@@ -9,6 +9,7 @@ export const PENGATURAN_BAWAAN: PengaturanSitus = {
   id: 1,
   nama_situs: "ArkanaCBT",
   logo_url: null,
+  badge_url: null,
   teks_sambutan: "Selamat datang di sistem ulangan online ArkanaCBT.",
   nilai_kelulusan_bawaan: 70,
   batas_pelanggaran_bawaan: 3,

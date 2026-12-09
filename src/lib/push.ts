@@ -1,6 +1,7 @@
 import * as webpushNS from "web-push";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { ambilOriginSitus } from "@/lib/situs";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
 const webpush =
   (webpushNS as unknown as { default?: typeof webpushNS }).default ?? webpushNS;
@@ -203,12 +204,23 @@ async function kirimKeDaftarLangganan(
       : `${ambilOriginSitus()}${imgBersih.startsWith("/") ? "" : "/"}${imgBersih}`;
   }
 
+  let versiIkon = "1";
+  try {
+    const pengaturan = await ambilPengaturanSitusSegar();
+    if (pengaturan.updated_at) {
+      versiIkon = String(Date.parse(pengaturan.updated_at) || "1");
+    }
+  } catch {
+    // Gunakan fallback versi default
+  }
+
+  const origin = ambilOriginSitus();
   const payload = JSON.stringify({
     title: judul,
     body: isi,
     url,
-    icon: "/pwa-icon/192",
-    badge: "/pwa-icon/192",
+    icon: `${origin}/pwa-icon/192?v=${versiIkon}`,
+    badge: `${origin}/pwa-icon/96?badge=1&v=${versiIkon}`,
     ...(imageAbsolut ? { image: imageAbsolut } : {}),
   });
 

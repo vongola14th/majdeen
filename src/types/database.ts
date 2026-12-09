@@ -18,6 +18,7 @@ export interface PengaturanSitus {
   nama_situs: string;
   deskripsi_situs?: string | null;
   logo_url: string | null;
+  badge_url?: string | null;
   teks_sambutan?: string | null;
   nilai_kelulusan_bawaan?: number;
   nilai_kelulusan_default?: number;

@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.0.7] - 2026-12-09
+### Fitur Baru & Perbaikan
+- **Cache-Buster Ikon Push Notifikasi:** Ikon notifikasi besar (`icon`) kini menyertakan versi `updated_at` dari Pengaturan Situs sehingga langsung diperbarui di Android Chrome tanpa tersangkut cache ikon lama.
+- **Slot Badge Notifikasi Kustom (Opsional):** Menambahkan opsi centang tersembunyi di Pengaturan Situs untuk mengunggah ikon kecil *status bar* Android (`badge_url` PNG transparan `96×96`), lengkap dengan pratinjau latar gelap dan fallback otomatis ke ikon lonceng putih transparan.
+- **Migrasi Skema (`0005_badge_notifikasi.sql`):** Menambahkan kolom `badge_url` pada tabel `pengaturan_situs`.
+
 ## [v1.0.6] - 2026-12-09
 ### Fitur Baru & Perbaikan
 - **Update 1-Klik via GitHub Actions (Tanpa Terminal):** Menambahkan tombol pintasan otomatis (*A. Pasang Update Otomatis 1× Saja* dan *B. Jalankan Update Sekarang*) pada modal panduan update Admin bagi pengguna jalur *Deploy with Vercel*, serta menyederhanakan perintah cadangan Codespaces menjadi 1 baris anti-error.

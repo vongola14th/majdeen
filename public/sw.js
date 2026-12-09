@@ -26,7 +26,7 @@ self.addEventListener("push", function (event) {
   const options = {
     body: data.body || "",
     icon: data.icon || "/pwa-icon/192",
-    badge: data.badge || "/pwa-icon/192",
+    badge: data.badge || "/pwa-icon/96?badge=1",
     ...(data.image ? { image: data.image } : {}),
     vibrate: [120, 60, 120],
     data: {

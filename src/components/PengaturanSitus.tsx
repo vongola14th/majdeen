@@ -58,6 +58,10 @@ export default function PengaturanSitusForm({
   // State Pengaturan Situs
   const [namaSitus, setNamaSitus] = useState(pengaturanAwal.nama_situs);
   const [logoUrl, setLogoUrl] = useState(pengaturanAwal.logo_url || "");
+  const [pakaiBadgeKustom, setPakaiBadgeKustom] = useState(
+    Boolean(pengaturanAwal.badge_url)
+  );
+  const [badgeUrl, setBadgeUrl] = useState(pengaturanAwal.badge_url || "");
   const [deskripsiSitus, setDeskripsiSitus] = useState(
     pengaturanAwal.deskripsi_situs || pengaturanAwal.teks_sambutan || ""
   );
@@ -195,6 +199,7 @@ export default function PengaturanSitusForm({
         body: JSON.stringify({
           nama_situs: namaSitus,
           logo_url: logoUrl.trim() || null,
+          badge_url: pakaiBadgeKustom ? badgeUrl.trim() || null : null,
           deskripsi_situs: deskripsiSitus,
           mode_beranda: modeBeranda,
           sumber_landing: sumberLanding,
@@ -269,6 +274,56 @@ export default function PengaturanSitusForm({
         }
 
         setLogoUrl(dataUrl);
+        setPesanError(null);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleUnggahBadge = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "image/png" && file.type !== "image/webp") {
+      setPesanError(
+        "Badge notifikasi harus berformat PNG (atau WebP) agar memiliki latar transparan."
+      );
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      setPesanError("Ukuran berkas badge maksimal 1 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const ukuran = 96;
+        const canvas = document.createElement("canvas");
+        canvas.width = ukuran;
+        canvas.height = ukuran;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        // Pastikan skala proporsional agar bentuk logo tidak terpotong & tetap transparan
+        const skala = Math.min(ukuran / img.width, ukuran / img.height);
+        const w = Math.round(img.width * skala);
+        const h = Math.round(img.height * skala);
+        const dx = Math.round((ukuran - w) / 2);
+        const dy = Math.round((ukuran - h) / 2);
+        ctx.clearRect(0, 0, ukuran, ukuran);
+        ctx.drawImage(img, dx, dy, w, h);
+
+        const dataUrl = canvas.toDataURL("image/png");
+        if (dataUrl.length > 150 * 1024) {
+          setPesanError("Hasil gambar badge terlalu besar (maksimal 150 KB).");
+          return;
+        }
+        setBadgeUrl(dataUrl);
         setPesanError(null);
       };
       img.src = String(reader.result || "");
@@ -610,6 +665,75 @@ export default function PengaturanSitusForm({
                   }
                   className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-[#2563eb] focus:outline-none"
                 />
+              </div>
+
+              {/* Opsi Badge Notifikasi Kustom (Disembunyikan jika tidak dicentang) */}
+              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/60 space-y-3">
+                <label className="inline-flex items-center gap-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={pakaiBadgeKustom}
+                    onChange={(e) => {
+                      const aktif = e.target.checked;
+                      setPakaiBadgeKustom(aktif);
+                      if (!aktif) setBadgeUrl("");
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>
+                    Pakai Badge Notifikasi Kustom (Opsional — PNG transparan
+                    status bar Android)
+                  </span>
+                </label>
+
+                {pakaiBadgeKustom && (
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/50 p-3.5 flex flex-col sm:flex-row sm:items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-900 border border-slate-700 p-2">
+                      {badgeUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={badgeUrl}
+                          alt="Pratinjau Badge Notifikasi"
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-[10px] font-bold text-slate-400">
+                          96px
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0 space-y-2">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
+                        Wajib <strong>PNG transparan</strong> (hanya siluet
+                        putih tanpa latar kotak) agar tidak menjadi kotak polos
+                        di Android.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-blue-600 dark:hover:bg-blue-500 px-3 py-1 text-xs font-bold text-white transition-colors cursor-pointer">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>Unggah PNG Transparan</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/webp"
+                            onChange={handleUnggahBadge}
+                            className="hidden"
+                          />
+                        </label>
+                        {badgeUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setBadgeUrl("")}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Hapus</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
