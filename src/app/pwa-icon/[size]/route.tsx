@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function GET(
   const ukuran = rawSize === "192" ? 192 : 512;
   const maskable = request.nextUrl.searchParams.get("maskable") === "1";
 
-  const pengaturan = await ambilPengaturanSitus();
+  const pengaturan = await ambilPengaturanSitusSegar();
   const logoUrl = pengaturan.logo_url?.trim() || null;
 
   const radius = maskable ? 0 : Math.round(ukuran * 0.22);
@@ -71,6 +71,9 @@ export async function GET(
     {
       width: ukuran,
       height: ukuran,
+      headers: {
+        "Cache-Control": "public, max-age=0, must-revalidate",
+      },
     }
   );
 }

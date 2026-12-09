@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.0.5] - 2026-12-09
+### Perbaikan & Peningkatan
+- **Pembaruan Logo Tengah QR Code:** Menghapus cache permanen pada `/pwa-icon/192`, menambahkan *cache-buster* pada QR bagikan, dan mengubah fallback kompresi ikon situs ke JPEG/PNG agar logo baru langsung ikut tampil di QR sertifikat maupun QR bagikan.
+- **Favicon Member vs Admin:** Favicon tab browser di halaman Member & Publik kini otomatis mengikuti ikon dari Pengaturan Situs (`/pwa-icon/192`), sedangkan panel Admin tetap menggunakan favicon asli bawaan (`/admin-icon.svg`).
+- **Floating Toast di Pengaturan Situs:** Mengganti notifikasi simpan statis menjadi *floating glassmorphism toast* di pojok kanan atas yang otomatis menyesuaikan tema gelap/terang tanpa perlu scroll ke atas.
+- **Tombol Pintasan GitHub Codespaces:** Menambahkan tombol & tautan langsung ke daftar GitHub Codespaces (`github.com/codespaces`) beserta penyesuaian alur panduan update di modal versi Admin.
+- **Deteksi Banner Install PWA di HP:** Menghapus deteksi keliru `display-mode: fullscreen` dan memperpendek jeda tutup banner menjadi 24 jam.
+
 ## [v1.0.4] - 2026-12-08
 ### Fitur Baru
 - **Menu Khusus Push Notifikasi (`/admin/notifikasi`):** Dipindahkan dari Pengaturan Situs ke sidebar & menu pop-up HP, lengkap dengan statistik perangkat, template 1-klik, target pintar (*Semua*, *Peserta*, *Belum Mengerjakan*, *Belum Lulus*, *Tes ke HP Saya*), Smart Link Picker, dan Pratinjau Live di layar HP.

@@ -287,18 +287,15 @@ export default function BannerUpdateVersi({
                     <strong>GitHub Codespaces</strong> (gratis):
                   </p>
 
-                  {/* Pintasan 1-Klik Langsung ke GitHub Codespaces */}
+                  {/* Pintasan Langsung ke GitHub Codespaces */}
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <a
-                      href={
-                        info.tautanCodespace ||
-                        "https://github.com/codespaces/new"
-                      }
+                      href="https://github.com/codespaces"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all"
                     >
-                      <span>Buka GitHub Codespaces (1-Klik)</span>
+                      <span>Buka GitHub Codespaces</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </a>
                     {info.tautanRepoPengguna && (
@@ -316,31 +313,13 @@ export default function BannerUpdateVersi({
 
                   <ol className="list-decimal pl-4 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                     <li>
-                      {info.tautanRepoPengguna ? (
-                        <>
-                          Klik tombol <strong>Buka GitHub Codespaces</strong> di
-                          atas, atau buka{" "}
-                          <a
-                            href={info.tautanRepoPengguna}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-[#2563eb] dark:text-blue-400 underline underline-offset-2 hover:opacity-80"
-                          >
-                            repositori GitHub milik Anda ↗
-                          </a>{" "}
-                          secara manual.
-                        </>
-                      ) : (
-                        <>
-                          Klik tombol <strong>Buka GitHub Codespaces</strong> di
-                          atas (lalu pilih repo Anda), atau buka repositori
-                          GitHub milik Anda di browser.
-                        </>
-                      )}
+                      Klik tombol <strong>Buka GitHub Codespaces</strong> di
+                      atas.
                     </li>
                     <li>
-                      Jika membuka manual dari repo: klik tombol hijau{" "}
-                      <strong>&lt;&gt; Code</strong> → tab{" "}
+                      Jika sudah pernah membuat sebelumnya, langsung pilih &amp;
+                      buka Codespace Anda dari daftar. Jika belum ada, klik{" "}
+                      <strong>New codespace</strong> (atau langsung{" "}
                       <a
                         href={
                           info.tautanCodespace ||
@@ -350,9 +329,9 @@ export default function BannerUpdateVersi({
                         rel="noopener noreferrer"
                         className="font-bold text-[#2563eb] dark:text-blue-400 underline underline-offset-2 hover:opacity-80"
                       >
-                        Codespaces ↗
-                      </a>{" "}
-                      → <strong>Create codespace on main</strong>.
+                        Buat Codespace Baru ↗
+                      </a>
+                      ) dan pilih repositori Anda.
                     </li>
                     <li>
                       Setelah terminal muncul di browser, salin &amp; jalankan

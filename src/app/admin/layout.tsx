@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { wajibLogin } from "@/lib/auth";
 import { cekGoogleAuthAktif } from "@/lib/google-auth";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
@@ -5,6 +6,13 @@ import AdminLayoutShell from "@/components/AdminLayoutShell";
 import BannerInstallPwa from "@/components/BannerInstallPwa";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  icons: {
+    icon: [{ url: "/admin-icon.svg", type: "image/svg+xml" }],
+    shortcut: "/admin-icon.svg",
+  },
+};
 
 export default async function AdminLayout({
   children,

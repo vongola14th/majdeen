@@ -5,7 +5,10 @@ import QRCode from "qrcode";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
-import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import {
+  ambilPengaturanSitus,
+  ambilPengaturanSitusSegar,
+} from "@/lib/pengaturan";
 import { ambilOriginSitus } from "@/lib/situs";
 import { buatTokenQrSertifikat } from "@/lib/sertifikat-token";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
@@ -378,7 +381,7 @@ export async function GET(request: NextRequest) {
         errorCorrectionLevel: "H",
         color: { dark: "#0f172a", light: "#ffffff" },
       }),
-      ambilPengaturanSitus(),
+      ambilPengaturanSitusSegar(),
     ]);
 
     // Muat ikon situs (PNG/JPG) untuk disematkan di tengah QR Code

@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   title: "ArkanaCBT — Sistem Ulangan Online",
   description:
     "Sistem latihan dan ulangan pilihan ganda online yang nyaman di handphone maupun komputer.",
+  icons: {
+    icon: [{ url: "/pwa-icon/192", type: "image/png", sizes: "192x192" }],
+    shortcut: "/pwa-icon/192",
+    apple: "/apple-icon",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

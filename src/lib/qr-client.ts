@@ -49,7 +49,7 @@ export async function buatQrDenganLogo(
         el.crossOrigin = "anonymous";
         el.onload = () => resolve(el);
         el.onerror = reject;
-        el.src = "/pwa-icon/192";
+        el.src = `/pwa-icon/192?v=${Date.now()}`;
       });
 
       const ukuranBingkai = Math.round(ukuran * 0.24);

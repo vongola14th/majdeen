@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const size = {
 export const contentType = "image/png";
 
 export default async function AppleIcon() {
-  const pengaturan = await ambilPengaturanSitus();
+  const pengaturan = await ambilPengaturanSitusSegar();
   const logoUrl = pengaturan.logo_url?.trim() || null;
 
   return new ImageResponse(
@@ -60,6 +60,9 @@ export default async function AppleIcon() {
     ),
     {
       ...size,
+      headers: {
+        "Cache-Control": "public, max-age=0, must-revalidate",
+      },
     }
   );
 }

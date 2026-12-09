@@ -42,15 +42,14 @@ interface BannerInstallPwaProps {
   varian?: "melayang" | "inline";
 }
 
-const KUNCI_TUTUP_PWA = "arkana_tutup_install_pwa_v2";
-const DURASI_TUTUP_MS = 3 * 24 * 60 * 60 * 1000; // 3 hari
+const KUNCI_TUTUP_PWA = "arkana_tutup_install_pwa_v3";
+const DURASI_TUTUP_MS = 24 * 60 * 60 * 1000; // 24 jam
 
 function apakahSudahStandalone(): boolean {
   if (typeof window === "undefined") return false;
   const nav = window.navigator as Navigator & { standalone?: boolean };
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
-    window.matchMedia("(display-mode: fullscreen)").matches ||
     nav.standalone === true
   );
 }

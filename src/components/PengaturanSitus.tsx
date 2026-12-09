@@ -18,6 +18,7 @@ import {
   Upload,
   Trash2,
   GraduationCap,
+  X,
 } from "lucide-react";
 import { buatKlienSupabaseBrowser } from "@/lib/supabase/client";
 import KreditArkana from "@/components/KreditArkana";
@@ -256,9 +257,9 @@ export default function PengaturanSitusForm({
         ctx.drawImage(img, sx, sy, sisi, sisi, 0, 0, ukuran, ukuran);
 
         let dataUrl = canvas.toDataURL("image/png", 0.92);
-        // Guardrail ukuran byte hasil ikon: jika PNG > 350 KB, kompres ke WebP
+        // Guardrail ukuran byte hasil ikon: jika PNG > 350 KB, kompres ke JPEG (kompatibel penuh dengan PDF & OG)
         if (dataUrl.length > 350 * 1024) {
-          dataUrl = canvas.toDataURL("image/webp", 0.84);
+          dataUrl = canvas.toDataURL("image/jpeg", 0.86);
         }
         if (dataUrl.length > 450 * 1024) {
           setPesanError(
@@ -278,18 +279,64 @@ export default function PengaturanSitusForm({
 
   return (
     <div className="space-y-6">
-      {/* Toast Notifikasi */}
-      {pesanSukses && (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 shadow-xs">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-          <span className="text-sm font-semibold">{pesanSukses}</span>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi (Selalu terlihat tanpa perlu scroll ke atas) */}
+      {(pesanSukses || pesanError) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 right-4 sm:right-6 z-[70] w-[calc(100%-2rem)] max-w-sm pointer-events-none"
+        >
+          <div
+            className={`pointer-events-auto relative overflow-hidden rounded-2xl border backdrop-blur-xl p-3.5 pr-10 shadow-2xl transition-all duration-300 flex items-start gap-3 ${
+              pesanSukses
+                ? "border-emerald-300/80 dark:border-emerald-500/40 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white shadow-emerald-900/15 dark:shadow-black/60"
+                : "border-rose-300/80 dark:border-rose-500/40 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white shadow-rose-900/15 dark:shadow-black/60"
+            }`}
+          >
+            <div
+              aria-hidden="true"
+              className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${
+                pesanSukses
+                  ? "from-emerald-400 via-teal-500 to-emerald-500"
+                  : "from-rose-500 via-orange-500 to-rose-500"
+              }`}
+            />
 
-      {pesanError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-orange-200 bg-orange-50 p-4 text-orange-900 shadow-xs">
-          <AlertCircle className="h-5 w-5 shrink-0 text-[#ea580c]" />
-          <span className="text-sm font-semibold">{pesanError}</span>
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${
+                pesanSukses
+                  ? "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-600/30"
+                  : "bg-gradient-to-br from-rose-500 to-orange-600 shadow-rose-600/30"
+              }`}
+            >
+              {pesanSukses ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : (
+                <AlertCircle className="h-4 w-4" />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1 pt-0.5">
+              <p className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {pesanSukses ? "Berhasil Disimpan" : "Terjadi Kesalahan"}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                {pesanSukses || pesanError}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPesanSukses(null);
+                setPesanError(null);
+              }}
+              aria-label="Tutup pemberitahuan"
+              className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       )}
 
