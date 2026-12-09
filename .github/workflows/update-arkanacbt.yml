@@ -1,0 +1,20 @@
+name: Update ArkanaCBT
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tarik versi terbaru ArkanaCBT
+        run: |
+          git config user.name "ArkanaCBT Updater"
+          git config user.email "updater@arkanacbt.local"
+          git remote add upstream https://github.com/azulzulzul/arkanacbt.git
+          git fetch upstream main
+          git merge upstream/main --allow-unrelated-histories -X theirs --no-edit
+          git push origin HEAD:main
