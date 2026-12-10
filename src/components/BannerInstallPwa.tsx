@@ -458,19 +458,28 @@ export default function BannerInstallPwa({
     return modalTerbuka ? renderModalBottomSheet() : null;
   }
 
-  // Varian inline (/ujian): kartu ringkas yang tidak bentrok dengan banner lain, klik tombol buka Modal / langsung Install
+  // Varian inline (/ujian & /admin): Smart App Banner 1 baris ramping
   return (
     <>
       <div className="mb-4">
         <div
           role="region"
-          aria-label="Install Aplikasi"
-          className="relative w-full rounded-2xl border border-blue-200/90 dark:border-blue-500/40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl p-3.5 shadow-sm flex items-center gap-3"
+          aria-label={`Install Aplikasi ${namaSitus}`}
+          className="relative w-full rounded-2xl border border-blue-200/90 dark:border-blue-500/40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl px-3 py-2.5 sm:px-4 sm:py-3 shadow-sm flex items-center gap-2.5 sm:gap-3"
         >
-          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700 bg-blue-700 shadow-xs">
+          <button
+            type="button"
+            onClick={tanganiTutupPermanen}
+            aria-label="Tutup ajakan install aplikasi"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700 bg-blue-700 shadow-xs">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/pwa-icon/192"
+              src={logoUrl?.trim() || "/pwa-icon/192"}
               alt={`Ikon ${namaSitus}`}
               className="h-full w-full object-cover"
             />
@@ -478,39 +487,31 @@ export default function BannerInstallPwa({
 
           <div className="min-w-0 flex-1">
             <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-              Install Aplikasi {namaSitus}
+              {namaSitus}
             </p>
             <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">
-              Buka lebih cepat dari layar utama HP &amp; terima notifikasi.
+              Akses cepat &amp; notif ujian HP
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                if (mode === "chromium") {
-                  tanganiInstallChromium();
-                } else {
-                  setModalTerbuka(true);
-                }
-              }}
-              disabled={sedangInstall}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all disabled:opacity-60 cursor-pointer"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{sedangInstall ? "..." : "Install Aplikasi"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={tanganiTutupPermanen}
-              aria-label="Tutup ajakan install aplikasi"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (mode === "chromium") {
+                tanganiInstallChromium();
+              } else {
+                setModalTerbuka(true);
+              }
+            }}
+            disabled={sedangInstall}
+            className="shrink-0 inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 px-3 sm:px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-all disabled:opacity-60 cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="sm:hidden">{sedangInstall ? "..." : "Install"}</span>
+            <span className="hidden sm:inline">
+              {sedangInstall ? "..." : "Install Aplikasi"}
+            </span>
+          </button>
         </div>
       </div>
 
