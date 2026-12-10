@@ -59,7 +59,11 @@ export default async function LoginPage() {
         <LoginForm namaSitus={pengaturan.nama_situs} googleAktif={googleAktif} />
       </div>
 
-      <BannerInstallPwa namaSitus={pengaturan.nama_situs} varian="melayang" />
+      <BannerInstallPwa
+        namaSitus={pengaturan.nama_situs}
+        logoUrl={pengaturan.logo_url}
+        varian="melayang"
+      />
     </div>
   );
 }

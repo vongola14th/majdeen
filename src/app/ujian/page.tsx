@@ -110,7 +110,11 @@ export default async function DaftarUjianPage() {
       namaPengguna={profil.nama_lengkap}
       peran={profil.peran}
     >
-      <BannerInstallPwa namaSitus={pengaturan.nama_situs} varian="inline" />
+      <BannerInstallPwa
+        namaSitus={pengaturan.nama_situs}
+        logoUrl={pengaturan.logo_url}
+        varian="inline"
+      />
       <HalamanKatalogDanRiwayat
         daftarUjian={daftarUjian}
         daftarRiwayat={daftarRiwayat}

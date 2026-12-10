@@ -88,7 +88,11 @@ export default async function HomePage() {
             <footer className="bg-[#070b14] border-t border-white/10 py-4 text-center">
               <KreditArkana varian="gelap" rataTengah ukuran="xs" />
             </footer>
-            <BannerInstallPwa namaSitus={pengaturan.nama_situs} varian="melayang" />
+            <BannerInstallPwa
+        namaSitus={pengaturan.nama_situs}
+        logoUrl={pengaturan.logo_url}
+        varian="melayang"
+      />
           </>
         );
       }
@@ -106,7 +110,11 @@ export default async function HomePage() {
         ujianPublik={ujianPublik}
         sudahLogin={false}
       />
-      <BannerInstallPwa namaSitus={pengaturan.nama_situs} varian="melayang" />
+      <BannerInstallPwa
+        namaSitus={pengaturan.nama_situs}
+        logoUrl={pengaturan.logo_url}
+        varian="melayang"
+      />
     </>
   );
 }

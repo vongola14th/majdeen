@@ -36,7 +36,11 @@ export default async function AdminLayout({
       email={user.email}
       googleAktif={googleAktif}
     >
-      <BannerInstallPwa namaSitus={pengaturan.nama_situs} varian="inline" />
+      <BannerInstallPwa
+        namaSitus={pengaturan.nama_situs}
+        logoUrl={pengaturan.logo_url}
+        varian="inline"
+      />
       {children}
     </AdminLayoutShell>
   );

@@ -1,6 +1,7 @@
 import DesainerSertifikat from "@/components/DesainerSertifikat";
 import { wajibLogin } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 import { ELEMEN_DEFAULT_SERTIFIKAT } from "@/lib/sertifikat";
 import type { TemplateSertifikat } from "@/types/database";
 
@@ -43,16 +44,19 @@ export default async function AdminSertifikatPage() {
     updated_at: new Date().toISOString(),
   };
 
-  // 2. Ambil contoh peserta lulus untuk pratinjau
-  const { data: pesertaLulusRaw } = await adminDb
-    .from("percobaan_ujian")
-    .select(
-      "id, nilai, waktu_selesai, profil:peserta_id(nama_lengkap, email), ujian:ujian_id(judul)"
-    )
-    .eq("status", "selesai")
-    .eq("lulus", true)
-    .order("waktu_selesai", { ascending: false })
-    .limit(15);
+  // 2. Ambil contoh peserta lulus & logo situs untuk pratinjau
+  const [{ data: pesertaLulusRaw }, pengaturanSitus] = await Promise.all([
+    adminDb
+      .from("percobaan_ujian")
+      .select(
+        "id, nilai, waktu_selesai, profil:peserta_id(nama_lengkap, email), ujian:ujian_id(judul)"
+      )
+      .eq("status", "selesai")
+      .eq("lulus", true)
+      .order("waktu_selesai", { ascending: false })
+      .limit(15),
+    ambilPengaturanSitusSegar(),
+  ]);
 
   const daftarContohLulus = (pesertaLulusRaw || []).map((p: any) => ({
     id: p.id,
@@ -77,6 +81,7 @@ export default async function AdminSertifikatPage() {
       <DesainerSertifikat
         templateAwal={template}
         daftarContohLulus={daftarContohLulus}
+        logoUrl={pengaturanSitus.logo_url}
       />
     </div>
   );

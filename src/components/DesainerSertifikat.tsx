@@ -73,9 +73,11 @@ const DATA_DUMMY_DEFAULT: ContohPeserta = {
 export default function DesainerSertifikat({
   templateAwal,
   daftarContohLulus,
+  logoUrl,
 }: {
   templateAwal: TemplateSertifikat;
   daftarContohLulus: ContohPeserta[];
+  logoUrl?: string | null;
 }) {
   const [template, setTemplate] = useState<TemplateSertifikat>(templateAwal);
   const [elemenTerpilihId, setElemenTerpilihId] = useState<string | null>(
@@ -646,7 +648,7 @@ export default function DesainerSertifikat({
                         <span className="pointer-events-none absolute flex h-[24%] w-[24%] items-center justify-center rounded-md bg-white p-[3%] shadow-xs ring-1 ring-slate-200">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src="/pwa-icon/192"
+                            src={logoUrl?.trim() || "/pwa-icon/192"}
                             alt="Ikon Situs"
                             className="h-full w-full rounded-sm object-cover"
                           />

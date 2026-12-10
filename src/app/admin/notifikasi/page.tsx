@@ -1,5 +1,5 @@
 import { wajibLogin } from "@/lib/auth";
-import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 import DasborNotifikasiAdmin from "@/components/DasborNotifikasiAdmin";
 
 export const metadata = {
@@ -12,7 +12,12 @@ export default async function HalamanNotifikasiAdmin() {
     wajibProfilLengkap: true,
   });
 
-  const pengaturan = await ambilPengaturanSitus();
+  const pengaturan = await ambilPengaturanSitusSegar();
 
-  return <DasborNotifikasiAdmin namaSitus={pengaturan.nama_situs} />;
+  return (
+    <DasborNotifikasiAdmin
+      namaSitus={pengaturan.nama_situs}
+      logoUrl={pengaturan.logo_url}
+    />
+  );
 }

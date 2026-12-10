@@ -39,6 +39,7 @@ declare global {
 
 interface BannerInstallPwaProps {
   namaSitus: string;
+  logoUrl?: string | null;
   varian?: "melayang" | "inline";
 }
 
@@ -84,6 +85,7 @@ function deteksiLingkungan(ua: string): {
 
 export default function BannerInstallPwa({
   namaSitus,
+  logoUrl,
   varian = "inline",
 }: BannerInstallPwaProps) {
   const [mode, setMode] = useState<ModeBannerPwa>(null);
@@ -272,7 +274,7 @@ export default function BannerInstallPwa({
             <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-md bg-blue-700">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/pwa-icon/192"
+                src={logoUrl?.trim() || "/pwa-icon/192"}
                 alt={`Ikon ${namaSitus}`}
                 className="h-full w-full object-cover"
               />

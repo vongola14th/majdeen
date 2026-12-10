@@ -205,8 +205,10 @@ async function kompresGambarKeJpeg(file: File): Promise<{
 
 export default function DasborNotifikasiAdmin({
   namaSitus,
+  logoUrl,
 }: {
   namaSitus: string;
+  logoUrl?: string | null;
 }) {
   const [tabAktif, setTabAktif] = useState<"kirim" | "otomatis">("kirim");
   const [dataPush, setDataPush] = useState<DataPushAdmin | null>(null);
@@ -1101,7 +1103,7 @@ export default function DasborNotifikasiAdmin({
                   <div className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src="/pwa-icon/192"
+                      src={logoUrl?.trim() || "/pwa-icon/192"}
                       alt="Ikon Aplikasi"
                       className="h-5 w-5 rounded-md object-cover bg-blue-600 shrink-0"
                     />
