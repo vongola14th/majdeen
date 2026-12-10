@@ -37,6 +37,7 @@ export default async function ProfilPage({
   return (
     <AppShellPeserta
       namaSitus={pengaturan.nama_situs}
+      logoUrl={pengaturan.logo_url}
       namaPengguna={profil.nama_lengkap}
       peran={profil.peran}
     >

@@ -2,6 +2,11 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.0.10] - 2026-12-10
+### Perbaikan
+- **Ikon Situs Kustom di Portal Peserta:** Header mobile dan sidebar desktop pada seluruh halaman peserta (`/ujian`, `/leaderboard`, `/profil`, `/sertifikat`, dan `/ujian/[id]/hasil`) kini menampilkan logo kustom dari Pengaturan Situs (`logo_url`), dengan fallback ke ikon default bila belum diatur.
+- **Kontras Angka Nilai Dark Mode:** Memperbaiki warna angka nilai dan jumlah benar pada tabel Dasbor Hasil Admin (`DasborHasilAdmin`) agar tampil jelas berwarna putih saat *dark mode* aktif.
+
 ## [v1.0.9] - 2026-12-10
 ### Fitur Baru & Perbaikan
 - **Tutup Pendaftaran Akun Baru & Hapus Akun Terdaftar:** Menambahkan saklar *Pendaftaran Akun Baru (Terbuka / Ditutup)* di halaman Kelola Pengguna (`/admin/pengguna`) dengan penjagaan *server-side* penuh (blokir Google/email yang belum terdaftar saat ditutup, tetap izinkan undangan staf), serta tombol hapus akun permanen (beserta pengaman akun sendiri & admin terakhir).

@@ -26,6 +26,7 @@ export default async function LeaderboardPage() {
   return (
     <AppShellPeserta
       namaSitus={pengaturan.nama_situs}
+      logoUrl={pengaturan.logo_url}
       namaPengguna={sesi?.profil.nama_lengkap || null}
       peran={sesi?.profil.peran || "peserta"}
     >
