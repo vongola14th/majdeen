@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   User,
   Settings,
@@ -32,6 +33,7 @@ export default function PengaturanSitusForm({
   profilAwal: Profil;
   pengaturanAwal: PengaturanSitus;
 }) {
+  const router = useRouter();
   const [tabAktif, setTabAktif] = useState<"akun" | "situs">("akun");
 
   // State Akun Saya & Penautan
@@ -219,6 +221,14 @@ export default function PengaturanSitusForm({
       }
 
       setPesanSukses(data.pesan || "Pengaturan berhasil diperbarui.");
+      router.refresh();
+      // Segarkan cache browser & Service Worker untuk ikon dan manifest terbaru
+      void Promise.allSettled([
+        fetch("/pwa-icon/192", { cache: "reload" }),
+        fetch("/pwa-icon/512", { cache: "reload" }),
+        fetch("/apple-icon", { cache: "reload" }),
+        fetch("/manifest.webmanifest", { cache: "reload" }),
+      ]);
       setTimeout(() => setPesanSukses(null), 4000);
     } catch (err: unknown) {
       setPesanError(

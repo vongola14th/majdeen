@@ -6,6 +6,9 @@ export const dynamic = "force-dynamic";
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const pengaturan = await ambilPengaturanSitusSegar();
   const nama = pengaturan.nama_situs || "ArkanaCBT";
+  const versiIkon = pengaturan.updated_at
+    ? String(Date.parse(pengaturan.updated_at) || "1")
+    : "1";
 
   return {
     id: "/",
@@ -24,19 +27,19 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     lang: "id",
     icons: [
       {
-        src: "/pwa-icon/192",
+        src: `/pwa-icon/192?v=${versiIkon}`,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/pwa-icon/512",
+        src: `/pwa-icon/512?v=${versiIkon}`,
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/pwa-icon/512?maskable=1",
+        src: `/pwa-icon/512?maskable=1&v=${versiIkon}`,
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

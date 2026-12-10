@@ -3,7 +3,21 @@ self.addEventListener("install", function () {
 });
 
 self.addEventListener("activate", function (event) {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then(function (daftarKunci) {
+        return Promise.all(
+          daftarKunci.map(function (kunci) {
+            return caches.delete(kunci);
+          })
+        );
+      })
+      .catch(function () {})
+      .then(function () {
+        return self.clients.claim();
+      })
+  );
 });
 
 self.addEventListener("fetch", function (event) {

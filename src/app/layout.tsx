@@ -9,6 +9,9 @@ import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 export async function generateMetadata(): Promise<Metadata> {
   const pengaturan = await ambilPengaturanSitusSegar();
   const namaSitus = pengaturan.nama_situs || "ArkanaCBT";
+  const versiIkon = pengaturan.updated_at
+    ? String(Date.parse(pengaturan.updated_at) || "1")
+    : "1";
   const deskripsi =
     pengaturan.teks_sambutan?.trim() ||
     pengaturan.deskripsi_situs?.trim() ||
@@ -22,9 +25,15 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: deskripsi,
     icons: {
-      icon: [{ url: "/pwa-icon/192", type: "image/png", sizes: "192x192" }],
-      shortcut: "/pwa-icon/192",
-      apple: "/apple-icon",
+      icon: [
+        {
+          url: `/pwa-icon/192?v=${versiIkon}`,
+          type: "image/png",
+          sizes: "192x192",
+        },
+      ],
+      shortcut: `/pwa-icon/192?v=${versiIkon}`,
+      apple: `/apple-icon?v=${versiIkon}`,
     },
     appleWebApp: {
       capable: true,

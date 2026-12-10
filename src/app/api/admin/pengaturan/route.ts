@@ -213,6 +213,12 @@ export async function POST(request: NextRequest) {
 
     revalidateTag(TAG_CACHE_PENGATURAN);
     revalidatePath("/", "layout");
+    revalidatePath("/ujian", "layout");
+    revalidatePath("/admin", "layout");
+    revalidatePath("/pwa-icon/[size]", "page");
+    revalidatePath("/apple-icon");
+    revalidatePath("/manifest.webmanifest");
+    revalidatePath("/opengraph-image");
 
     return NextResponse.json({
       sukses: true,
