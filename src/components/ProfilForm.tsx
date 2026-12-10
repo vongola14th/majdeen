@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   AlertCircle,
   CheckCircle2,
@@ -183,25 +184,16 @@ export default function ProfilForm({
         </div>
       )}
 
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/80 dark:bg-rose-950/40 p-4 text-sm font-medium text-rose-800 dark:text-rose-300 backdrop-blur-md"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {sukses && (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/80 dark:bg-emerald-950/40 p-4 text-sm font-medium text-emerald-800 dark:text-emerald-300 backdrop-blur-md"
-        >
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
-          <span>{sukses}</span>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={sukses}
+        pesanError={error}
+        judulSukses="Profil Diperbarui"
+        onTutup={() => {
+          setSukses(null);
+          setError(null);
+        }}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Form Data Diri Peserta */}

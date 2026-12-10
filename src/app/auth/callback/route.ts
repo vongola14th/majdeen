@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { buatKlienSupabaseServer } from "@/lib/supabase/server";
-import { apakahProfilLengkap, sinkronkanProfilPengguna } from "@/lib/auth";
+import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  apakahProfilLengkap,
+  cekIzinPendaftaranBaru,
+  sinkronkanProfilPengguna,
+} from "@/lib/auth";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -14,6 +19,16 @@ export async function GET(request: Request) {
     if (!error && data.user) {
       if (next === "/atur-ulang-kata-sandi") {
         return NextResponse.redirect(`${origin}/atur-ulang-kata-sandi`);
+      }
+
+      const bolehMasuk = await cekIzinPendaftaranBaru(data.user);
+      if (!bolehMasuk) {
+        const adminDb = buatKlienSupabaseAdmin();
+        await adminDb.auth.admin.deleteUser(data.user.id).catch(() => {});
+        await supabase.auth.signOut().catch(() => {});
+        return NextResponse.redirect(
+          `${origin}/login?error=pendaftaran_ditutup`
+        );
       }
 
       const profil = await sinkronkanProfilPengguna(data.user);

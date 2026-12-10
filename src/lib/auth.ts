@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { buatKlienSupabaseServer } from "@/lib/supabase/server";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 import type { PeranPengguna, Profil } from "@/types/database";
 
 /**
@@ -131,6 +132,43 @@ export async function sinkronkanProfilPengguna(user: User): Promise<Profil> {
 }
 
 /**
+ * Memeriksa apakah pengguna (yang baru saja terautentikasi di Supabase Auth)
+ * diizinkan masuk. Mengembalikan false jika pendaftaran publik sedang ditutup
+ * dan akun belum memiliki profil, bukan penugasan email tertunda, serta bukan ADMIN_EMAILS.
+ */
+export async function cekIzinPendaftaranBaru(user: User): Promise<boolean> {
+  const adminDb = buatKlienSupabaseAdmin();
+  const email = (user.email ?? "").trim().toLowerCase();
+
+  // 1. Jika profil sudah ada → akun terdaftar, selalu diizinkan
+  const { data: profilAda } = await adminDb
+    .from("profil")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (profilAda) return true;
+
+  // 2. Jika ada penugasan peran tertunda atau bootstrap ADMIN_EMAILS → diizinkan
+  if (email) {
+    if (ambilDaftarAdminBootstrap().includes(email)) return true;
+
+    const { data: penugasan } = await adminDb
+      .from("penugasan_peran_email")
+      .select("id")
+      .ilike("email", email)
+      .eq("sudah_terpakai", false)
+      .maybeSingle();
+
+    if (penugasan) return true;
+  }
+
+  // 3. Akun benar-benar baru → cek saklar pendaftaran_terbuka
+  const pengaturan = await ambilPengaturanSitusSegar();
+  return pengaturan.pendaftaran_terbuka !== false;
+}
+
+/**
  * Mengambil sesi pengguna saat ini beserta profil dari basis data.
  * Dibungkus React.cache() agar dalam 1 request render (misal Layout + Page)
  * tidak melakukan query berulang ke Supabase Auth & tabel profil.
@@ -152,6 +190,14 @@ export const dapatkanPenggunaSaatIni = cache(
     } = await supabase.auth.getUser();
 
     if (!user) return null;
+
+    const bolehMasuk = await cekIzinPendaftaranBaru(user);
+    if (!bolehMasuk) {
+      const adminDb = buatKlienSupabaseAdmin();
+      await adminDb.auth.admin.deleteUser(user.id).catch(() => {});
+      await supabase.auth.signOut().catch(() => {});
+      return null;
+    }
 
     const profil = await sinkronkanProfilPengguna(user);
     return { user, profil };

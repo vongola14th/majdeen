@@ -115,6 +115,7 @@ export async function POST(request: NextRequest) {
         pembahasan_dir: "auto",
         pembahasan_gambar_url: item.pembahasan_gambar_url?.trim() || null,
         dihapus: false,
+        dibuat_oleh: sesi.user.id,
       });
     }
 

@@ -14,7 +14,12 @@ export async function generateMetadata() {
   return buatMetadataWebUtama();
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const sp = await searchParams;
   const statusInstalasi = await cekStatusInstalasi();
   if (
     statusInstalasi.status === "belum_terinstal" ||
@@ -56,7 +61,12 @@ export default async function LoginPage() {
       </div>
 
       <div className="relative z-10 flex-1 md:flex-none flex flex-col md:items-center md:justify-center w-full">
-        <LoginForm namaSitus={pengaturan.nama_situs} googleAktif={googleAktif} />
+        <LoginForm
+          namaSitus={pengaturan.nama_situs}
+          googleAktif={googleAktif}
+          pendaftaranTerbuka={pengaturan.pendaftaran_terbuka !== false}
+          errorAwal={sp.error || null}
+        />
       </div>
 
       <BannerInstallPwa

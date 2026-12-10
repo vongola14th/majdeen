@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   Save,
   Plus,
@@ -426,19 +427,16 @@ export default function DesainerSertifikat({
 
   return (
     <div className="space-y-6">
-      {/* Toast Notifikasi */}
-      {pesanSukses && (
-        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/60 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300 shadow-xs">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>{pesanSukses}</span>
-        </div>
-      )}
-      {pesanError && (
-        <div className="flex items-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/60 px-4 py-3 text-sm font-semibold text-rose-800 dark:text-rose-300 shadow-xs">
-          <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
-          <span>{pesanError}</span>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        judulSukses="Template Disimpan"
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Bar Aksi Toolbar Desainer SaaS 2026 */}
       <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between shadow-xs">

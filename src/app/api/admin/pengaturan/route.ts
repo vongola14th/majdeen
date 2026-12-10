@@ -53,6 +53,16 @@ export async function POST(request: NextRequest) {
       typeof body.badge_url === "string" && body.badge_url.trim()
         ? body.badge_url.trim()
         : null;
+    const pwaScreenshotMobileUrl =
+      typeof body.pwa_screenshot_mobile_url === "string" &&
+      body.pwa_screenshot_mobile_url.trim()
+        ? body.pwa_screenshot_mobile_url.trim()
+        : null;
+    const pwaScreenshotDesktopUrl =
+      typeof body.pwa_screenshot_desktop_url === "string" &&
+      body.pwa_screenshot_desktop_url.trim()
+        ? body.pwa_screenshot_desktop_url.trim()
+        : null;
     const deskripsiSitus = (body.deskripsi_situs as string | undefined)?.trim() ?? "";
     const modeBeranda = body.mode_beranda as "landing" | "login" | "ujian" | undefined;
     const sumberLanding = body.sumber_landing as "bawaan" | "folder_khusus" | undefined;
@@ -147,6 +157,42 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    for (const [label, nilaiUrl] of [
+      ["Screenshot Install Mobile", pwaScreenshotMobileUrl],
+      ["Screenshot Install Desktop", pwaScreenshotDesktopUrl],
+    ] as const) {
+      if (!nilaiUrl) continue;
+      const adalahDataUri = /^data:image\/(?:png|jpeg|jpg|webp);base64,/i.test(
+        nilaiUrl
+      );
+      const adalahUrlAman =
+        /^https?:\/\/.+/i.test(nilaiUrl) ||
+        (nilaiUrl.startsWith("/") && !nilaiUrl.startsWith("//"));
+
+      if (!adalahDataUri && !adalahUrlAman) {
+        return NextResponse.json(
+          {
+            error: `${label} harus berupa gambar PNG/JPG/WebP atau URL aman.`,
+          },
+          { status: 400 }
+        );
+      }
+      if (adalahDataUri && nilaiUrl.length > 600_000) {
+        return NextResponse.json(
+          {
+            error: `Ukuran ${label} terlalu besar (maksimal 450 KB setelah kompresi).`,
+          },
+          { status: 400 }
+        );
+      }
+      if (!adalahDataUri && nilaiUrl.length > 1024) {
+        return NextResponse.json(
+          { error: `URL ${label} terlalu panjang (maksimal 1024 karakter).` },
+          { status: 400 }
+        );
+      }
+    }
+
     if (gradeJayyidMin >= gradeJayyidJiddanMin || gradeJayyidJiddanMin >= gradeMumtazMin) {
       return NextResponse.json(
         { error: "Urutan ambang grade harus: Ambang Jayyid < Ambang Jayyid Jiddan < Ambang Mumtaz." },
@@ -172,7 +218,16 @@ export async function POST(request: NextRequest) {
     if (body.badge_url !== undefined) {
       payloadData.badge_url = badgeUrl;
     }
+    if (body.pwa_screenshot_mobile_url !== undefined) {
+      payloadData.pwa_screenshot_mobile_url = pwaScreenshotMobileUrl;
+    }
+    if (body.pwa_screenshot_desktop_url !== undefined) {
+      payloadData.pwa_screenshot_desktop_url = pwaScreenshotDesktopUrl;
+    }
 
+    if (body.pendaftaran_terbuka !== undefined) {
+      payloadData.pendaftaran_terbuka = Boolean(body.pendaftaran_terbuka);
+    }
     if (body.notif_terbit_aktif !== undefined) {
       payloadData.notif_terbit_aktif = Boolean(body.notif_terbit_aktif);
     }
@@ -213,9 +268,13 @@ export async function POST(request: NextRequest) {
 
     revalidateTag(TAG_CACHE_PENGATURAN);
     revalidatePath("/", "layout");
+    revalidatePath("/login");
     revalidatePath("/ujian", "layout");
     revalidatePath("/admin", "layout");
     revalidatePath("/pwa-icon/[size]", "page");
+    revalidatePath("/pwa-screenshot/[form]", "page");
+    revalidatePath("/pwa-screenshot/mobile");
+    revalidatePath("/pwa-screenshot/desktop");
     revalidatePath("/apple-icon");
     revalidatePath("/manifest.webmanifest");
     revalidatePath("/opengraph-image");

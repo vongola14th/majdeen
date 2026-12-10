@@ -22,9 +22,13 @@ type ModeForm = "masuk" | "daftar" | "lupa";
 export default function LoginForm({
   namaSitus,
   googleAktif = true,
+  pendaftaranTerbuka = true,
+  errorAwal = null,
 }: {
   namaSitus: string;
   googleAktif?: boolean;
+  pendaftaranTerbuka?: boolean;
+  errorAwal?: string | null;
 }) {
   const router = useRouter();
   const supabase = buatKlienSupabaseBrowser();
@@ -36,7 +40,13 @@ export default function LoginForm({
   const [tampilSandi, setTampilSandi] = useState(false);
   const [ingatSaya, setIngatSaya] = useState(true);
   const [memuat, setMemuat] = useState(false);
-  const [pesanError, setPesanError] = useState<string | null>(null);
+  const [pesanError, setPesanError] = useState<string | null>(
+    errorAwal === "pendaftaran_ditutup"
+      ? "Pendaftaran akun baru sedang ditutup. Akun Anda belum terdaftar — silakan hubungi administrator."
+      : errorAwal === "autentikasi"
+      ? "Gagal memverifikasi akun. Silakan coba masuk kembali."
+      : null
+  );
   const [pesanSukses, setPesanSukses] = useState<string | null>(null);
 
   const siteUrl =
@@ -101,6 +111,13 @@ export default function LoginForm({
         router.push(tujuan);
         router.refresh();
       } else if (mode === "daftar") {
+        if (!pendaftaranTerbuka) {
+          setPesanError(
+            "Pendaftaran akun baru sedang ditutup oleh administrator."
+          );
+          setMemuat(false);
+          return;
+        }
         if (kataSandi.length < 6) {
           setPesanError("Kata sandi minimal 6 karakter.");
           setMemuat(false);
@@ -221,22 +238,28 @@ export default function LoginForm({
             <span className="h-2 w-2 rounded-full bg-white/90" />
           </Link>
 
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">
-              {mode === "masuk" ? "Belum punya akun?" : "Sudah punya akun?"}
+          {pendaftaranTerbuka ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-slate-500 dark:text-slate-400">
+                {mode === "masuk" ? "Belum punya akun?" : "Sudah punya akun?"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(mode === "masuk" ? "daftar" : "masuk");
+                  setPesanError(null);
+                  setPesanSukses(null);
+                }}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              >
+                {mode === "masuk" ? "Daftar" : "Masuk"}
+              </button>
+            </div>
+          ) : (
+            <span className="inline-flex items-center rounded-full border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              Pendaftaran Ditutup
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                setMode(mode === "masuk" ? "daftar" : "masuk");
-                setPesanError(null);
-                setPesanSukses(null);
-              }}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-            >
-              {mode === "masuk" ? "Daftar" : "Masuk"}
-            </button>
-          </div>
+          )}
         </div>
 
         {/* Konten Tengah Form */}
@@ -258,6 +281,16 @@ export default function LoginForm({
               {mode === "lupa" && "Masukkan email untuk tautan pemulihan."}
             </p>
           </div>
+
+          {!pendaftaranTerbuka && mode === "masuk" && !pesanError && (
+            <div className="mb-3.5 flex items-start gap-2 rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-2.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Pendaftaran akun baru sedang ditutup. Hanya akun yang sudah
+                terdaftar yang dapat masuk.
+              </span>
+            </div>
+          )}
 
           {pesanError && (
             <div
@@ -462,21 +495,27 @@ export default function LoginForm({
           </form>
         </div>
 
-        {/* Bar Bawah Mobile: Ganti Mode Masuk / Daftar (seperti gambar referensi) */}
-        <div className="md:hidden text-center pt-2.5 text-xs text-slate-500 dark:text-slate-400">
-          {mode === "masuk" ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "masuk" ? "daftar" : "masuk");
-              setPesanError(null);
-              setPesanSukses(null);
-            }}
-            className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-          >
-            {mode === "masuk" ? "Daftar" : "Masuk"}
-          </button>
-        </div>
+        {/* Bar Bawah Mobile: Ganti Mode Masuk / Daftar */}
+        {pendaftaranTerbuka ? (
+          <div className="md:hidden text-center pt-2.5 text-xs text-slate-500 dark:text-slate-400">
+            {mode === "masuk" ? "Belum punya akun?" : "Sudah punya akun?"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === "masuk" ? "daftar" : "masuk");
+                setPesanError(null);
+                setPesanSukses(null);
+              }}
+              className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+            >
+              {mode === "masuk" ? "Daftar" : "Masuk"}
+            </button>
+          </div>
+        ) : (
+          <div className="md:hidden text-center pt-2.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+            Pendaftaran akun baru ditutup — khusus akun terdaftar.
+          </div>
+        )}
 
         {/* Bar Bawah Desktop & Mobile: Hak Cipta, Credit & Kembali ke Beranda */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 dark:text-slate-500 pt-2">

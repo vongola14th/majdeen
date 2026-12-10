@@ -19,6 +19,8 @@ export interface PengaturanSitus {
   deskripsi_situs?: string | null;
   logo_url: string | null;
   badge_url?: string | null;
+  pwa_screenshot_mobile_url?: string | null;
+  pwa_screenshot_desktop_url?: string | null;
   teks_sambutan?: string | null;
   nilai_kelulusan_bawaan?: number;
   nilai_kelulusan_default?: number;
@@ -48,6 +50,7 @@ export interface PengaturanSitus {
   notif_pembahasan_judul?: string | null;
   notif_pembahasan_isi?: string | null;
   tanya_ustadz_aktif?: boolean;
+  pendaftaran_terbuka?: boolean;
   updated_at?: string;
   diperbarui_pada?: string;
 }
@@ -113,6 +116,9 @@ export interface Ujian {
   prompt_pesan_peserta?: string | null;
   status: StatusUjian;
   dibuat_oleh: string | null;
+  diubah_oleh?: string | null;
+  nama_pembuat?: string | null;
+  nama_pengedit?: string | null;
   terakhir_pengingat_pada?: string | null;
   jumlah_pengingat_terkirim?: number;
   notif_pembahasan_terkirim?: boolean;
@@ -154,6 +160,9 @@ export interface Soal {
   pembahasan_gambar_url: string | null;
   dihapus: boolean;
   dibuat_oleh: string | null;
+  diubah_oleh?: string | null;
+  nama_pembuat?: string | null;
+  nama_pengedit?: string | null;
   terakhir_pengingat_pada?: string | null;
   jumlah_pengingat_terkirim?: number;
   notif_pembahasan_terkirim?: boolean;

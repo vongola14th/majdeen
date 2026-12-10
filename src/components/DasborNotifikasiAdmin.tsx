@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   Bell,
   Send,
@@ -671,20 +672,15 @@ export default function DasborNotifikasiAdmin({
         </div>
       </div>
 
-      {/* Alert Feedback */}
-      {pesanSukses && (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/50 p-4 text-emerald-800 dark:text-emerald-300 shadow-xs">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-sm font-semibold">{pesanSukses}</span>
-        </div>
-      )}
-
-      {pesanError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/50 p-4 text-rose-800 dark:text-rose-300 shadow-xs">
-          <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
-          <span className="text-sm font-semibold">{pesanError}</span>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Navigasi 2 Tab */}
       <div className="glass-card rounded-2xl p-1.5 flex gap-1.5 shadow-xs">

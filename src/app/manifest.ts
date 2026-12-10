@@ -47,14 +47,14 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     ],
     screenshots: [
       {
-        src: "/pwa-screenshot/mobile",
+        src: `/pwa-screenshot/mobile?v=${versiIkon}`,
         sizes: "540x960",
         type: "image/png",
         form_factor: "narrow",
         label: `Tampilan Mobile ${nama}`,
       },
       {
-        src: "/pwa-screenshot/desktop",
+        src: `/pwa-screenshot/desktop?v=${versiIkon}`,
         sizes: "1280x720",
         type: "image/png",
         form_factor: "wide",

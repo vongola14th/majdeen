@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { buatKlienSupabaseBrowser } from "@/lib/supabase/client";
 import KreditArkana from "@/components/KreditArkana";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import type { PengaturanSitus, Profil } from "@/types/database";
 import type { UserIdentity } from "@supabase/supabase-js";
 
@@ -64,6 +65,18 @@ export default function PengaturanSitusForm({
     Boolean(pengaturanAwal.badge_url)
   );
   const [badgeUrl, setBadgeUrl] = useState(pengaturanAwal.badge_url || "");
+  const [pakaiScreenshotPwaKustom, setPakaiScreenshotPwaKustom] = useState(
+    Boolean(
+      pengaturanAwal.pwa_screenshot_mobile_url ||
+        pengaturanAwal.pwa_screenshot_desktop_url
+    )
+  );
+  const [pwaScreenshotMobileUrl, setPwaScreenshotMobileUrl] = useState(
+    pengaturanAwal.pwa_screenshot_mobile_url || ""
+  );
+  const [pwaScreenshotDesktopUrl, setPwaScreenshotDesktopUrl] = useState(
+    pengaturanAwal.pwa_screenshot_desktop_url || ""
+  );
   const [deskripsiSitus, setDeskripsiSitus] = useState(
     pengaturanAwal.deskripsi_situs || pengaturanAwal.teks_sambutan || ""
   );
@@ -202,6 +215,12 @@ export default function PengaturanSitusForm({
           nama_situs: namaSitus,
           logo_url: logoUrl.trim() || null,
           badge_url: pakaiBadgeKustom ? badgeUrl.trim() || null : null,
+          pwa_screenshot_mobile_url: pakaiScreenshotPwaKustom
+            ? pwaScreenshotMobileUrl.trim() || null
+            : null,
+          pwa_screenshot_desktop_url: pakaiScreenshotPwaKustom
+            ? pwaScreenshotDesktopUrl.trim() || null
+            : null,
           deskripsi_situs: deskripsiSitus,
           mode_beranda: modeBeranda,
           sumber_landing: sumberLanding,
@@ -226,6 +245,8 @@ export default function PengaturanSitusForm({
       void Promise.allSettled([
         fetch("/pwa-icon/192", { cache: "reload" }),
         fetch("/pwa-icon/512", { cache: "reload" }),
+        fetch("/pwa-screenshot/mobile", { cache: "reload" }),
+        fetch("/pwa-screenshot/desktop", { cache: "reload" }),
         fetch("/apple-icon", { cache: "reload" }),
         fetch("/manifest.webmanifest", { cache: "reload" }),
       ]);
@@ -342,68 +363,83 @@ export default function PengaturanSitusForm({
     e.target.value = "";
   };
 
+  const handleUnggahScreenshotPwa = (
+    tipe: "mobile" | "desktop",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setPesanError("Screenshot harus berupa gambar (PNG, JPG, atau WebP).");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPesanError("Ukuran berkas screenshot maksimal 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    const targetW = tipe === "desktop" ? 1280 : 540;
+    const targetH = tipe === "desktop" ? 720 : 960;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        // Crop proporsional (cover, prioritas bagian atas agar header & hero tetap utuh)
+        const skala = Math.max(targetW / img.width, targetH / img.height);
+        const sw = targetW / skala;
+        const sh = targetH / skala;
+        const sx = (img.width - sw) / 2;
+        const sy = 0;
+
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+        let dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+        if (dataUrl.length > 420 * 1024) {
+          dataUrl = canvas.toDataURL("image/jpeg", 0.74);
+        }
+        if (dataUrl.length > 560 * 1024) {
+          setPesanError(
+            "Hasil kompresi screenshot terlalu besar. Gunakan gambar dengan resolusi lebih kecil."
+          );
+          return;
+        }
+
+        if (tipe === "desktop") {
+          setPwaScreenshotDesktopUrl(dataUrl);
+        } else {
+          setPwaScreenshotMobileUrl(dataUrl);
+        }
+        setPesanError(null);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
   return (
     <div className="space-y-6">
       {/* Floating Toast Notifikasi (Selalu terlihat tanpa perlu scroll ke atas) */}
-      {(pesanSukses || pesanError) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-20 right-4 sm:right-6 z-[70] w-[calc(100%-2rem)] max-w-sm pointer-events-none"
-        >
-          <div
-            className={`pointer-events-auto relative overflow-hidden rounded-2xl border backdrop-blur-xl p-3.5 pr-10 shadow-2xl transition-all duration-300 flex items-start gap-3 ${
-              pesanSukses
-                ? "border-emerald-300/80 dark:border-emerald-500/40 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white shadow-emerald-900/15 dark:shadow-black/60"
-                : "border-rose-300/80 dark:border-rose-500/40 bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white shadow-rose-900/15 dark:shadow-black/60"
-            }`}
-          >
-            <div
-              aria-hidden="true"
-              className={`absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${
-                pesanSukses
-                  ? "from-emerald-400 via-teal-500 to-emerald-500"
-                  : "from-rose-500 via-orange-500 to-rose-500"
-              }`}
-            />
-
-            <div
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${
-                pesanSukses
-                  ? "bg-gradient-to-br from-emerald-500 to-teal-600 shadow-emerald-600/30"
-                  : "bg-gradient-to-br from-rose-500 to-orange-600 shadow-rose-600/30"
-              }`}
-            >
-              {pesanSukses ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : (
-                <AlertCircle className="h-4 w-4" />
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1 pt-0.5">
-              <p className="text-xs font-extrabold tracking-tight text-slate-900 dark:text-white">
-                {pesanSukses ? "Berhasil Disimpan" : "Terjadi Kesalahan"}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                {pesanSukses || pesanError}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setPesanSukses(null);
-                setPesanError(null);
-              }}
-              aria-label="Tutup pemberitahuan"
-              className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        judulSukses="Berhasil Disimpan"
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Navigasi Tab Modern SaaS 2026 */}
       <div className="glass-card rounded-2xl p-1.5 flex flex-wrap gap-1.5 shadow-xs">
@@ -740,6 +776,139 @@ export default function PengaturanSitusForm({
                             <span>Hapus</span>
                           </button>
                         )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Opsi Screenshot Pratinjau Install PWA (Richer PWA Install UI) */}
+              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/60 space-y-3">
+                <label className="inline-flex items-center gap-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={pakaiScreenshotPwaKustom}
+                    onChange={(e) => {
+                      const aktif = e.target.checked;
+                      setPakaiScreenshotPwaKustom(aktif);
+                      if (!aktif) {
+                        setPwaScreenshotMobileUrl("");
+                        setPwaScreenshotDesktopUrl("");
+                      }
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>
+                    Pakai Screenshot Pratinjau Install PWA Kustom (Opsional —
+                    Thumbnail saat Install di Chrome)
+                  </span>
+                </label>
+
+                {pakaiScreenshotPwaKustom && (
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    {/* Slot Mobile (540x960 — rasio 9:16) */}
+                    <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/50 p-3.5 flex items-start gap-3">
+                      <div className="h-24 w-[54px] shrink-0 overflow-hidden rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center">
+                        {pwaScreenshotMobileUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={pwaScreenshotMobileUrl}
+                            alt="Pratinjau Install Mobile"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-[9px] font-bold text-slate-400 text-center px-1">
+                            9:16
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white">
+                            Tampilan Mobile (HP)
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                            Otomatis disesuaikan ke <strong>540×960 px</strong>{" "}
+                            (potret 9:16).
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <label className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-2.5 py-1 text-[11px] font-bold text-white transition-colors cursor-pointer">
+                            <Upload className="h-3 w-3" />
+                            <span>Unggah Mobile</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(ev) =>
+                                handleUnggahScreenshotPwa("mobile", ev)
+                              }
+                              className="hidden"
+                            />
+                          </label>
+                          {pwaScreenshotMobileUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPwaScreenshotMobileUrl("")}
+                              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Slot Desktop (1280x720 — rasio 16:9) */}
+                    <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/50 p-3.5 flex items-start gap-3">
+                      <div className="h-16 w-[112px] shrink-0 overflow-hidden rounded-lg bg-slate-900 border border-slate-700 flex items-center justify-center">
+                        {pwaScreenshotDesktopUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={pwaScreenshotDesktopUrl}
+                            alt="Pratinjau Install Desktop"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="text-[9px] font-bold text-slate-400 text-center px-1">
+                            16:9
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white">
+                            Tampilan Desktop
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                            Otomatis disesuaikan ke <strong>1280×720 px</strong>{" "}
+                            (lanskap 16:9).
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <label className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-2.5 py-1 text-[11px] font-bold text-white transition-colors cursor-pointer">
+                            <Upload className="h-3 w-3" />
+                            <span>Unggah Desktop</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(ev) =>
+                                handleUnggahScreenshotPwa("desktop", ev)
+                              }
+                              className="hidden"
+                            />
+                          </label>
+                          {pwaScreenshotDesktopUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPwaScreenshotDesktopUrl("")}
+                              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-2 py-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>

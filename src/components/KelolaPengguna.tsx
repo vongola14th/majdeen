@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   Users,
   ShieldCheck,
@@ -66,6 +67,10 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
   const [cari, setCari] = useState("");
   const [detailPengguna, setDetailPengguna] = useState<Profil | null>(null);
   const [promosiPengguna, setPromosiPengguna] = useState<Profil | null>(null);
+  const [hapusTarget, setHapusTarget] = useState<Profil | null>(null);
+  const [sedangHapusAkun, setSedangHapusAkun] = useState(false);
+  const [pendaftaranTerbuka, setPendaftaranTerbuka] = useState(true);
+  const [sedangUbahPendaftaran, setSedangUbahPendaftaran] = useState(false);
 
   const ringkasKeterangan = (ket: string | null) => {
     if (!ket) return "";
@@ -86,6 +91,9 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
       setDaftarPengguna(data.pengguna || []);
       setPenugasanTertunda(data.penugasanTertunda || []);
       setLogRiwayat(data.logRiwayat || []);
+      if (typeof data.pendaftaranTerbuka === "boolean") {
+        setPendaftaranTerbuka(data.pendaftaranTerbuka);
+      }
       setRingkasan(data.ringkasan || { admin: 0, editor: 0, peserta: 0 });
     } catch (err: unknown) {
       setPesanError(err instanceof Error ? err.message : "Terjadi kesalahan saat memuat data.");
@@ -162,6 +170,59 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
     }
   };
 
+  const tanganiTogglePendaftaran = async () => {
+    const nilaiBaru = !pendaftaranTerbuka;
+    setSedangUbahPendaftaran(true);
+    setPesanError(null);
+    setPesanSukses(null);
+    try {
+      const res = await fetch("/api/admin/pengguna", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pendaftaran_terbuka: nilaiBaru }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal memperbarui status pendaftaran.");
+      }
+      setPendaftaranTerbuka(nilaiBaru);
+      setPesanSukses(data.pesan);
+    } catch (err: unknown) {
+      setPesanError(
+        err instanceof Error ? err.message : "Terjadi kesalahan."
+      );
+    } finally {
+      setSedangUbahPendaftaran(false);
+    }
+  };
+
+  const tanganiHapusAkun = async () => {
+    if (!hapusTarget) return;
+    setSedangHapusAkun(true);
+    setPesanError(null);
+    setPesanSukses(null);
+    try {
+      const res = await fetch(
+        `/api/admin/pengguna?user_id=${encodeURIComponent(hapusTarget.id)}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal menghapus akun.");
+      }
+      setPesanSukses(data.pesan || `Akun ${hapusTarget.email} berhasil dihapus.`);
+      setHapusTarget(null);
+      setDetailPengguna((prev) => (prev && prev.id === hapusTarget.id ? null : prev));
+      muatData();
+    } catch (err: unknown) {
+      setPesanError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat menghapus akun."
+      );
+    } finally {
+      setSedangHapusAkun(false);
+    }
+  };
+
   const tanganiHapusTertunda = async (id: string, email: string) => {
     const konfirmasi = window.confirm(`Batalkan penugasan peran tertunda untuk ${email}?`);
     if (!konfirmasi) return;
@@ -227,20 +288,71 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
         </div>
       </div>
 
-      {/* Notifikasi Status */}
-      {pesanSukses && (
-        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-sm text-emerald-800 dark:text-emerald-300 flex items-start gap-3">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>{pesanSukses}</span>
+      {/* Saklar Buka / Tutup Pendaftaran Akun Baru */}
+      <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Pendaftaran Akun Baru
+            </h2>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                pendaftaranTerbuka
+                  ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60"
+                  : "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  pendaftaranTerbuka ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+              {pendaftaranTerbuka ? "Terbuka" : "Ditutup"}
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {pendaftaranTerbuka
+              ? "Pengguna baru dapat mendaftar mandiri atau masuk via Google. Matikan untuk membatasi login hanya bagi akun yang sudah terdaftar."
+              : "Pendaftaran ditutup. Akun Google maupun email yang belum terdaftar akan otomatis ditolak saat mencoba masuk."}
+          </p>
         </div>
-      )}
 
-      {pesanError && (
-        <div className="rounded-2xl border border-orange-200 dark:border-orange-800/60 bg-orange-50 dark:bg-orange-950/40 p-4 text-sm text-orange-900 dark:text-orange-300 flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 shrink-0 text-[#ea580c]" />
-          <span>{pesanError}</span>
-        </div>
-      )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={pendaftaranTerbuka}
+          disabled={sedangUbahPendaftaran}
+          onClick={tanganiTogglePendaftaran}
+          className="inline-flex items-center gap-2.5 shrink-0 self-start sm:self-center cursor-pointer disabled:opacity-60"
+        >
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+            {pendaftaranTerbuka ? "Dibuka" : "Ditutup"}
+          </span>
+          <span
+            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+              pendaftaranTerbuka
+                ? "bg-blue-600"
+                : "bg-slate-300 dark:bg-slate-700"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                pendaftaranTerbuka ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </span>
+        </button>
+      </div>
+
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Tombol Tambah Staf & Pencarian */}
       <div className="glass-card rounded-2xl p-3.5 sm:p-5 space-y-4 shadow-xs">
@@ -412,11 +524,11 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs uppercase tracking-wider">
                 <tr>
-                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-4">Nama & Email</th>
-                  <th className="py-2.5 sm:py-3 px-2 sm:px-4">Peran</th>
-                  <th className="hidden md:table-cell py-3 px-4">WhatsApp</th>
-                  <th className="hidden md:table-cell py-3 px-4">Tanggal Masuk</th>
-                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 text-right">Aksi</th>
+                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-3.5">Nama & Email</th>
+                  <th className="py-2.5 sm:py-3 px-2 sm:px-3">Peran</th>
+                  <th className="hidden xl:table-cell py-3 px-3">WhatsApp</th>
+                  <th className="hidden xl:table-cell py-3 px-3">Tanggal Masuk</th>
+                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-3.5 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
@@ -431,7 +543,7 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                     const adalahAdminIni = staf.email.toLowerCase() === adminEmail.toLowerCase();
                     return (
                       <tr key={staf.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors">
-                        <td className="py-3 sm:py-3.5 px-2.5 sm:px-4 max-w-[165px] sm:max-w-none">
+                        <td className="py-3 sm:py-3.5 px-2.5 sm:px-3.5 max-w-[165px] sm:max-w-[240px] lg:max-w-[280px]">
                           <p className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
                             {staf.nama_lengkap || "(Belum mengisi nama)"}
                           </p>
@@ -439,7 +551,7 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                             {staf.email}
                           </p>
                         </td>
-                        <td className="py-3 sm:py-3.5 px-2 sm:px-4 whitespace-nowrap">
+                        <td className="py-3 sm:py-3.5 px-2 sm:px-3 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold ${
                               staf.peran === "admin"
@@ -450,13 +562,13 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                             {staf.peran === "admin" ? "Admin" : "Editor"}
                           </span>
                         </td>
-                        <td className="hidden md:table-cell py-3.5 px-4 text-slate-600 dark:text-slate-300 font-mono text-xs">
+                        <td className="hidden xl:table-cell py-3.5 px-3 text-slate-600 dark:text-slate-300 font-mono text-xs whitespace-nowrap">
                           {staf.nomor_whatsapp || "-"}
                         </td>
-                        <td className="hidden md:table-cell py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400">
+                        <td className="hidden xl:table-cell py-3.5 px-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
                           {new Date(staf.dibuat_pada || staf.created_at || Date.now()).toLocaleDateString("id-ID")}
                         </td>
-                        <td className="py-3 sm:py-3.5 px-2.5 sm:px-4 text-right whitespace-nowrap">
+                        <td className="py-3 sm:py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">
                             {!adalahAdminIni && (
                               <>
@@ -511,6 +623,18 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                             >
                               <Eye className="h-4 w-4" />
                             </button>
+
+                            {!adalahAdminIni && (
+                              <button
+                                type="button"
+                                onClick={() => setHapusTarget(staf)}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
+                                title="Hapus Akun Permanen"
+                                aria-label="Hapus Akun Permanen"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -594,38 +718,34 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 text-[11px] sm:text-xs uppercase tracking-wider">
                 <tr>
-                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-4">Nama & Email</th>
-                  <th className="hidden md:table-cell py-3 px-4">Alamat Email</th>
-                  <th className="hidden md:table-cell py-3 px-4">Nomor WhatsApp</th>
-                  <th className="py-2.5 sm:py-3 px-2 sm:px-4">Status</th>
-                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-4 text-right">Aksi</th>
+                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-3.5">Nama & Email</th>
+                  <th className="hidden xl:table-cell py-3 px-3">WhatsApp</th>
+                  <th className="py-2.5 sm:py-3 px-2 sm:px-3">Status</th>
+                  <th className="py-2.5 sm:py-3 px-2.5 sm:px-3.5 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
                 {daftarPeserta.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                    <td colSpan={4} className="py-8 text-center text-slate-500 dark:text-slate-400">
                       Belum ada peserta yang sesuai dengan pencarian.
                     </td>
                   </tr>
                 ) : (
                   daftarPeserta.map((peserta) => (
                     <tr key={peserta.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50 transition-colors">
-                      <td className="py-3 sm:py-3.5 px-2.5 sm:px-4 max-w-[165px] sm:max-w-none">
+                      <td className="py-3 sm:py-3.5 px-2.5 sm:px-3.5 max-w-[165px] sm:max-w-[260px] lg:max-w-[320px]">
                         <p className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
                           {peserta.nama_lengkap || "(Belum mengisi)"}
                         </p>
-                        <p className="md:hidden text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                        <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono truncate">
                           {peserta.email}
                         </p>
                       </td>
-                      <td className="hidden md:table-cell py-3.5 px-4 text-slate-500 dark:text-slate-400 font-mono text-xs">
-                        {peserta.email}
-                      </td>
-                      <td className="hidden md:table-cell py-3.5 px-4 text-slate-500 dark:text-slate-400 font-mono text-xs">
+                      <td className="hidden xl:table-cell py-3.5 px-3 text-slate-500 dark:text-slate-400 font-mono text-xs whitespace-nowrap">
                         {peserta.nomor_whatsapp || "-"}
                       </td>
-                      <td className="py-3 sm:py-3.5 px-2 sm:px-4 whitespace-nowrap">
+                      <td className="py-3 sm:py-3.5 px-2 sm:px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold ${
                             peserta.profil_lengkap
@@ -636,7 +756,7 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                           {peserta.profil_lengkap ? "Lengkap" : "Belum"}
                         </span>
                       </td>
-                      <td className="py-3 sm:py-3.5 px-2.5 sm:px-4 text-right whitespace-nowrap">
+                      <td className="py-3 sm:py-3.5 px-2.5 sm:px-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             type="button"
@@ -673,6 +793,16 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                             aria-label="Lihat Detail"
                           >
                             <Eye className="h-4 w-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setHapusTarget(peserta)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
+                            title="Hapus Akun Permanen"
+                            aria-label="Hapus Akun Permanen"
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </td>
@@ -974,6 +1104,59 @@ export default function KelolaPengguna({ adminEmail }: { adminEmail: string }) {
                   </p>
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Hapus Akun Permanen */}
+      {hapusTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+          onClick={() => !sedangHapusAkun && setHapusTarget(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60">
+                <Trash2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Hapus Akun Permanen?
+                </h3>
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  Akun{" "}
+                  <strong className="text-slate-900 dark:text-white break-all">
+                    {hapusTarget.nama_lengkap || hapusTarget.email}
+                  </strong>{" "}
+                  (<span className="font-mono">{hapusTarget.email}</span>) akan
+                  dihapus permanen beserta riwayat percobaan ujian dan akses
+                  loginnya. Tindakan ini tidak dapat dibatalkan.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={sedangHapusAkun}
+                onClick={() => setHapusTarget(null)}
+                className="min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={sedangHapusAkun}
+                onClick={tanganiHapusAkun}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{sedangHapusAkun ? "Menghapus..." : "Ya, Hapus Akun"}</span>
+              </button>
             </div>
           </div>
         </div>

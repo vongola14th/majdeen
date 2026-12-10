@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   Plus,
   Search,
@@ -15,6 +16,8 @@ import {
   X,
   RefreshCw,
   FileSpreadsheet,
+  User,
+  Pencil,
 } from "lucide-react";
 import EditorSoal, { type DataSoal } from "@/components/EditorSoal";
 import ModalImporSoal from "@/components/ModalImporSoal";
@@ -362,19 +365,15 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
         </div>
       )}
 
-      {/* Notifikasi */}
-      {pesanSukses && (
-        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/60 px-4 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-          <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span>{pesanSukses}</span>
-        </div>
-      )}
-      {pesanError && (
-        <div className="flex items-center gap-2 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/90 dark:bg-rose-950/60 px-4 py-3 text-sm font-semibold text-rose-800 dark:text-rose-300">
-          <AlertCircle className="h-5 w-5 flex-shrink-0 text-rose-600 dark:text-rose-400" />
-          <span>{pesanError}</span>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Modal / Bottom-Sheet Editor Soal (Ramah Mobile & Tengah Area Konten Desktop) */}
       <AnimatePresence>
@@ -633,6 +632,37 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
                     >
                       {ringkasHtml(soal.pertanyaan_html)}
                     </p>
+
+                    {/* Jejak Pembuat / Pengimpor & Pengedit Soal */}
+                    {(soal.nama_pembuat ||
+                      (soal.nama_pengedit &&
+                        soal.diubah_oleh !== soal.dibuat_oleh)) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {soal.nama_pembuat && (
+                          <span
+                            className="inline-flex items-center gap-1 min-w-0 max-w-full"
+                            title={`Dibuat / diimpor oleh ${soal.nama_pembuat}`}
+                          >
+                            <User className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
+                            <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
+                              {soal.nama_pembuat}
+                            </span>
+                          </span>
+                        )}
+                        {soal.nama_pengedit &&
+                          soal.diubah_oleh !== soal.dibuat_oleh && (
+                            <span
+                              className="inline-flex items-center gap-1 min-w-0 max-w-full"
+                              title={`Terakhir diedit oleh ${soal.nama_pengedit}`}
+                            >
+                              <Pencil className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
+                              <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
+                                {soal.nama_pengedit}
+                              </span>
+                            </span>
+                          )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Tombol Aksi Soal */}

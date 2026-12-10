@@ -199,9 +199,33 @@ export async function GET(request: NextRequest) {
       hitungPerUjian[s.ujian_id] = (hitungPerUjian[s.ujian_id] || 0) + 1;
     }
 
+    // Ambil nama pembuat & pengedit dalam 1 batch query
+    const daftarIdProfil = Array.from(
+      new Set(
+        (daftarUjian || [])
+          .flatMap((u) => [u.dibuat_oleh, u.diubah_oleh])
+          .filter((val): val is string => Boolean(val))
+      )
+    );
+    const petaNama: Record<string, string> = {};
+    if (daftarIdProfil.length > 0) {
+      const { data: daftarProfil } = await adminDb
+        .from("profil")
+        .select("id, nama_lengkap, email")
+        .in("id", daftarIdProfil);
+      for (const p of daftarProfil || []) {
+        petaNama[p.id] = p.nama_lengkap?.trim() || p.email || "Admin";
+      }
+    }
+
     const hasil = (daftarUjian || []).map((u) => ({
       ...u,
       jumlah_soal: hitungPerUjian[u.id] || 0,
+      nama_pembuat: u.dibuat_oleh ? (petaNama[u.dibuat_oleh] ?? null) : null,
+      nama_pengedit:
+        u.diubah_oleh && u.diubah_oleh !== u.dibuat_oleh
+          ? (petaNama[u.diubah_oleh] ?? null)
+          : null,
     }));
 
     return NextResponse.json({ sukses: true, ujian: hasil });
@@ -324,6 +348,7 @@ export async function PATCH(request: NextRequest) {
       .from("ujian")
       .update({
         ...validasi.data,
+        diubah_oleh: sesi.user.id,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)

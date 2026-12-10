@@ -189,9 +189,37 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    // Ambil nama pembuat & pengedit soal dalam 1 batch query
+    const daftarIdProfil = Array.from(
+      new Set(
+        hasil
+          .flatMap((s) => [s.dibuat_oleh, s.diubah_oleh])
+          .filter((val): val is string => Boolean(val))
+      )
+    );
+    const petaNama: Record<string, string> = {};
+    if (daftarIdProfil.length > 0) {
+      const { data: daftarProfil } = await adminDb
+        .from("profil")
+        .select("id, nama_lengkap, email")
+        .in("id", daftarIdProfil);
+      for (const p of daftarProfil || []) {
+        petaNama[p.id] = p.nama_lengkap?.trim() || p.email || "Admin";
+      }
+    }
+
+    const hasilDenganNama = hasil.map((s) => ({
+      ...s,
+      nama_pembuat: s.dibuat_oleh ? (petaNama[s.dibuat_oleh] ?? null) : null,
+      nama_pengedit:
+        s.diubah_oleh && s.diubah_oleh !== s.dibuat_oleh
+          ? (petaNama[s.diubah_oleh] ?? null)
+          : null,
+    }));
+
     return NextResponse.json({
       sukses: true,
-      soal: hasil,
+      soal: hasilDenganNama,
       kategori: kategoriUnik,
     });
   } catch (err: unknown) {
@@ -276,6 +304,7 @@ export async function PATCH(request: NextRequest) {
       .from("soal")
       .update({
         ...validasi.data,
+        diubah_oleh: sesi.user.id,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)

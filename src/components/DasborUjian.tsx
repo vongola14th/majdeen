@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   Plus,
   BookOpen,
@@ -29,6 +30,8 @@ import {
   ArrowRight,
   ArrowLeft,
   Share2,
+  User,
+  Pencil,
 } from "lucide-react";
 import ModalShareUjian from "@/components/ModalShareUjian";
 import type {
@@ -434,19 +437,15 @@ export default function DasborUjian() {
 
   return (
     <div className="space-y-6">
-      {/* Toast Notifikasi */}
-      {pesanSukses && (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/60 p-4 text-emerald-800 dark:text-emerald-300 shadow-xs">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="text-sm font-semibold">{pesanSukses}</span>
-        </div>
-      )}
-      {pesanError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/60 p-4 text-rose-800 dark:text-rose-300 shadow-xs">
-          <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
-          <span className="text-sm font-semibold">{pesanError}</span>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Bar Pencarian & Filter Elegan */}
       <div className="glass-card shadow-kartu-bawah rounded-2xl p-3.5 sm:p-5">
@@ -731,6 +730,37 @@ export default function DasborUjian() {
                         <span>
                           Selesai: {formatTanggalIndo(ujian.jadwal_selesai)}
                         </span>
+                      </div>
+                    )}
+
+                    {/* Jejak Pembuat & Pengedit Ujian */}
+                    {(ujian.nama_pembuat ||
+                      (ujian.nama_pengedit &&
+                        ujian.diubah_oleh !== ujian.dibuat_oleh)) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {ujian.nama_pembuat && (
+                          <span
+                            className="inline-flex items-center gap-1 min-w-0 max-w-full"
+                            title={`Dibuat oleh ${ujian.nama_pembuat}`}
+                          >
+                            <User className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
+                            <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
+                              {ujian.nama_pembuat}
+                            </span>
+                          </span>
+                        )}
+                        {ujian.nama_pengedit &&
+                          ujian.diubah_oleh !== ujian.dibuat_oleh && (
+                            <span
+                              className="inline-flex items-center gap-1 min-w-0 max-w-full"
+                              title={`Terakhir diedit oleh ${ujian.nama_pengedit}`}
+                            >
+                              <Pencil className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
+                              <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
+                                {ujian.nama_pengedit}
+                              </span>
+                            </span>
+                          )}
                       </div>
                     )}
                   </div>

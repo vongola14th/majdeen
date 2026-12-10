@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import * as XLSX from "xlsx";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 import {
   Search,
   Filter,
@@ -475,20 +476,15 @@ export default function DasborHasilAdmin() {
 
   return (
     <div className="space-y-6">
-      {/* Toast Notifikasi */}
-      {pesanSukses && (
-        <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 shadow-xs">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-          <p className="text-sm font-semibold">{pesanSukses}</p>
-        </div>
-      )}
-
-      {pesanError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800 shadow-xs">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-rose-600" />
-          <p className="text-sm font-semibold">{pesanError}</p>
-        </div>
-      )}
+      {/* Floating Toast Notifikasi */}
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        pesanError={pesanError}
+        onTutup={() => {
+          setPesanSukses(null);
+          setPesanError(null);
+        }}
+      />
 
       {/* Header & Statistik Utama */}
       <div className="glass-card rounded-3xl p-6 sm:p-7 shadow-xs">

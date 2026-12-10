@@ -1,9 +1,25 @@
 import { ImageResponse } from "next/og";
-import type { NextRequest } from "next/server";
-import { ambilPengaturanSitus } from "@/lib/pengaturan";
+import { NextResponse, type NextRequest } from "next/server";
+import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function ekstrakDataUriGambar(
+  uri: string
+): { mime: string; buffer: Buffer } | null {
+  const m = uri.match(/^data:(image\/(?:png|jpeg|jpg|webp));base64,(.+)$/i);
+  if (!m) return null;
+  try {
+    const mime =
+      m[1].toLowerCase() === "image/jpg" ? "image/jpeg" : m[1].toLowerCase();
+    const buffer = Buffer.from(m[2], "base64");
+    if (buffer.length === 0) return null;
+    return { mime, buffer };
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   _request: NextRequest,
@@ -14,9 +30,66 @@ export async function GET(
   const width = adalahDesktop ? 1280 : 540;
   const height = adalahDesktop ? 720 : 960;
 
-  const pengaturan = await ambilPengaturanSitus();
+  const pengaturan = await ambilPengaturanSitusSegar();
+  const kustomUrl = (
+    adalahDesktop
+      ? pengaturan.pwa_screenshot_desktop_url
+      : pengaturan.pwa_screenshot_mobile_url
+  )?.trim();
+
+  if (kustomUrl) {
+    const dataGambar = ekstrakDataUriGambar(kustomUrl);
+    if (dataGambar) {
+      return new NextResponse(new Uint8Array(dataGambar.buffer), {
+        headers: {
+          "Content-Type": dataGambar.mime,
+          "Cache-Control": "public, max-age=0, must-revalidate",
+        },
+      });
+    }
+
+    try {
+      return await new ImageResponse(
+        (
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "flex",
+              overflow: "hidden",
+              backgroundColor: "#0f172a",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={kustomUrl}
+              alt={`Pratinjau ${pengaturan.nama_situs || "ArkanaCBT"}`}
+              width={width}
+              height={height}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+            />
+          </div>
+        ),
+        {
+          width,
+          height,
+          headers: {
+            "Cache-Control": "public, max-age=0, must-revalidate",
+          },
+        }
+      );
+    } catch {
+      // Fallback aman ke mockup bawaan jika URL eksternal gagal
+    }
+  }
+
   const namaSitus = pengaturan.nama_situs || "ArkanaCBT";
   const deskripsi =
+    pengaturan.teks_sambutan ||
     pengaturan.deskripsi_situs ||
     "Latihan & ujian pilihan ganda online dengan nilai instan, pembahasan, dan sertifikat.";
 
@@ -162,7 +235,7 @@ export async function GET(
               <div
                 key={kartu.judul}
                 style={{
-                  flex: 1,
+                  ...(adalahDesktop ? { flex: 1 } : {}),
                   display: "flex",
                   flexDirection: "column",
                   gap: "8px",
@@ -212,6 +285,12 @@ export async function GET(
         </div>
       </div>
     ),
-    { width, height }
+    {
+      width,
+      height,
+      headers: {
+        "Cache-Control": "public, max-age=0, must-revalidate",
+      },
+    }
   );
 }

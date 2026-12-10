@@ -1,5 +1,7 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { ambilPengaturanSitusSegar, TAG_CACHE_PENGATURAN } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import type { PeranPengguna } from "@/types/database";
 
@@ -98,11 +100,14 @@ export async function GET(request: NextRequest) {
       dibuat_pada: l.created_at || (l as { dibuat_pada?: string }).dibuat_pada || new Date().toISOString(),
     }));
 
+    const pengaturan = await ambilPengaturanSitusSegar();
+
     return NextResponse.json({
       sukses: true,
       pengguna: penggunaMapped,
       penugasanTertunda: penugasanMapped,
       logRiwayat: logMapped,
+      pendaftaranTerbuka: pengaturan.pendaftaran_terbuka !== false,
       ringkasan: {
         admin: jumlahAdmin ?? 0,
         editor: jumlahEditor ?? 0,
@@ -267,6 +272,38 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
+
+    // Mode 1: Toggle buka/tutup pendaftaran akun baru (blokir login akun belum terdaftar)
+    if (typeof body.pendaftaran_terbuka === "boolean") {
+      const adminDb = buatKlienSupabaseAdmin();
+      const nilaiBaru = Boolean(body.pendaftaran_terbuka);
+      const { error: errUpdatePengaturan } = await adminDb
+        .from("pengaturan_situs")
+        .update({
+          pendaftaran_terbuka: nilaiBaru,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", 1);
+
+      if (errUpdatePengaturan) {
+        return NextResponse.json(
+          { error: errUpdatePengaturan.message },
+          { status: 500 }
+        );
+      }
+
+      revalidateTag(TAG_CACHE_PENGATURAN);
+      revalidatePath("/login");
+
+      return NextResponse.json({
+        sukses: true,
+        pendaftaranTerbuka: nilaiBaru,
+        pesan: nilaiBaru
+          ? "Pendaftaran akun baru dibuka. Peserta baru kini dapat mendaftar atau masuk."
+          : "Pendaftaran akun baru ditutup. Hanya akun yang sudah terdaftar yang dapat masuk.",
+      });
+    }
+
     const targetId = body.target_id as string | undefined;
     const peranBaru = body.peran_baru as PeranPengguna | undefined;
 
@@ -352,7 +389,9 @@ export async function PATCH(request: NextRequest) {
 }
 
 /**
- * DELETE: Menghapus penugasan peran email yang belum terpakai.
+ * DELETE:
+ * - ?user_id=<uuid>: Menghapus akun pengguna terdaftar secara permanen (Supabase Auth + Profil + data terkait).
+ * - ?id=<uuid>: Menghapus penugasan peran email yang belum terpakai.
  */
 export async function DELETE(request: NextRequest) {
   try {
@@ -362,13 +401,82 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const userId = searchParams.get("user_id")?.trim();
+    const id = searchParams.get("id")?.trim();
+    const adminDb = buatKlienSupabaseAdmin();
 
-    if (!id) {
-      return NextResponse.json({ error: "ID penugasan wajib disertakan." }, { status: 400 });
+    // 1. Hapus akun pengguna terdaftar
+    if (userId) {
+      if (userId === sesi.user.id) {
+        return NextResponse.json(
+          { error: "Anda tidak dapat menghapus akun Anda sendiri." },
+          { status: 400 }
+        );
+      }
+
+      const { data: targetProfil, error: errTarget } = await adminDb
+        .from("profil")
+        .select("id, email, nama_lengkap, peran")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (errTarget || !targetProfil) {
+        return NextResponse.json(
+          { error: "Akun pengguna tidak ditemukan." },
+          { status: 404 }
+        );
+      }
+
+      // Pengaman admin terakhir
+      if (targetProfil.peran === "admin") {
+        const { count: jumlahAdminAktif } = await adminDb
+          .from("profil")
+          .select("*", { count: "exact", head: true })
+          .eq("peran", "admin");
+
+        if ((jumlahAdminAktif ?? 0) <= 1) {
+          return NextResponse.json(
+            {
+              error:
+                "Pengaman Admin Terakhir: Tidak dapat menghapus satu-satunya admin aktif.",
+            },
+            { status: 400 }
+          );
+        }
+      }
+
+      // Hapus user dari Supabase Auth (ON DELETE CASCADE ke profil, percobaan_ujian, push_subscriptions, dll.)
+      const { error: errAuth } = await adminDb.auth.admin.deleteUser(userId);
+      if (errAuth) {
+        return NextResponse.json(
+          { error: `Gagal menghapus akun: ${errAuth.message}` },
+          { status: 500 }
+        );
+      }
+
+      await adminDb.from("log_perubahan_peran").insert({
+        pengubah_id: sesi.user.id,
+        target_id: null,
+        target_email: targetProfil.email,
+        peran_lama: targetProfil.peran,
+        peran_baru: "dihapus",
+        keterangan: `Akun dihapus permanen oleh admin ${sesi.profil.email}`,
+      });
+
+      return NextResponse.json({
+        sukses: true,
+        pesan: `Akun ${targetProfil.email} berhasil dihapus permanen.`,
+      });
     }
 
-    const adminDb = buatKlienSupabaseAdmin();
+    // 2. Hapus penugasan peran tertunda
+    if (!id) {
+      return NextResponse.json(
+        { error: "ID pengguna atau penugasan wajib disertakan." },
+        { status: 400 }
+      );
+    }
+
     const { error } = await adminDb
       .from("penugasan_peran_email")
       .delete()
@@ -379,7 +487,10 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ sukses: true, pesan: "Penugasan tertunda berhasil dihapus." });
+    return NextResponse.json({
+      sukses: true,
+      pesan: "Penugasan tertunda berhasil dihapus.",
+    });
   } catch (err: unknown) {
     const pesan = err instanceof Error ? err.message : "Terjadi kesalahan internal";
     return NextResponse.json({ error: pesan }, { status: 500 });

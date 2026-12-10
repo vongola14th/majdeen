@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Database, Loader2, X } from "lucide-react";
+import { AlertCircle, Database, Loader2, X } from "lucide-react";
+import ToastNotifikasi from "@/components/ToastNotifikasi";
 
 interface ItemMigrasi {
   versi: string;
@@ -41,20 +42,14 @@ export default function BannerMigrasiAdmin() {
 
   if (pesanSukses) {
     return (
-      <div className="mb-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/90 dark:bg-emerald-950/50 px-4 py-3 text-xs sm:text-sm text-emerald-800 dark:text-emerald-200 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <span className="font-semibold">{pesanSukses}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDitutup(true)}
-          aria-label="Tutup notifikasi"
-          className="rounded-lg p-1 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <ToastNotifikasi
+        pesanSukses={pesanSukses}
+        judulSukses="Database Diperbarui"
+        onTutup={() => {
+          setPesanSukses(null);
+          setDitutup(true);
+        }}
+      />
     );
   }
 
