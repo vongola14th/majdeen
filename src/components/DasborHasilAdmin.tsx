@@ -1165,10 +1165,10 @@ export default function DasborHasilAdmin() {
 
                       {/* Nilai & Badge Grade Arab */}
                       <td className="px-5 py-4 text-center">
-                        <div className="text-lg font-black text-slate-900">
+                        <div className="text-lg font-black text-slate-900 dark:text-white tabular-nums">
                           {item.nilai}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                           {item.jumlah_benar}/{item.total_soal} benar
                         </div>
 
