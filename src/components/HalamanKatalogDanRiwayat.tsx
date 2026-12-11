@@ -624,10 +624,10 @@ export default function HalamanKatalogDanRiwayat({
                           <Link
                             href={`/ujian/${ujian.id}/persiapan`}
                             prefetch={true}
-                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/60 px-3.5 py-2 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-all active:scale-[0.98]"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/60 px-4 py-2 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-all active:scale-[0.98]"
                           >
+                            <span>Mulai</span>
                             <Clock className="h-3.5 w-3.5" />
-                            <span>Ruang Tunggu</span>
                           </Link>
                         ) : percobaanTerakhir ? (
                           <Link

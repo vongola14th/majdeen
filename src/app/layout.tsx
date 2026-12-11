@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const punyaLogoKustom = Boolean(pengaturan.logo_url?.trim());
   const ikonFavicon = punyaLogoKustom
     ? `/pwa-icon/192?v=${versiIkon}`
-    : "/arkana-icon.svg";
+    : "/arkana-favicon.png";
 
   return {
     metadataBase: new URL(ambilOriginSitus()),
@@ -30,14 +30,12 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: deskripsi,
     icons: {
-      icon: [
-        {
-          url: ikonFavicon,
-          ...(punyaLogoKustom
-            ? { type: "image/png", sizes: "192x192" }
-            : { type: "image/svg+xml" }),
-        },
-      ],
+      icon: punyaLogoKustom
+        ? [{ url: ikonFavicon, sizes: "192x192" }]
+        : [
+            { url: "/arkana-favicon.png", type: "image/png", sizes: "64x64" },
+            { url: "/arkana-icon.svg?v=2", type: "image/svg+xml" },
+          ],
       shortcut: ikonFavicon,
       apple: `/apple-icon?v=${versiIkon}`,
     },
