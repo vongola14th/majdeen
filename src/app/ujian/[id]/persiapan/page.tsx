@@ -51,10 +51,21 @@ export default async function PersiapanUjianPage({
           <div className="flex items-center gap-3">
             <Link
               href="/ujian"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white shadow-sm"
+              className={`h-9 w-9 shrink-0 overflow-hidden rounded-xl shadow-sm ring-1 ${
+                pengaturan.logo_url?.trim()
+                  ? "ring-slate-200/80 dark:ring-white/20 bg-white dark:bg-slate-900"
+                  : "ring-white/20 bg-gradient-to-tr from-blue-700 to-indigo-600 p-1"
+              }`}
               title="Kembali ke Katalog"
             >
-              <GraduationCap className="h-5 w-5" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={pengaturan.logo_url?.trim() || "/arkana.webp"}
+                alt={pengaturan.nama_situs}
+                className={`h-full w-full ${
+                  pengaturan.logo_url?.trim() ? "object-cover" : "object-contain"
+                }`}
+              />
             </Link>
             <div>
               <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white block">

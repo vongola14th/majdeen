@@ -63,6 +63,7 @@ export default async function LoginPage({
       <div className="relative z-10 flex-1 md:flex-none flex flex-col md:items-center md:justify-center w-full">
         <LoginForm
           namaSitus={pengaturan.nama_situs}
+          logoUrl={pengaturan.logo_url}
           googleAktif={googleAktif}
           pendaftaranTerbuka={pengaturan.pendaftaran_terbuka !== false}
           errorAwal={sp.error || null}

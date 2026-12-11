@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
-import { jalankanCronNotifikasiOtomatis } from "@/lib/notif-otomatis";
+import {
+  ambilAtauBuatTokenCron,
+  jalankanCronNotifikasiOtomatis,
+} from "@/lib/notif-otomatis";
 
 export const dynamic = "force-dynamic";
 
@@ -9,22 +12,34 @@ async function tanganiCron(request: NextRequest) {
     const authHeader = request.headers.get("authorization") || "";
     const vercelCronHeader = request.headers.get("x-vercel-cron");
     const cronSecret = (process.env.CRON_SECRET || "").trim();
+    const { searchParams } = new URL(request.url);
+    const queryToken = (searchParams.get("token") || "").trim();
 
     const sahDariCronSecret =
       Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`;
     const sahDariVercel = vercelCronHeader === "1";
 
+    let sahDariQueryToken = false;
+    if (!sahDariCronSecret && !sahDariVercel && queryToken) {
+      const tokenSistem = await ambilAtauBuatTokenCron().catch(() => "");
+      sahDariQueryToken = Boolean(tokenSistem && queryToken === tokenSistem);
+    }
+
     let sahDariAdmin = false;
-    if (!sahDariCronSecret && !sahDariVercel) {
+    if (!sahDariCronSecret && !sahDariVercel && !sahDariQueryToken) {
       const sesi = await dapatkanPenggunaSaatIni();
       sahDariAdmin = Boolean(sesi && sesi.profil.peran === "admin");
     }
 
-    if (!sahDariCronSecret && !sahDariVercel && !sahDariAdmin) {
+    if (
+      !sahDariCronSecret &&
+      !sahDariVercel &&
+      !sahDariQueryToken &&
+      !sahDariAdmin
+    ) {
       return NextResponse.json({ error: "Tidak diizinkan." }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
     const paksa = searchParams.get("paksa") === "1" && sahDariAdmin;
 
     const hasil = await jalankanCronNotifikasiOtomatis({ paksa });

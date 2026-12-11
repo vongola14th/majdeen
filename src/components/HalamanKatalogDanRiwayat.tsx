@@ -25,8 +25,10 @@ import { dapatkanInfoGrade } from "@/lib/grade";
 import RekamanMateriNonaktif from "@/components/RekamanMateriNonaktif";
 import ModalShareUjian from "@/components/ModalShareUjian";
 import ModalShareWeb from "@/components/ModalShareWeb";
+import SlideshowPengumuman from "@/components/SlideshowPengumuman";
+import PopupPengumumanCarousel from "@/components/PopupPengumumanCarousel";
 import { Component as TombolKilau } from "@/components/ui/button";
-import type { PercobaanUjian, Ujian } from "@/types/database";
+import type { Pengumuman, PercobaanUjian, Ujian } from "@/types/database";
 
 export interface ItemRiwayatPeserta {
   id: string;
@@ -56,6 +58,8 @@ interface HalamanKatalogDanRiwayatProps {
   sapaanWaktu: string;
   namaPeserta: string;
   namaSitus: string;
+  daftarPengumumanAktif?: Pengumuman[];
+  totalPengumumanAktif?: number;
 }
 
 function formatTanggalIndo(isoString: string | null): string {
@@ -63,6 +67,7 @@ function formatTanggalIndo(isoString: string | null): string {
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleString("id-ID", {
+    timeZone: "Asia/Jakarta",
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -124,6 +129,8 @@ export default function HalamanKatalogDanRiwayat({
   sapaanWaktu,
   namaPeserta,
   namaSitus,
+  daftarPengumumanAktif = [],
+  totalPengumumanAktif = 0,
 }: HalamanKatalogDanRiwayatProps) {
   const [tabAktif, setTabAktif] = useState<"katalog" | "riwayat">("katalog");
   const [ujianDibagikan, setUjianDibagikan] = useState<{
@@ -140,52 +147,45 @@ export default function HalamanKatalogDanRiwayat({
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 sm:space-y-6">
+      {/* Popup Pengumuman Carousel (1x sesuai frekuensi) */}
+      <PopupPengumumanCarousel daftarAktif={daftarPengumumanAktif} />
+
       {/* ============================================================== */}
-      {/* 1. HERO BANNER BERSIH & MODERN                                 */}
+      {/* 1. HERO BANNER RINGKAS & MODERN                                */}
       {/* ============================================================== */}
       <section
         aria-label="Ringkasan Belajar"
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e3a8a] p-6 sm:p-8 text-white shadow-xl shadow-slate-900/10 border border-slate-800"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#1e3a8a] p-5 sm:p-6 text-white shadow-xl shadow-slate-900/10 border border-slate-800"
       >
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-blue-500/15 blur-3xl" />
         <div className="pointer-events-none absolute -left-16 -bottom-16 h-64 w-64 rounded-full bg-indigo-500/15 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div className="space-y-2">
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 px-3 py-1 text-xs font-semibold text-blue-300 backdrop-blur-md border border-blue-400/30">
-                <Sparkles className="h-3.5 w-3.5 text-blue-400" />
-                Portal Ulangan & Evaluasi
-              </span>
-              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-slate-300">
-                {namaSitus}
-              </span>
               <button
                 type="button"
                 onClick={() => setModalShareWebTerbuka(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 px-3 py-1 text-[11px] font-bold text-white border border-white/20 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 px-3 py-1 text-[11px] font-bold text-emerald-300 border border-emerald-400/35 backdrop-blur-md transition-colors cursor-pointer"
               >
-                <Share2 className="h-3 w-3" />
-                <span>Ajak Murojaah</span>
+                <Share2 className="h-3 w-3 text-emerald-400" />
+                <span>Ajak Teman Murojaah</span>
               </button>
             </div>
 
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl text-white">
+            <h1 className="text-xl font-black tracking-tight sm:text-3xl text-white">
               {sapaanWaktu}, <span className="text-blue-300">{namaPeserta}</span>
             </h1>
-            <p className="max-w-2xl text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Pilih paket ulangan aktif untuk menguji pemahaman Anda, atau tinjau kembali riwayat pengerjaan sebelumnya lengkap dengan pembahasan.
-            </p>
           </div>
 
           {/* Tombol Lanjutkan Ulangan Aktif (jika ada sesi menggantung) */}
           {ulanganSedangBerlangsung && (
-            <div className="shrink-0 pt-2 sm:pt-0">
+            <div className="shrink-0 pt-1 sm:pt-0">
               <Link
                 href={`/ujian/${ulanganSedangBerlangsung.id}`}
                 prefetch={true}
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg shadow-orange-600/30 hover:bg-orange-500 transition-all active:scale-[0.98]"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-orange-600/30 hover:bg-orange-500 transition-all active:scale-[0.98]"
               >
                 <PlayCircle className="h-4 w-4" />
                 <span>Lanjutkan Ulangan Aktif</span>
@@ -195,6 +195,12 @@ export default function HalamanKatalogDanRiwayat({
           )}
         </div>
       </section>
+
+      {/* Slideshow Pengumuman & Jadwal Kegiatan (Split Thumbnail 1:1) */}
+      <SlideshowPengumuman
+        daftarAktif={daftarPengumumanAktif}
+        totalSemuaAktif={totalPengumumanAktif}
+      />
 
       {/* ============================================================== */}
       {/* 2. STATISTIK RINGKAS CAPAIAN                                  */}
@@ -406,17 +412,18 @@ export default function HalamanKatalogDanRiwayat({
                   !percobaanAktif;
 
                 // Periksa jadwal
-                let jadwalTerkunci = false;
+                let jadwalBelumMulai = false;
+                let jadwalSudahTutup = false;
                 let pesanJadwal = "";
                 if (ujian.mode_jadwal === "terjadwal") {
                   if (ujian.jadwal_mulai && sekarang < new Date(ujian.jadwal_mulai)) {
-                    jadwalTerkunci = true;
+                    jadwalBelumMulai = true;
                     pesanJadwal = `Dibuka: ${formatTanggalIndo(ujian.jadwal_mulai)}`;
                   } else if (
                     ujian.jadwal_selesai &&
                     sekarang > new Date(ujian.jadwal_selesai)
                   ) {
-                    jadwalTerkunci = true;
+                    jadwalSudahTutup = true;
                     pesanJadwal = `Ditutup: ${formatTanggalIndo(ujian.jadwal_selesai)}`;
                   }
                 }
@@ -609,10 +616,19 @@ export default function HalamanKatalogDanRiwayat({
                           <span className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                             Percobaan Habis
                           </span>
-                        ) : jadwalTerkunci ? (
+                        ) : jadwalSudahTutup ? (
                           <span className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                            Terkunci
+                            Ditutup
                           </span>
+                        ) : jadwalBelumMulai ? (
+                          <Link
+                            href={`/ujian/${ujian.id}/persiapan`}
+                            prefetch={true}
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/60 px-3.5 py-2 text-xs font-bold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-all active:scale-[0.98]"
+                          >
+                            <Clock className="h-3.5 w-3.5" />
+                            <span>Ruang Tunggu</span>
+                          </Link>
                         ) : percobaanTerakhir ? (
                           <Link
                             href={`/ujian/${ujian.id}/persiapan`}

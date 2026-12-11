@@ -20,6 +20,7 @@ import {
   ExternalLink,
   ShieldCheck,
   ArrowLeftRight,
+  Megaphone,
 } from "lucide-react";
 import { buatKlienSupabaseBrowser } from "@/lib/supabase/client";
 import KreditArkana from "@/components/KreditArkana";
@@ -32,6 +33,7 @@ interface AdminSidebarProps {
   email?: string | null;
   mobileTerbuka: boolean;
   onTutupMobile: () => void;
+  onUbahPesanBelumDibaca?: (jumlah: number) => void;
 }
 
 export default function AdminSidebar({
@@ -41,6 +43,7 @@ export default function AdminSidebar({
   email,
   mobileTerbuka,
   onTutupMobile,
+  onUbahPesanBelumDibaca,
 }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -62,10 +65,11 @@ export default function AdminSidebar({
         }
         return jumlahBaru;
       });
+      onUbahPesanBelumDibaca?.(jumlahBaru);
     } catch {
       // Abaikan
     }
-  }, []);
+  }, [onUbahPesanBelumDibaca]);
 
   useEffect(() => {
     muatJumlahPesanBelumDibaca();
@@ -131,6 +135,7 @@ export default function AdminSidebar({
       ikon: LayoutDashboard,
       tepat: true,
       tampil: true,
+      grup: "Utama",
     },
     {
       href: "/admin/ujian",
@@ -139,6 +144,34 @@ export default function AdminSidebar({
       ikon: BookOpen,
       tepat: false,
       tampil: true,
+      grup: "Akademik",
+    },
+    {
+      href: "/admin/hasil",
+      label: "Hasil & Percobaan",
+      labelSingkat: "Hasil",
+      ikon: BarChart3,
+      tepat: false,
+      tampil: adalahAdmin,
+      grup: "Akademik",
+    },
+    {
+      href: "/admin/leaderboard",
+      label: "Papan Peringkat",
+      labelSingkat: "Peringkat",
+      ikon: Trophy,
+      tepat: false,
+      tampil: adalahAdmin,
+      grup: "Akademik",
+    },
+    {
+      href: "/admin/sertifikat",
+      label: "Template Sertifikat",
+      labelSingkat: "Sertifikat",
+      ikon: Award,
+      tepat: false,
+      tampil: adalahAdmin,
+      grup: "Akademik",
     },
     {
       href: "/admin/pesan",
@@ -148,6 +181,16 @@ export default function AdminSidebar({
       tepat: false,
       tampil: true,
       badge: pesanBelumDibaca > 0 ? pesanBelumDibaca : undefined,
+      grup: "Komunikasi",
+    },
+    {
+      href: "/admin/pengumuman",
+      label: "Pengumuman & Mading",
+      labelSingkat: "Pengumuman",
+      ikon: Megaphone,
+      tepat: false,
+      tampil: adalahAdmin,
+      grup: "Komunikasi",
     },
     {
       href: "/admin/notifikasi",
@@ -156,30 +199,7 @@ export default function AdminSidebar({
       ikon: Bell,
       tepat: false,
       tampil: adalahAdmin,
-    },
-    {
-      href: "/admin/hasil",
-      label: "Hasil & Percobaan",
-      labelSingkat: "Hasil",
-      ikon: BarChart3,
-      tepat: false,
-      tampil: adalahAdmin,
-    },
-    {
-      href: "/admin/leaderboard",
-      label: "Papan Peringkat",
-      labelSingkat: "Peringkat",
-      ikon: Trophy,
-      tepat: false,
-      tampil: adalahAdmin,
-    },
-    {
-      href: "/admin/sertifikat",
-      label: "Template Sertifikat",
-      labelSingkat: "Sertifikat",
-      ikon: Award,
-      tepat: false,
-      tampil: adalahAdmin,
+      grup: "Komunikasi",
     },
     {
       href: "/admin/pengguna",
@@ -188,6 +208,7 @@ export default function AdminSidebar({
       ikon: Users,
       tepat: false,
       tampil: adalahAdmin,
+      grup: "Sistem",
     },
     {
       href: "/admin/pengaturan",
@@ -196,6 +217,7 @@ export default function AdminSidebar({
       ikon: Settings,
       tepat: false,
       tampil: adalahAdmin,
+      grup: "Sistem",
     },
   ];
 
@@ -211,8 +233,13 @@ export default function AdminSidebar({
             onClick={() => tutupSaatKlik && onTutupMobile()}
             className="group flex items-center gap-3 transition-opacity hover:opacity-90"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white shadow-md shadow-blue-500/25 ring-1 ring-white/20 transition-transform duration-300 group-hover:scale-105">
-              <GraduationCap className="h-5 w-5" />
+            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-2xl shadow-md shadow-blue-500/20 ring-1 ring-white/20 transition-transform duration-300 group-hover:scale-105 bg-gradient-to-tr from-blue-700 to-indigo-600 p-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/arkana.webp"
+                alt="ArkanaCBT"
+                className="h-full w-full object-contain"
+              />
             </div>
             <div className="flex flex-col min-w-0">
               <span className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-white">
@@ -245,37 +272,47 @@ export default function AdminSidebar({
             Modul Manajemen
           </p>
           <nav className="space-y-1">
-            {daftarMenu.map((item) => {
+            {daftarMenu.map((item, idx) => {
               const aktif = item.tepat
                 ? pathname === item.href
                 : pathname === item.href || pathname.startsWith(item.href + "/");
               const Ikon = item.ikon;
+              const grupSebelumnya = idx > 0 ? daftarMenu[idx - 1].grup : item.grup;
+              const tampilkanHeaderGrup =
+                idx > 0 && item.grup !== grupSebelumnya && item.grup !== "Utama";
 
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => tutupSaatKlik && onTutupMobile()}
-                  className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-medium transition-all duration-200 ${
-                    aktif
-                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25 font-semibold"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Ikon
-                    className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+                <div key={item.href}>
+                  {tampilkanHeaderGrup && (
+                    <div
+                      role="separator"
+                      className="my-2 mx-2 h-px bg-slate-200/80 dark:bg-white/[0.08]"
+                    />
+                  )}
+                  <Link
+                    href={item.href}
+                    onClick={() => tutupSaatKlik && onTutupMobile()}
+                    className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-medium transition-all duration-200 ${
                       aktif
-                        ? "text-white"
-                        : "text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25 font-semibold"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] hover:text-slate-900 dark:hover:text-white"
                     }`}
-                  />
-                  <span className="truncate flex-1">{item.label}</span>
-                  {"badge" in item && item.badge ? (
-                    <span className="ml-auto rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white shadow-xs tabular-nums">
-                      {item.badge > 99 ? "99+" : item.badge}
-                    </span>
-                  ) : null}
-                </Link>
+                  >
+                    <Ikon
+                      className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+                        aktif
+                          ? "text-white"
+                          : "text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300"
+                      }`}
+                    />
+                    <span className="truncate flex-1">{item.label}</span>
+                    {"badge" in item && item.badge ? (
+                      <span className="ml-auto rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-black text-white shadow-xs tabular-nums">
+                        {item.badge > 99 ? "99+" : item.badge}
+                      </span>
+                    ) : null}
+                  </Link>
+                </div>
               );
             })}
           </nav>

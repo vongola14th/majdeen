@@ -650,17 +650,21 @@ export default function PengaturanSitusForm({
             <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 {/* Pratinjau Ikon 1:1 */}
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-blue-700 via-indigo-700 to-indigo-950 text-white shadow-md">
-                  {logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={logoUrl}
-                      alt="Pratinjau Ikon Aplikasi"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <GraduationCap className="h-8 w-8" />
-                  )}
+                <div
+                  className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 shadow-md ${
+                    logoUrl?.trim()
+                      ? "bg-white dark:bg-slate-900"
+                      : "bg-gradient-to-tr from-blue-700 to-indigo-600 p-2"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={logoUrl?.trim() || "/arkana.webp"}
+                    alt="Pratinjau Ikon Aplikasi"
+                    className={`h-full w-full ${
+                      logoUrl?.trim() ? "object-cover" : "object-contain"
+                    }`}
+                  />
                 </div>
 
                 <div className="flex-1 min-w-0 space-y-2">

@@ -6,7 +6,7 @@ import HalamanKatalogDanRiwayat, {
 import { wajibLogin } from "@/lib/auth";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
-import type { PercobaanUjian, Ujian } from "@/types/database";
+import type { Pengumuman, PercobaanUjian, Ujian } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +101,35 @@ export default async function DaftarUjianPage() {
   const totalDiikuti = ulanganDiikutiSet.size;
   const totalLulus = ulanganLulusSet.size;
 
+  // 5. Ambil pengumuman aktif untuk Slideshow & Popup Carousel
+  let daftarPengumumanAktif: Pengumuman[] = [];
+  let totalPengumumanAktif = 0;
+  try {
+    const sekarangIso = new Date().toISOString();
+    const [{ data: pengumumanRaw }, { count: countPengumuman }] =
+      await Promise.all([
+        adminDb
+          .from("pengumuman")
+          .select("*")
+          .eq("aktif", true)
+          .lte("mulai_tayang", sekarangIso)
+          .or(`berakhir_pada.is.null,berakhir_pada.gte.${sekarangIso}`)
+          .order("disematkan", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(10),
+        adminDb
+          .from("pengumuman")
+          .select("id", { count: "exact", head: true })
+          .eq("aktif", true)
+          .lte("mulai_tayang", sekarangIso)
+          .or(`berakhir_pada.is.null,berakhir_pada.gte.${sekarangIso}`),
+      ]);
+    daftarPengumumanAktif = (pengumumanRaw || []) as Pengumuman[];
+    totalPengumumanAktif = countPengumuman ?? daftarPengumumanAktif.length;
+  } catch {
+    // Abaikan jika tabel pengumuman belum dimigrasi
+  }
+
   // Sapaan islami
   const sapaanWaktu = "Assalamu'alaikum";
 
@@ -127,6 +156,8 @@ export default async function DaftarUjianPage() {
         sapaanWaktu={sapaanWaktu}
         namaPeserta={profil.nama_lengkap || profil.email?.split("@")[0] || "Peserta"}
         namaSitus={pengaturan.nama_situs}
+        daftarPengumumanAktif={daftarPengumumanAktif}
+        totalPengumumanAktif={totalPengumumanAktif}
       />
     </AppShellPeserta>
   );

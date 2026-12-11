@@ -1,6 +1,10 @@
 import { ImageResponse } from "next/og";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import {
+  ambilDataUriLogoArkana,
+  siapkanGambarUntukSatori,
+} from "@/lib/ikon-arkana";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +18,8 @@ export const contentType = "image/png";
 export default async function OpenGraphImageUtama() {
   const pengaturan = await ambilPengaturanSitus();
   const namaSitus = pengaturan.nama_situs || "ArkanaCBT";
-  const logoUrl = pengaturan.logo_url?.trim() || null;
+  const logoUrl = await siapkanGambarUntukSatori(pengaturan.logo_url);
+  const logoDefault = logoUrl ? null : await ambilDataUriLogoArkana();
   const judulUtama =
     pengaturan.hero_judul?.trim() ||
     "Murojaah & Ujian Online Modern, Jelas, dan Mudah Diakses";
@@ -109,20 +114,14 @@ export default async function OpenGraphImageUtama() {
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
-                <svg
-                  width="36"
-                  height="36"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
-                  <path d="M22 10v6" />
-                  <path d="M6 12.5V16a6 6 0 0 0 12 0v-3.5" />
-                </svg>
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={logoDefault!}
+                  alt={namaSitus}
+                  width={46}
+                  height={46}
+                  style={{ width: "46px", height: "46px", objectFit: "contain" }}
+                />
               )}
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>

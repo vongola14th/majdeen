@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   icons: {
-    icon: [{ url: "/admin-icon.svg", type: "image/svg+xml" }],
-    shortcut: "/admin-icon.svg",
+    icon: [{ url: "/arkana-icon.svg", type: "image/svg+xml" }],
+    shortcut: "/arkana-icon.svg",
   },
 };
 

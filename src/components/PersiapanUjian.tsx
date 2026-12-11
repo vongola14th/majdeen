@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Clock,
@@ -16,6 +16,23 @@ import {
 import Link from "next/link";
 import type { Ujian } from "@/types/database";
 
+function formatHitungMundur(totalDetik: number): string {
+  const aman = Math.max(0, Math.floor(totalDetik));
+  const hari = Math.floor(aman / 86400);
+  const jam = Math.floor((aman % 86400) / 3600);
+  const menit = Math.floor((aman % 3600) / 60);
+  const detik = aman % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  if (hari > 0) {
+    return `${hari}h ${pad(jam)}:${pad(menit)}:${pad(detik)}`;
+  }
+  if (jam > 0) {
+    return `${pad(jam)}:${pad(menit)}:${pad(detik)}`;
+  }
+  return `${pad(menit)}:${pad(detik)}`;
+}
+
 export default function PersiapanUjian({
   ujian,
   namaPeserta,
@@ -29,6 +46,34 @@ export default function PersiapanUjian({
   const [setuju, setSetuju] = useState(false);
   const [sedangMemulai, setSedangMemulai] = useState(false);
   const [pesanError, setPesanError] = useState<string | null>(null);
+  const [sekarangMs, setSekarangMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSekarangMs(Date.now());
+    if (ujian.mode_jadwal !== "terjadwal") return;
+    const timer = window.setInterval(() => {
+      setSekarangMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [ujian.mode_jadwal]);
+
+  const jadwalMulaiMs =
+    ujian.mode_jadwal === "terjadwal" && ujian.jadwal_mulai
+      ? new Date(ujian.jadwal_mulai).getTime()
+      : null;
+  const jadwalSelesaiMs =
+    ujian.mode_jadwal === "terjadwal" && ujian.jadwal_selesai
+      ? new Date(ujian.jadwal_selesai).getTime()
+      : null;
+
+  const sisaDetikMulai =
+    jadwalMulaiMs !== null && sekarangMs !== null
+      ? Math.max(0, Math.ceil((jadwalMulaiMs - sekarangMs) / 1000))
+      : 0;
+  const sudahTutup =
+    jadwalSelesaiMs !== null && sekarangMs !== null && sekarangMs > jadwalSelesaiMs;
+  const terkunciJadwal =
+    jadwalMulaiMs !== null && (sekarangMs === null || sisaDetikMulai > 30);
 
   const tanganiMulai = async () => {
     if (!setuju) return;
@@ -256,11 +301,35 @@ export default function PersiapanUjian({
             <button
               type="button"
               onClick={tanganiMulai}
-              disabled={!setuju || sedangMemulai}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-8 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#1d4ed8] transition-all disabled:opacity-50"
+              disabled={!setuju || sedangMemulai || terkunciJadwal || sudahTutup}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-8 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#1d4ed8] transition-all disabled:opacity-50 tabular-nums cursor-pointer disabled:cursor-not-allowed"
             >
-              <PlayCircle className="h-5 w-5" />
-              <span>{sedangMemulai ? "Mempersiapkan Ujian..." : "Mulai Kerjakan (Layar Penuh)"}</span>
+              {sudahTutup ? (
+                <>
+                  <Clock className="h-5 w-5" />
+                  <span>Waktu Ujian Berakhir</span>
+                </>
+              ) : terkunciJadwal ? (
+                <>
+                  <Clock className="h-5 w-5 animate-pulse" />
+                  <span>
+                    {sekarangMs === null
+                      ? "Memeriksa jadwal..."
+                      : `Dibuka dalam ${formatHitungMundur(sisaDetikMulai)}`}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <PlayCircle className="h-5 w-5" />
+                  <span>
+                    {sedangMemulai
+                      ? "Mempersiapkan Ujian..."
+                      : sisaDetikMulai > 0
+                      ? `Mulai Kerjakan (${sisaDetikMulai}d • Layar Penuh)`
+                      : "Mulai Kerjakan (Layar Penuh)"}
+                  </span>
+                </>
+              )}
             </button>
           </div>
         </div>

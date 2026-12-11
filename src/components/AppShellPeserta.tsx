@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Sparkles,
   BookMarked,
+  Megaphone,
 } from "lucide-react";
 import { buatKlienSupabaseBrowser } from "@/lib/supabase/client";
 import type { PeranPengguna } from "@/types/database";
@@ -121,6 +122,13 @@ export default function AppShellPeserta({
       aktif: pathname === "/ujian" || pathname.startsWith("/ujian/"),
     },
     {
+      href: "/pengumuman",
+      label: "Mading & Pengumuman",
+      sublabel: "Info kajian & berita",
+      ikon: Megaphone,
+      aktif: pathname === "/pengumuman" || pathname.startsWith("/pengumuman/"),
+    },
+    {
       href: "/sertifikat",
       label: "Sertifikat Kelulusan",
       sublabel: "Koleksi & unduh kredensial",
@@ -189,20 +197,22 @@ export default function AppShellPeserta({
             prefetch={true}
             className="group flex items-center gap-3 transition-opacity hover:opacity-95"
           >
-            {logoUrl ? (
-              <div className="h-10 w-10 shrink-0 overflow-hidden rounded-2xl shadow-md shadow-blue-500/20 ring-1 ring-slate-200/80 dark:ring-white/20 transition-transform group-hover:scale-105">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={logoUrl}
-                  alt={namaSitus}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ) : (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white shadow-md shadow-blue-500/25 ring-1 ring-white/20 transition-transform group-hover:scale-105">
-                <GraduationCap className="h-6 w-6 stroke-[2.2]" />
-              </div>
-            )}
+            <div
+              className={`h-10 w-10 shrink-0 overflow-hidden rounded-2xl shadow-md shadow-blue-500/20 ring-1 transition-transform group-hover:scale-105 ${
+                logoUrl?.trim()
+                  ? "ring-slate-200/80 dark:ring-white/20 bg-white dark:bg-slate-900"
+                  : "ring-white/20 bg-gradient-to-tr from-blue-700 to-indigo-600 p-1"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoUrl?.trim() || "/arkana.webp"}
+                alt={namaSitus}
+                className={`h-full w-full ${
+                  logoUrl?.trim() ? "object-cover" : "object-contain"
+                }`}
+              />
+            </div>
             <div className="flex flex-col min-w-0">
               <span className="text-base font-black tracking-tight text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
                 {namaSitus}
@@ -364,20 +374,22 @@ export default function AppShellPeserta({
       {/* ==================================================================== */}
       <header className="lg:hidden fixed top-0 inset-x-0 z-30 h-14 border-b border-white/60 dark:border-white/[0.1] bg-white/50 dark:bg-slate-950/35 backdrop-blur-md backdrop-saturate-150 px-4 flex items-center justify-between shadow-[0_4px_20px_rgba(15,23,42,0.05)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.4)]">
         <Link href="/ujian" prefetch={true} className="flex items-center gap-2.5">
-          {logoUrl ? (
-            <div className="h-8 w-8 shrink-0 overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200/80 dark:ring-white/20">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={logoUrl}
-                alt={namaSitus}
-                className="h-full w-full object-cover"
-              />
-            </div>
-          ) : (
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-700 to-blue-500 text-white shadow-sm">
-              <GraduationCap className="h-4 w-4" />
-            </div>
-          )}
+          <div
+            className={`h-8 w-8 shrink-0 overflow-hidden rounded-xl shadow-sm ring-1 ${
+              logoUrl?.trim()
+                ? "ring-slate-200/80 dark:ring-white/20 bg-white dark:bg-slate-900"
+                : "ring-white/20 bg-gradient-to-tr from-blue-700 to-indigo-600 p-1"
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoUrl?.trim() || "/arkana.webp"}
+              alt={namaSitus}
+              className={`h-full w-full ${
+                logoUrl?.trim() ? "object-cover" : "object-contain"
+              }`}
+            />
+          </div>
           <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate max-w-[160px]">
             {namaSitus}
           </span>

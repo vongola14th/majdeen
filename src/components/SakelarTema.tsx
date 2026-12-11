@@ -79,8 +79,8 @@ export default function SakelarTema({
   if (!terpasang) {
     return (
       <div
-        className={`flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 h-9 animate-pulse ${
-          ringkas ? "w-9 sm:w-[108px]" : "w-[108px]"
+        className={`flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200/60 dark:border-slate-700/60 animate-pulse ${
+          ringkas ? "h-8 w-8 sm:h-9 sm:w-[108px]" : "h-9 w-[108px]"
         }`}
       />
     );
@@ -95,7 +95,7 @@ export default function SakelarTema({
           onClick={putarTema}
           title={`Tema: ${tema === "sistem" ? "Ikuti Sistem" : tema === "terang" ? "Terang" : "Gelap"} (ketuk untuk ganti)`}
           aria-label="Ganti tema tampilan"
-          className="sm:hidden inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 shadow-xs backdrop-blur-sm transition-transform active:scale-95"
+          className="sm:hidden inline-flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 shadow-xs backdrop-blur-sm transition-transform active:scale-95 cursor-pointer"
         >
           {tema === "terang" ? (
             <Sun className="w-4 h-4 text-blue-600 dark:text-blue-400" />

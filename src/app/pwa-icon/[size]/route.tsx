@@ -1,11 +1,13 @@
 import { ImageResponse } from "next/og";
 import { NextResponse, type NextRequest } from "next/server";
 import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
+import { ambilDataUriLogoArkana } from "@/lib/ikon-arkana";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function renderIkonDefault(ukuran: number, radius: number, iconSize: number) {
+async function renderIkonDefault(ukuran: number, radius: number, iconSize: number) {
+  const logoArkanaUri = await ambilDataUriLogoArkana();
   return new ImageResponse(
     (
       <div
@@ -21,20 +23,18 @@ function renderIkonDefault(ukuran: number, radius: number, iconSize: number) {
             "linear-gradient(135deg, #1d4ed8 0%, #3730a3 55%, #1e1b4b 100%)",
         }}
       >
-        <svg
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={logoArkanaUri}
+          alt="Arkana"
           width={iconSize}
           height={iconSize}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
-          <path d="M22 10v6" />
-          <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
-        </svg>
+          style={{
+            width: `${iconSize}px`,
+            height: `${iconSize}px`,
+            objectFit: "contain",
+          }}
+        />
       </div>
     ),
     {
@@ -138,7 +138,7 @@ export async function GET(
   // 2. Mode Ikon Utama Aplikasi / PWA
   const logoUrl = pengaturan.logo_url?.trim() || null;
   const radius = maskable ? 0 : Math.round(ukuran * 0.22);
-  const iconSize = Math.round(ukuran * (maskable ? 0.48 : 0.56));
+  const iconSize = Math.round(ukuran * (maskable ? 0.62 : 0.72));
 
   if (logoUrl) {
     // Fast-path: Data URI PNG/JPEG/WebP langsung dikirim sebagai binary image (bebas crash Satori)
@@ -193,5 +193,5 @@ export async function GET(
     }
   }
 
-  return renderIkonDefault(ukuran, radius, iconSize);
+  return await renderIkonDefault(ukuran, radius, iconSize);
 }

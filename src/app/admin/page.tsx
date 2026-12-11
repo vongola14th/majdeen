@@ -324,7 +324,7 @@ export default async function AdminDashboardPage() {
       {/* ============================================================== */}
       <div className="grid gap-5 sm:gap-8 lg:grid-cols-3">
         {/* KOLOM KIRI (2 Kolom): PUSAT MODUL ADMINISTRASI */}
-        <div className="space-y-3 sm:space-y-4 lg:col-span-2">
+        <div className="space-y-3 sm:space-y-4 lg:col-span-2 min-w-0">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -347,7 +347,7 @@ export default async function AdminDashboardPage() {
                   key={item.href}
                   href={item.href}
                   style={{ animationDelay: `${220 + idx * 40}ms` }}
-                  className="animate-stagger glass-card shadow-kartu-bawah hover:-translate-y-1 active:scale-[0.98] group relative flex flex-col justify-between rounded-xl sm:rounded-2xl p-3.5 sm:p-5 transition-all duration-200 hover:border-blue-400 dark:hover:border-blue-500"
+                  className="animate-stagger glass-card shadow-kartu-bawah hover:-translate-y-1 active:scale-[0.98] group relative flex flex-col justify-between rounded-xl sm:rounded-2xl p-3 sm:p-5 min-w-0 overflow-hidden transition-all duration-200 hover:border-blue-400 dark:hover:border-blue-500"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2.5 sm:mb-3">
@@ -384,11 +384,11 @@ export default async function AdminDashboardPage() {
         </div>
 
         {/* KOLOM KANAN (1 Kolom): AKTIVITAS PENGERJAAN & STATUS SISTEM */}
-        <div className="space-y-6">
+        <div className="space-y-6 min-w-0">
           {/* Widget Aktivitas Pengerjaan Terbaru */}
           <div
             style={{ animationDelay: "300ms" }}
-            className="animate-stagger glass-card rounded-2xl p-5 shadow-sm"
+            className="animate-stagger glass-card rounded-2xl p-4 sm:p-5 shadow-sm min-w-0 overflow-hidden"
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
               <div className="flex items-center gap-2">
@@ -476,7 +476,7 @@ export default async function AdminDashboardPage() {
           {/* Widget Status Integritas & Fitur */}
           <div
             style={{ animationDelay: "350ms" }}
-            className="animate-stagger glass-card rounded-2xl p-5 space-y-4 shadow-sm"
+            className="animate-stagger glass-card rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm min-w-0 overflow-hidden"
           >
             <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/60 shadow-xs">

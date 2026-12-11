@@ -17,6 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
     pengaturan.deskripsi_situs?.trim() ||
     "Sistem latihan dan ulangan pilihan ganda online yang nyaman di handphone maupun komputer.";
 
+  const punyaLogoKustom = Boolean(pengaturan.logo_url?.trim());
+  const ikonFavicon = punyaLogoKustom
+    ? `/pwa-icon/192?v=${versiIkon}`
+    : "/arkana-icon.svg";
+
   return {
     metadataBase: new URL(ambilOriginSitus()),
     title: {
@@ -27,12 +32,13 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: {
       icon: [
         {
-          url: `/pwa-icon/192?v=${versiIkon}`,
-          type: "image/png",
-          sizes: "192x192",
+          url: ikonFavicon,
+          ...(punyaLogoKustom
+            ? { type: "image/png", sizes: "192x192" }
+            : { type: "image/svg+xml" }),
         },
       ],
-      shortcut: `/pwa-icon/192?v=${versiIkon}`,
+      shortcut: ikonFavicon,
       apple: `/apple-icon?v=${versiIkon}`,
     },
     appleWebApp: {

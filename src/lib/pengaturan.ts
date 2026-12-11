@@ -42,6 +42,9 @@ export const PENGATURAN_BAWAAN: PengaturanSitus = {
   notif_pembahasan_judul: "📖 Pembahasan Dibuka: {judul}",
   notif_pembahasan_isi:
     "Ujian telah ditutup. Cek nilai & pelajari pembahasan lengkapnya sekarang!",
+  notif_sebelum_mulai_aktif: true,
+  notif_sebelum_mulai_menit: 5,
+  cron_terakhir_ping: null,
   tanya_ustadz_aktif: false,
   pendaftaran_terbuka: true,
   updated_at: new Date().toISOString(),

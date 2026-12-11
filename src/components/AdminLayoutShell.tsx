@@ -35,6 +35,7 @@ export default function AdminLayoutShell({
   const [modalGoogleTerbuka, setModalGoogleTerbuka] = useState(false);
   const [infoVersi, setInfoVersi] = useState<InfoVersiRilis | null>(null);
   const [modalVersiTerbuka, setModalVersiTerbuka] = useState(false);
+  const [pesanBelumDibaca, setPesanBelumDibaca] = useState(0);
   const adalahAdmin = peran === "admin";
 
   useEffect(() => {
@@ -107,17 +108,18 @@ export default function AdminLayoutShell({
         email={email}
         mobileTerbuka={mobileTerbuka}
         onTutupMobile={() => setMobileTerbuka(false)}
+        onUbahPesanBelumDibaca={setPesanBelumDibaca}
       />
 
       {/* Area Konten Utama */}
-      <div className="relative z-[1] lg:pl-64 flex flex-col min-h-dvh transition-all duration-200">
+      <div className="relative z-[1] lg:pl-64 flex flex-col min-h-dvh min-w-0 transition-all duration-200">
         <AdminTopbar
           namaSitus={namaSitus}
           onBukaMobile={() => setMobileTerbuka(true)}
           infoVersi={adalahAdmin ? infoVersi : null}
           onBukaInfoVersi={() => setModalVersiTerbuka(true)}
         />
-        <main className="flex-1 w-full max-w-7xl mx-auto p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8">
+        <main className="flex-1 w-full max-w-7xl mx-auto p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 min-w-0">
           {adalahAdmin && (
             <ModalAktivasiGoogleAdmin
               googleAktifAwal={googleAktif}
@@ -209,7 +211,15 @@ export default function AdminLayoutShell({
                 : "text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
             }`}
           >
-            <Menu className="h-5 w-5" />
+            <span className="relative inline-flex">
+              <Menu className="h-5 w-5" />
+              {pesanBelumDibaca > 0 && !mobileTerbuka && (
+                <span
+                  aria-label="Ada pesan belum dibaca"
+                  className="absolute -top-0.5 -right-1 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white dark:ring-slate-950"
+                />
+              )}
+            </span>
             <span className="text-[10px] tracking-tight">Menu</span>
           </button>
         </div>

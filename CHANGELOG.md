@@ -2,6 +2,14 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.1.0] - 2026-12-11
+### Fitur Baru & Perbaikan
+- **Sistem Pengumuman, Mading, Slideshow & Pop-up Carousel (`/admin/pengumuman`, `/pengumuman`):** Admin dapat menerbitkan pengumuman biasa maupun pengumuman kegiatan terjadwal dengan editor teks kaya (TipTap WYSIWYG), poster 1:1, pin/sematkan, pop-up carousel otomatis di portal peserta, serta pengingat push H-n otomatis.
+- **Countdown Ujian Terjadwal di Ruang Persiapan:** Tombol mulai pada ujian terjadwal menampilkan hitung mundur *live* dan otomatis aktif 30 detik sebelum `jadwal_mulai` (didukung toleransi server 30 detik di `/api/ujian/mulai` serta tautan *Ruang Tunggu* di katalog ujian).
+- **Push Notifikasi Ujian Terjadwal & Cron 5 Menit:** Menambahkan pengingat otomatis sebelum ujian terjadwal dimulai (`0010_notif_ujian_terjadwal.sql`) beserta auto-generate `cron_notif_token` di Pengaturan Notifikasi.
+- **Logo Utama Baru & Pembaruan Ikon QR/OG/PWA:** Menggunakan `arkana.webp` dan `arkana-icon.svg` sebagai logo utama/fallback pada header, sidebar, favicon admin & peserta, logo tengah QR Code, Apple Icon, dan Open Graph thumbnail.
+- **Penyempurnaan UI & Stabilitas:** Menyelaraskan ukuran & bentuk tombol ikon header mobile (`h-8 w-8 rounded-xl`), memadatkan hero portal peserta dengan badge hijau *Ajak Teman Murojaah*, merapikan sidebar admin dengan divider tipis, serta memperbaiki *React Hydration Error #418* pada tampilan jadwal WIB.
+
 ## [v1.0.10] - 2026-12-10
 ### Perbaikan
 - **Ikon Situs Kustom di Portal Peserta:** Header mobile dan sidebar desktop pada seluruh halaman peserta (`/ujian`, `/leaderboard`, `/profil`, `/sertifikat`, dan `/ujian/[id]/hasil`) kini menampilkan logo kustom dari Pengaturan Situs (`logo_url`), dengan fallback ke ikon default bila belum diatur.

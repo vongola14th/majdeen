@@ -313,10 +313,10 @@ export async function PATCH(request: NextRequest) {
 
     const adminDb = buatKlienSupabaseAdmin();
 
-    // Ambil status sebelumnya untuk deteksi transisi Draf/Tutup -> Terbit
+    // Ambil status & jadwal sebelumnya untuk deteksi transisi Draf/Tutup -> Terbit atau reset jadwal mulai
     const { data: ujianSebelum } = await adminDb
       .from("ujian")
-      .select("status")
+      .select("status, jadwal_mulai")
       .eq("id", id)
       .maybeSingle();
 
@@ -344,10 +344,19 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    const jadwalBerubahKeMasaDepan =
+      validasi.data.mode_jadwal === "terjadwal" &&
+      validasi.data.jadwal_mulai &&
+      ujianSebelum?.jadwal_mulai !== validasi.data.jadwal_mulai &&
+      new Date(validasi.data.jadwal_mulai) > new Date();
+
     const { data, error } = await adminDb
       .from("ujian")
       .update({
         ...validasi.data,
+        ...(jadwalBerubahKeMasaDepan
+          ? { notif_sebelum_mulai_terkirim: false }
+          : {}),
         diubah_oleh: sesi.user.id,
         updated_at: new Date().toISOString(),
       })
@@ -367,28 +376,51 @@ export async function PATCH(request: NextRequest) {
       try {
         const pengaturan = await ambilPengaturanSitus();
         if (pengaturan.notif_terbit_aktif !== false) {
-          const variabel = {
-            judul: validasi.data.judul,
-            jumlah: validasi.data.jumlah_soal_tampil,
-            durasi: validasi.data.timer_aktif
-              ? `${validasi.data.durasi_menit} Menit`
-              : "Bebas Waktu",
-            kkm: validasi.data.nilai_kelulusan,
-          };
-          const judulNotif = formatTemplateNotifikasi(
-            pengaturan.notif_terbit_judul || "📝 Ujian Baru: {judul}",
-            variabel
-          );
-          const isiNotif = formatTemplateNotifikasi(
-            pengaturan.notif_terbit_isi ||
-              "{jumlah} soal • {durasi}. Sudah dibuka sekarang, yuk kerjakan sebelum terlambat!",
-            variabel
-          );
-          await kirimPushKeSemua({
-            judul: judulNotif,
-            isi: isiNotif,
-            url: `/ujian/${id}`,
-          });
+          const durasiTeks = validasi.data.timer_aktif
+            ? `${validasi.data.durasi_menit} Menit`
+            : "Bebas Waktu";
+          const adalahTerjadwalMasaDepan =
+            validasi.data.mode_jadwal === "terjadwal" &&
+            Boolean(validasi.data.jadwal_mulai) &&
+            new Date(validasi.data.jadwal_mulai as string) > new Date();
+
+          if (adalahTerjadwalMasaDepan && validasi.data.jadwal_mulai) {
+            const waktuMulaiWib = new Intl.DateTimeFormat("id-ID", {
+              timeZone: "Asia/Jakarta",
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            }).format(new Date(validasi.data.jadwal_mulai));
+
+            await kirimPushKeSemua({
+              judul: "📅 Jadwal Ujian Baru",
+              isi: `${validasi.data.judul} — Dimulai ${waktuMulaiWib} WIB (${validasi.data.jumlah_soal_tampil} soal • ${durasiTeks}).`,
+              url: `/ujian/${id}`,
+            });
+          } else {
+            const variabel = {
+              judul: validasi.data.judul,
+              jumlah: validasi.data.jumlah_soal_tampil,
+              durasi: durasiTeks,
+              kkm: validasi.data.nilai_kelulusan,
+            };
+            const judulNotif = formatTemplateNotifikasi(
+              pengaturan.notif_terbit_judul || "📝 Ujian Baru Dibuka!",
+              variabel
+            );
+            const isiNotif = formatTemplateNotifikasi(
+              pengaturan.notif_terbit_isi ||
+                "{judul} — {jumlah} soal • {durasi}. Sudah dibuka sekarang, yuk kerjakan!",
+              variabel
+            );
+            await kirimPushKeSemua({
+              judul: judulNotif,
+              isi: isiNotif,
+              url: `/ujian/${id}`,
+            });
+          }
         }
       } catch {
         // Kegagalan push notifikasi tidak membatalkan penerbitan ujian

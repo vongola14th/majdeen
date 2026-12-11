@@ -262,6 +262,13 @@ export default function DasborNotifikasiAdmin({
     "Ujian telah ditutup. Cek nilai & pelajari pembahasan lengkapnya sekarang!"
   );
 
+  // State Pengingat Ujian Terjadwal (N Menit Sebelum Mulai & Cron 5 Menit)
+  const [notifSebelumMulaiAktif, setNotifSebelumMulaiAktif] = useState(true);
+  const [notifSebelumMulaiMenit, setNotifSebelumMulaiMenit] = useState(5);
+  const [cronToken, setCronToken] = useState("");
+  const [cronTerakhirPing, setCronTerakhirPing] = useState<string | null>(null);
+  const [cronTersalin, setCronTersalin] = useState(false);
+
   // State Status Pengiriman & Feedback
   const [sedangKirim, setSedangKirim] = useState(false);
   const [sedangTes, setSedangTes] = useState(false);
@@ -302,6 +309,10 @@ export default function DasborNotifikasiAdmin({
             po.notif_pembahasan_isi ||
               "Ujian telah ditutup. Cek nilai & pelajari pembahasan lengkapnya sekarang!"
           );
+          setNotifSebelumMulaiAktif(po.notif_sebelum_mulai_aktif !== false);
+          setNotifSebelumMulaiMenit(Number(po.notif_sebelum_mulai_menit ?? 5));
+          setCronToken(po.cron_token || "");
+          setCronTerakhirPing(po.cron_terakhir_ping || null);
         }
         if (json.daftar_ujian?.length > 0) {
           const ujianPertama =
@@ -474,6 +485,8 @@ export default function DasborNotifikasiAdmin({
           notif_pembahasan_aktif: notifPembahasanAktif,
           notif_pembahasan_judul: notifPembahasanJudul,
           notif_pembahasan_isi: notifPembahasanIsi,
+          notif_sebelum_mulai_aktif: notifSebelumMulaiAktif,
+          notif_sebelum_mulai_menit: Number(notifSebelumMulaiMenit),
         }),
       });
       const json = await res.json();
@@ -634,39 +647,39 @@ export default function DasborNotifikasiAdmin({
       </div>
 
       {/* Ringkasan Statistik Perangkat */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <div className="glass-card rounded-2xl p-4 border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-2">
+          <div className="flex items-start justify-between gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
               Total Perangkat
             </span>
-            <Smartphone className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <Smartphone className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400 mt-0.5" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+          <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {dataPush ? dataPush.statistik_perangkat.total : "—"}
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-2">
+          <div className="flex items-start justify-between gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
               Peserta
             </span>
-            <Users className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <Users className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+          <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {dataPush ? dataPush.statistik_perangkat.peserta : "—"}
           </p>
         </div>
 
-        <div className="glass-card rounded-2xl p-4 border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200/70 dark:border-slate-800 flex flex-col justify-between gap-2">
+          <div className="flex items-start justify-between gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-snug">
               Admin &amp; Editor
             </span>
-            <ShieldCheck className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400 mt-0.5" />
           </div>
-          <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white tabular-nums">
+          <p className="text-2xl font-black text-slate-900 dark:text-white tabular-nums">
             {dataPush ? dataPush.statistik_perangkat.staf : "—"}
           </p>
         </div>
@@ -1385,6 +1398,97 @@ export default function DasborNotifikasiAdmin({
                   Variabel otomatis: <code>{"{judul}"}</code>,{" "}
                   <code>{"{kkm}"}</code>. Tautan notifikasi mengarah langsung ke{" "}
                   <code>/ujian/[id]/hasil</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* 2B. Pengingat Ujian Terjadwal (Sebelum Mulai) & Cron 5 Menit */}
+          <div className="glass-card rounded-3xl p-6 sm:p-7 space-y-4 shadow-xs">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60">
+                  <Bell className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    Pengingat Ujian Terjadwal (Sebelum Mulai)
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                    Mengirim notifikasi otomatis beberapa menit sebelum ujian terjadwal dimulai.
+                  </p>
+                </div>
+              </div>
+
+              <label className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={notifSebelumMulaiAktif}
+                  onChange={(e) => setNotifSebelumMulaiAktif(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                />
+                <span>Aktifkan</span>
+              </label>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+                  Waktu Kirim Sebelum Mulai
+                </label>
+                <select
+                  value={notifSebelumMulaiMenit}
+                  onChange={(e) =>
+                    setNotifSebelumMulaiMenit(Number(e.target.value))
+                  }
+                  className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white"
+                >
+                  <option value={5}>5 menit sebelum mulai</option>
+                  <option value={10}>10 menit sebelum mulai</option>
+                  <option value={15}>15 menit sebelum mulai</option>
+                  <option value={30}>30 menit sebelum mulai</option>
+                </select>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/50 p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                    Status Cron 5 Menit
+                  </span>
+                  {cronTerakhirPing ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Aktif ({new Date(cronTerakhirPing).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} WIB)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                      Mode Harian 08.00 WIB
+                    </span>
+                  )}
+                </div>
+
+                {cronToken && typeof window !== "undefined" && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/api/cron/notifikasi?token=${cronToken}`;
+                        navigator.clipboard?.writeText(url);
+                        setCronTersalin(true);
+                        window.setTimeout(() => setCronTersalin(false), 2500);
+                      }}
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                    >
+                      <span>
+                        {cronTersalin
+                          ? "✓ URL Cron Disalin!"
+                          : "Salin URL Cron (cron-job.org)"}
+                      </span>
+                    </button>
+                  </div>
+                )}
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                  Tempel URL di atas ke layanan gratis <strong>cron-job.org</strong> dengan interval <strong>5 menit</strong> agar pengingat 5 menit sebelum ujian berjalan tepat waktu.
                 </p>
               </div>
             </div>

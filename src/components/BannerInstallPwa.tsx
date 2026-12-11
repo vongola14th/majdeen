@@ -271,12 +271,20 @@ export default function BannerInstallPwa({
         <div className="p-5 sm:p-6 space-y-5">
           {/* Header Aplikasi */}
           <div className="flex items-center gap-3.5 pr-8">
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-md bg-blue-700">
+            <div
+              className={`h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-md ${
+                logoUrl?.trim()
+                  ? "bg-white dark:bg-slate-900"
+                  : "bg-gradient-to-tr from-blue-700 to-indigo-600 p-2"
+              }`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={logoUrl?.trim() || "/pwa-icon/192"}
+                src={logoUrl?.trim() || "/arkana.webp"}
                 alt={`Ikon ${namaSitus}`}
-                className="h-full w-full object-cover"
+                className={`h-full w-full ${
+                  logoUrl?.trim() ? "object-cover" : "object-contain"
+                }`}
               />
             </div>
             <div className="min-w-0">
@@ -476,12 +484,20 @@ export default function BannerInstallPwa({
             <X className="h-4 w-4" />
           </button>
 
-          <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700 bg-blue-700 shadow-xs">
+          <div
+            className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-xs ${
+              logoUrl?.trim()
+                ? "bg-white dark:bg-slate-900"
+                : "bg-gradient-to-tr from-blue-700 to-indigo-600 p-1"
+            }`}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={logoUrl?.trim() || "/pwa-icon/192"}
+              src={logoUrl?.trim() || "/arkana.webp"}
               alt={`Ikon ${namaSitus}`}
-              className="h-full w-full object-cover"
+              className={`h-full w-full ${
+                logoUrl?.trim() ? "object-cover" : "object-contain"
+              }`}
             />
           </div>
 

@@ -116,10 +116,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Periksa jadwal jika mode terjadwal
+    // Periksa jadwal jika mode terjadwal (izinkan masuk 30 detik sebelum jadwal dibuka)
     const sekarang = new Date();
     if (ujian.mode_jadwal === "terjadwal") {
-      if (ujian.jadwal_mulai && sekarang < new Date(ujian.jadwal_mulai)) {
+      if (
+        ujian.jadwal_mulai &&
+        sekarang.getTime() < new Date(ujian.jadwal_mulai).getTime() - 30_000
+      ) {
         return NextResponse.json(
           {
             error: `Ujian belum dimulai. Ujian akan dibuka pada ${new Date(

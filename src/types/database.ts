@@ -1,5 +1,39 @@
 export type PeranPengguna = "admin" | "editor_soal" | "peserta";
 
+export type TipePengumuman = "biasa" | "kegiatan";
+export type KategoriPengumuman = "kajian" | "himbauan" | "berita" | "penting";
+export type FrekuensiPopupPengumuman = "sekali" | "harian" | "selalu";
+
+export interface Pengumuman {
+  id: string;
+  tipe: TipePengumuman;
+  kategori: KategoriPengumuman;
+  judul: string;
+  isi_html: string;
+  isi_ringkas: string;
+  gambar_url: string | null;
+  gambar_path: string | null;
+  tautan_label: string | null;
+  tautan_url: string | null;
+  waktu_kegiatan: string | null;
+  lokasi_kegiatan: string | null;
+  pengingat_aktif: boolean;
+  pengingat_hari_sebelum: number[];
+  terakhir_pengingat_tanggal: string | null;
+  disematkan: boolean;
+  tampilkan_popup: boolean;
+  frekuensi_popup: FrekuensiPopupPengumuman;
+  aktif: boolean;
+  mulai_tayang: string;
+  berakhir_pada: string | null;
+  dibuat_oleh: string | null;
+  diubah_oleh: string | null;
+  nama_pembuat?: string | null;
+  nama_pengedit?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Profil {
   id: string;
   email: string;
@@ -49,6 +83,9 @@ export interface PengaturanSitus {
   notif_pembahasan_aktif?: boolean;
   notif_pembahasan_judul?: string | null;
   notif_pembahasan_isi?: string | null;
+  notif_sebelum_mulai_aktif?: boolean;
+  notif_sebelum_mulai_menit?: number;
+  cron_terakhir_ping?: string | null;
   tanya_ustadz_aktif?: boolean;
   pendaftaran_terbuka?: boolean;
   updated_at?: string;
@@ -122,6 +159,7 @@ export interface Ujian {
   terakhir_pengingat_pada?: string | null;
   jumlah_pengingat_terkirim?: number;
   notif_pembahasan_terkirim?: boolean;
+  notif_sebelum_mulai_terkirim?: boolean;
   created_at: string;
   updated_at: string;
   jumlah_soal?: number;
@@ -166,6 +204,7 @@ export interface Soal {
   terakhir_pengingat_pada?: string | null;
   jumlah_pengingat_terkirim?: number;
   notif_pembahasan_terkirim?: boolean;
+  notif_sebelum_mulai_terkirim?: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -11,6 +11,7 @@ import {
   kirimPushKeSemua,
   kirimPushKeUserIds,
 } from "@/lib/push";
+import { ambilAtauBuatTokenCron } from "@/lib/notif-otomatis";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export async function GET() {
       { data: daftarUjian },
       pengaturan,
       terkonfigurasi,
+      cronToken,
     ] = await Promise.all([
       adminDb.from("push_subscriptions").select("id, user_id"),
       adminDb
@@ -44,6 +46,7 @@ export async function GET() {
         .limit(100),
       ambilPengaturanSitusSegar(),
       apakahPushTerkonfigurasi(),
+      ambilAtauBuatTokenCron().catch(() => ""),
     ]);
 
     let jumlahPeserta = 0;
@@ -118,6 +121,13 @@ export async function GET() {
         notif_pembahasan_isi:
           pengaturan.notif_pembahasan_isi ||
           "Ujian telah ditutup. Cek nilai & pelajari pembahasan lengkapnya sekarang!",
+        notif_sebelum_mulai_aktif:
+          pengaturan.notif_sebelum_mulai_aktif !== false,
+        notif_sebelum_mulai_menit: Number(
+          pengaturan.notif_sebelum_mulai_menit ?? 5
+        ),
+        cron_terakhir_ping: pengaturan.cron_terakhir_ping || null,
+        cron_token: cronToken || "",
       },
     });
   } catch (err: unknown) {
@@ -329,6 +339,8 @@ export async function PATCH(request: NextRequest) {
       notif_pembahasan_aktif?: boolean;
       notif_pembahasan_judul?: string;
       notif_pembahasan_isi?: string;
+      notif_sebelum_mulai_aktif?: boolean;
+      notif_sebelum_mulai_menit?: number;
     };
 
     const jamKirim = Math.min(
@@ -342,6 +354,10 @@ export async function PATCH(request: NextRequest) {
     const maksHari = Math.min(
       365,
       Math.max(0, Math.round(Number(body.notif_pengingat_maks_hari ?? 0)))
+    );
+    const menitSebelumMulai = Math.min(
+      60,
+      Math.max(1, Math.round(Number(body.notif_sebelum_mulai_menit ?? 5)))
     );
 
     const adminDb = buatKlienSupabaseAdmin();
@@ -371,6 +387,8 @@ export async function PATCH(request: NextRequest) {
         notif_pembahasan_isi:
           (body.notif_pembahasan_isi || "").trim() ||
           "Ujian telah ditutup. Cek nilai & pelajari pembahasan lengkapnya sekarang!",
+        notif_sebelum_mulai_aktif: body.notif_sebelum_mulai_aktif !== false,
+        notif_sebelum_mulai_menit: menitSebelumMulai,
         updated_at: new Date().toISOString(),
       })
       .eq("id", 1);
