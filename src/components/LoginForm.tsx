@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import KreditArkana from "@/components/KreditArkana";
@@ -56,19 +56,64 @@ export default function LoginForm({
       ? window.location.origin
       : process.env.NEXT_PUBLIC_SITE_URL || "";
 
+  // Anti-BFCache: jika pengguna menekan tombol Back dan browser memulihkan /login dari cache
+  // padahal sesi sudah aktif, langsung alihkan ke dasbor memakai replace()
+  useEffect(() => {
+    const alihkanJikaSudahLogin = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.user) return;
+      let tujuan = "/ujian";
+      const { data: profil } = await supabase
+        .from("profil")
+        .select("peran")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      if (
+        profil?.peran === "admin" ||
+        profil?.peran === "demo_admin" ||
+        profil?.peran === "editor_soal"
+      ) {
+        tujuan = "/admin";
+      }
+      window.location.replace(tujuan);
+    };
+
+    const tanganiPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        void alihkanJikaSudahLogin();
+      }
+    };
+
+    window.addEventListener("pageshow", tanganiPageShow);
+    return () => {
+      window.removeEventListener("pageshow", tanganiPageShow);
+    };
+  }, [supabase]);
+
   async function tanganiGoogle() {
     setPesanError(null);
     setMemuat(true);
-    const { error } = await supabase.auth.signInWithOAuth({
+    try {
+      sessionStorage.setItem("arkana_oauth_guard", "1");
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${siteUrl}/auth/callback`,
+        skipBrowserRedirect: true,
       },
     });
-    if (error) {
+    if (error || !data?.url) {
       setPesanError("Gagal memulai masuk dengan Google. Silakan coba lagi.");
       setMemuat(false);
+      return;
     }
+    // Gunakan replace() agar halaman /login tidak tertinggal di history stack saat masuk ke OAuth Google
+    window.location.replace(data.url);
   }
 
   async function tanganiSubmit(e: React.FormEvent) {
@@ -110,7 +155,12 @@ export default function LoginForm({
           }
         }
 
-        router.push(tujuan);
+        try {
+          sessionStorage.setItem("arkana_oauth_guard", "1");
+        } catch {
+          // Abaikan
+        }
+        router.replace(tujuan);
         router.refresh();
       } else if (mode === "daftar") {
         if (!pendaftaranTerbuka) {

@@ -10,6 +10,7 @@ import BannerMigrasiAdmin from "./BannerMigrasiAdmin";
 import BannerUpdateVersi, { type InfoVersiRilis } from "./BannerUpdateVersi";
 import ModalAktivasiGoogleAdmin from "./ModalAktivasiGoogleAdmin";
 import RippleGrid from "./ui/RippleGrid";
+import PenjagaBackPwa from "./PenjagaBackPwa";
 import type { PeranPengguna } from "@/types/database";
 
 interface AdminLayoutShellProps {
@@ -69,6 +70,7 @@ export default function AdminLayoutShell({
 
   return (
     <div className="min-h-dvh bg-[#f2f6fc] dark:bg-[#050914] text-slate-900 dark:text-slate-100 transition-colors duration-200 relative overflow-x-clip">
+      <PenjagaBackPwa ruteRoot="/admin" />
       {/* Lapisan RippleGrid + Ambient Mesh (Fixed ke viewport agar konsisten di Light & Dark Mode) */}
       <div
         aria-hidden="true"

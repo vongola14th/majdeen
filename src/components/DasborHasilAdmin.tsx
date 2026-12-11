@@ -505,11 +505,11 @@ export default function DasborHasilAdmin() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => setModeLive((prev) => !prev)}
-              className={`inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 modeLive
                   ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 shadow-xs"
                   : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
@@ -530,25 +530,25 @@ export default function DasborHasilAdmin() {
               type="button"
               onClick={handleEksporExcel}
               disabled={sedangEkspor || totalRecords === 0}
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
-              <FileSpreadsheet className="h-4 w-4" />
-              <span>Ekspor Excel (.xlsx)</span>
+              <FileSpreadsheet className="h-4 w-4 shrink-0" />
+              <span className="truncate">Ekspor Excel (.xlsx)</span>
             </button>
 
             <button
               onClick={handleEksporCsv}
               disabled={sedangEkspor || totalRecords === 0}
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-[#1d4ed8] hover:shadow-md disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
+              className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-[#1d4ed8] hover:shadow-md disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
             >
               {sedangEkspor ? (
                 <>
-                  <RotateCcw className="h-4 w-4 animate-spin" />
+                  <RotateCcw className="h-4 w-4 shrink-0 animate-spin" />
                   <span>Mengekspor...</span>
                 </>
               ) : (
                 <>
-                  <Download className="h-4 w-4" />
+                  <Download className="h-4 w-4 shrink-0" />
                   <span>CSV ({totalRecords})</span>
                 </>
               )}
@@ -556,49 +556,53 @@ export default function DasborHasilAdmin() {
           </div>
         </div>
 
-        {/* Kartu Ringkasan Metrik Modern */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-800">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Total Percobaan
+        {/* Kartu Ringkasan Metrik Modern (Mobile: 3 + 2 Kompak, Desktop: 5 Kolom) */}
+        <div className="mt-4 sm:mt-6 grid grid-cols-6 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+          <div className="col-span-2 sm:col-span-1 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 p-2.5 sm:p-4 transition-all hover:bg-slate-50 dark:hover:bg-slate-800">
+            <span className="block truncate text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <span className="sm:hidden">Percobaan</span>
+              <span className="hidden sm:inline">Total Percobaan</span>
             </span>
-            <p className="mt-1.5 text-2xl font-black text-slate-900 dark:text-white">
+            <p className="mt-0.5 sm:mt-1.5 text-lg sm:text-2xl font-black tabular-nums text-slate-900 dark:text-white">
               {statistik.total_percobaan}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/40 p-4 transition-all hover:bg-emerald-50/70 dark:hover:bg-emerald-950/60">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
-              Peserta Lulus
+          <div className="col-span-2 sm:col-span-1 rounded-xl sm:rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/40 p-2.5 sm:p-4 transition-all hover:bg-emerald-50/70 dark:hover:bg-emerald-950/60">
+            <span className="block truncate text-[10px] sm:text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
+              <span className="sm:hidden">Lulus</span>
+              <span className="hidden sm:inline">Peserta Lulus</span>
             </span>
-            <p className="mt-1.5 text-2xl font-black text-emerald-700 dark:text-emerald-400">
+            <p className="mt-0.5 sm:mt-1.5 text-lg sm:text-2xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">
               {statistik.total_lulus}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/40 dark:bg-blue-950/40 p-4 transition-all hover:bg-blue-50/70 dark:hover:bg-blue-950/60">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-400">
-              Rata-rata Nilai
+          <div className="col-span-2 sm:col-span-1 rounded-xl sm:rounded-2xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/40 dark:bg-blue-950/40 p-2.5 sm:p-4 transition-all hover:bg-blue-50/70 dark:hover:bg-blue-950/60">
+            <span className="block truncate text-[10px] sm:text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-400">
+              <span className="sm:hidden">Rata-rata</span>
+              <span className="hidden sm:inline">Rata-rata Nilai</span>
             </span>
-            <p className="mt-1.5 text-2xl font-black text-[#2563eb] dark:text-blue-400">
+            <p className="mt-0.5 sm:mt-1.5 text-lg sm:text-2xl font-black tabular-nums text-[#2563eb] dark:text-blue-400">
               {statistik.rata_rata_nilai}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-orange-200/80 dark:border-orange-800/60 bg-orange-50/40 dark:bg-orange-950/40 p-4 transition-all hover:bg-orange-50/70 dark:hover:bg-orange-950/60">
-            <span className="text-xs font-bold uppercase tracking-wider text-orange-800 dark:text-orange-400">
+          <div className="col-span-3 sm:col-span-1 flex items-center justify-between gap-2 sm:block rounded-xl sm:rounded-2xl border border-orange-200/80 dark:border-orange-800/60 bg-orange-50/40 dark:bg-orange-950/40 px-3 py-2.5 sm:p-4 transition-all hover:bg-orange-50/70 dark:hover:bg-orange-950/60">
+            <span className="truncate text-[10px] sm:text-xs font-bold uppercase tracking-wider text-orange-800 dark:text-orange-400">
               Pelanggaran
             </span>
-            <p className="mt-1.5 text-2xl font-black text-[#ea580c] dark:text-orange-400">
+            <p className="sm:mt-1.5 text-lg sm:text-2xl font-black tabular-nums text-[#ea580c] dark:text-orange-400">
               {statistik.total_pelanggaran}
             </p>
           </div>
 
-          <div className="col-span-2 rounded-2xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/40 dark:bg-rose-950/40 p-4 transition-all hover:bg-rose-50/70 dark:hover:bg-rose-950/60 sm:col-span-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-400">
-              Dianulir / Batal
+          <div className="col-span-3 sm:col-span-1 flex items-center justify-between gap-2 sm:block rounded-xl sm:rounded-2xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/40 dark:bg-rose-950/40 px-3 py-2.5 sm:p-4 transition-all hover:bg-rose-50/70 dark:hover:bg-rose-950/60">
+            <span className="truncate text-[10px] sm:text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-400">
+              <span className="sm:hidden">Dianulir</span>
+              <span className="hidden sm:inline">Dianulir / Batal</span>
             </span>
-            <p className="mt-1.5 text-2xl font-black text-rose-700 dark:text-rose-400">
+            <p className="sm:mt-1.5 text-lg sm:text-2xl font-black tabular-nums text-rose-700 dark:text-rose-400">
               {statistik.total_dianulir}
             </p>
           </div>

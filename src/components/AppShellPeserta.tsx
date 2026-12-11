@@ -26,6 +26,7 @@ import TombolPushNotifikasi from "./TombolPushNotifikasi";
 import BannerPushMelayang from "./BannerPushMelayang";
 import TombolTanyaUstadzMelayang from "./TombolTanyaUstadzMelayang";
 import KreditArkana from "./KreditArkana";
+import PenjagaBackPwa from "./PenjagaBackPwa";
 import RippleGrid from "./ui/RippleGrid";
 
 interface AppShellPesertaProps {
@@ -420,6 +421,7 @@ export default function AppShellPeserta({
         </footer>
       </div>
 
+      <PenjagaBackPwa ruteRoot="/ujian" />
       <BannerPushMelayang />
       {/* ==================================================================== */}
       {/* 4. FIXED MOBILE BOTTOM NAVBAR (< 1024px) - GLASSMORPHISM             */}
