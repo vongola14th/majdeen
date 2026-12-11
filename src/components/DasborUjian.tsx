@@ -1358,7 +1358,7 @@ export default function DasborUjian() {
                             Aktifkan Pesan Peserta Pasca-Ujian
                           </p>
                           <p className="text-xs text-slate-500 dark:text-slate-400">
-                            Tampilkan form opsional (Pertanyaan / Kritik &amp; Saran, mendukung mode Anonim) setelah peserta mengumpulkan jawaban dan sebelum melihat nilai.
+                            Tampilkan form opsional (Pertanyaan / Masukan, mendukung mode Anonim) setelah peserta mengumpulkan jawaban dan sebelum melihat nilai.
                           </p>
                         </div>
                         <button

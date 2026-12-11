@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import ToastNotifikasi from "@/components/ToastNotifikasi";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import {
   MessageSquareText,
   HelpCircle,
@@ -418,39 +419,35 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-            <MessageSquareText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
-            <span>Pesan Peserta</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Kelola pertanyaan materi, kritik &amp; saran pasca-ujian, serta pertanyaan Tanya Ustadz.
-          </p>
-        </div>
+      <HeaderHalamanAdmin
+        badge="Komunikasi"
+        ikon={<MessageSquareText className="h-3 w-3" />}
+        judul="Masukan & Pertanyaan"
+        deskripsi="Balas pertanyaan peserta, masukan, serta Tanya Ustadz."
+        aksi={
+          <div className="grid grid-cols-2 sm:flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => muatData(false)}
+              disabled={sedangMuat}
+              className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${sedangMuat ? "animate-spin" : ""}`}
+              />
+              <span>Muat Ulang</span>
+            </button>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => muatData(false)}
-            disabled={sedangMuat}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${sedangMuat ? "animate-spin" : ""}`}
-            />
-            <span>Muat Ulang</span>
-          </button>
-
-          <a
-            href={urlEksporCsv}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-500 transition-colors"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Ekspor CSV</span>
-          </a>
-        </div>
-      </div>
+            <a
+              href={urlEksporCsv}
+              className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-500 transition-colors"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Ekspor CSV</span>
+            </a>
+          </div>
+        }
+      />
 
       {/* Peringatan jika migrasi 0002 belum dijalankan */}
       {belumMigrasi && (
@@ -540,7 +537,7 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
         </div>
         <div className="glass-card rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-white/[0.08]">
           <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Kritik &amp; Saran
+            Masukan
           </p>
           <p className="mt-1 text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 tabular-nums">
             {statistik.kritik_saran}
@@ -560,7 +557,7 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
             },
             {
               id: "kritik_saran" as const,
-              label: `Kritik & Saran (${statistik.kritik_saran})`,
+              label: `Masukan (${statistik.kritik_saran})`,
             },
             {
               id: "tanya_ustadz" as const,
@@ -677,7 +674,7 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
                         )}
                         {item.kategori === "pertanyaan"
                           ? "Pertanyaan"
-                          : "Kritik & Saran"}
+                          : "Masukan"}
                       </span>
 
                       {item.sumber === "tanya_ustadz" && (
@@ -761,7 +758,7 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
                   >
                     {pesanTerpilih.kategori === "pertanyaan"
                       ? "Pertanyaan"
-                      : "Kritik & Saran"}
+                      : "Masukan"}
                   </span>
                   {pesanTerpilih.sumber === "tanya_ustadz" && (
                     <span className="rounded-full bg-violet-50 dark:bg-violet-950/70 px-2.5 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-300">

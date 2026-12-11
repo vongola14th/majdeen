@@ -1,4 +1,6 @@
+import { Settings } from "lucide-react";
 import PengaturanSitusForm from "@/components/PengaturanSitus";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import { wajibLogin } from "@/lib/auth";
 import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 
@@ -15,14 +17,12 @@ export default async function AdminPengaturanPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-          Pengaturan Situs & Preferensi
-        </h1>
-        <p className="mt-1 text-base text-slate-600 dark:text-slate-400">
-          Atur identitas aplikasi, ambang grade predikat Arab (Mumtaz, Jayyid Jiddan, Jayyid), dan preferensi akun.
-        </p>
-      </div>
+      <HeaderHalamanAdmin
+        badge="Sistem"
+        ikon={<Settings className="h-3 w-3" />}
+        judul="Pengaturan Situs"
+        deskripsi="Atur identitas situs, logo, ambang predikat, dan preferensi."
+      />
 
       <PengaturanSitusForm profilAwal={profil} pengaturanAwal={pengaturan} />
     </div>

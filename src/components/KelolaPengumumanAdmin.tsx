@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
   Calendar,
+  ChevronDown,
   Edit3,
   ExternalLink,
   Eye,
@@ -14,6 +17,7 @@ import {
   Megaphone,
   Pin,
   Plus,
+  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
@@ -22,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import ToastNotifikasi from "@/components/ToastNotifikasi";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import EditorTeksPengumuman from "@/components/EditorTeksPengumuman";
 import {
   INFO_KATEGORI_PENGUMUMAN,
@@ -126,9 +131,133 @@ export default function KelolaPengumumanAdmin() {
   const [kirimPush, setKirimPush] = useState(false);
   const [sedangSimpan, setSedangSimpan] = useState(false);
 
-  // State konfirmasi hapus
+  // State konfirmasi hapus, opsi tambahan, & mount portal
   const [hapusTarget, setHapusTarget] = useState<Pengumuman | null>(null);
   const [sedangHapus, setSedangHapus] = useState(false);
+  const [terpasangClient, setTerpasangClient] = useState(false);
+  const [opsiLanjutanTerbuka, setOpsiLanjutanTerbuka] = useState(false);
+  const [drafDipulihkan, setDrafDipulihkan] = useState(false);
+  const [kunciEditor, setKunciEditor] = useState(0);
+
+  const KUNCI_DRAF_LOKAL = "arkana_draf_pengumuman_v1";
+
+  const adaIsianDraf = Boolean(
+    judul.trim() ||
+      isiHtml.replace(/<[^>]*>/g, "").trim() ||
+      gambarUrl ||
+      lokasiKegiatan.trim() ||
+      tautanUrl.trim()
+  );
+
+  const hapusDrafLokal = useCallback(() => {
+    try {
+      window.localStorage.removeItem(KUNCI_DRAF_LOKAL);
+    } catch {
+      // Abaikan
+    }
+  }, []);
+
+  useEffect(() => {
+    setTerpasangClient(true);
+  }, []);
+
+  // Auto-save draf lokal khusus mode Buat Baru
+  useEffect(() => {
+    if (!modalTerbuka || idEdit) return;
+    if (!adaIsianDraf) {
+      hapusDrafLokal();
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        KUNCI_DRAF_LOKAL,
+        JSON.stringify({
+          tipe,
+          kategori,
+          judul,
+          isiHtml,
+          gambarUrl,
+          gambarPath,
+          tautanLabel,
+          tautanUrl,
+          waktuKegiatan,
+          lokasiKegiatan,
+          pengingatAktif,
+          pengingatHari,
+          disematkan,
+          tampilkanPopup,
+          frekuensiPopup,
+          aktif,
+          mulaiTayang,
+          berakhirPada,
+          kirimPush,
+        })
+      );
+    } catch {
+      // Abaikan
+    }
+  }, [
+    modalTerbuka,
+    idEdit,
+    adaIsianDraf,
+    hapusDrafLokal,
+    tipe,
+    kategori,
+    judul,
+    isiHtml,
+    gambarUrl,
+    gambarPath,
+    tautanLabel,
+    tautanUrl,
+    waktuKegiatan,
+    lokasiKegiatan,
+    pengingatAktif,
+    pengingatHari,
+    disematkan,
+    tampilkanPopup,
+    frekuensiPopup,
+    aktif,
+    mulaiTayang,
+    berakhirPada,
+    kirimPush,
+  ]);
+
+  // Tangkap tombol Back HP saat modal terbuka agar menutup modal dengan aman (bukan keluar halaman)
+  useEffect(() => {
+    if (!modalTerbuka) return;
+    const stateSekarang =
+      window.history.state && typeof window.history.state === "object"
+        ? (window.history.state as Record<string, unknown>)
+        : {};
+    if (!stateSekarang.__arkanaModalPengumuman) {
+      window.history.pushState(
+        { ...stateSekarang, __arkanaModalPengumuman: true },
+        "",
+        window.location.href
+      );
+    }
+
+    const tanganiPopState = () => {
+      setModalTerbuka(false);
+    };
+
+    window.addEventListener("popstate", tanganiPopState);
+    return () => {
+      window.removeEventListener("popstate", tanganiPopState);
+    };
+  }, [modalTerbuka]);
+
+  const tutupModalAman = () => {
+    if (sedangSimpan) return;
+    setModalTerbuka(false);
+    const st =
+      window.history.state && typeof window.history.state === "object"
+        ? (window.history.state as Record<string, unknown>)
+        : null;
+    if (st?.__arkanaModalPengumuman) {
+      window.history.back();
+    }
+  };
 
   const muatData = useCallback(async () => {
     setSedangMuat(true);
@@ -150,7 +279,7 @@ export default function KelolaPengumumanAdmin() {
     muatData();
   }, [muatData]);
 
-  const bukaFormBaru = (tipeAwal: TipePengumuman = "biasa") => {
+  const resetFormKosong = (tipeAwal: TipePengumuman = "biasa") => {
     setIdEdit(null);
     setTipe(tipeAwal);
     setKategori(tipeAwal === "kegiatan" ? "kajian" : "himbauan");
@@ -171,6 +300,48 @@ export default function KelolaPengumumanAdmin() {
     setMulaiTayang("");
     setBerakhirPada("");
     setKirimPush(false);
+    setOpsiLanjutanTerbuka(false);
+    setDrafDipulihkan(false);
+    setKunciEditor((k) => k + 1);
+  };
+
+  const bukaFormBaru = (tipeAwal: TipePengumuman = "biasa") => {
+    resetFormKosong(tipeAwal);
+    try {
+      const raw = window.localStorage.getItem(KUNCI_DRAF_LOKAL);
+      if (raw) {
+        const draf = JSON.parse(raw) as Record<string, unknown>;
+        if (draf && typeof draf === "object") {
+          if (draf.tipe === "biasa" || draf.tipe === "kegiatan") setTipe(draf.tipe);
+          if (typeof draf.kategori === "string") setKategori(draf.kategori as KategoriPengumuman);
+          if (typeof draf.judul === "string") setJudul(draf.judul);
+          if (typeof draf.isiHtml === "string") setIsiHtml(draf.isiHtml);
+          if (typeof draf.gambarUrl === "string") setGambarUrl(draf.gambarUrl);
+          if (typeof draf.gambarPath === "string") setGambarPath(draf.gambarPath);
+          if (typeof draf.tautanLabel === "string") setTautanLabel(draf.tautanLabel);
+          if (typeof draf.tautanUrl === "string") setTautanUrl(draf.tautanUrl);
+          if (typeof draf.waktuKegiatan === "string") setWaktuKegiatan(draf.waktuKegiatan);
+          if (typeof draf.lokasiKegiatan === "string") setLokasiKegiatan(draf.lokasiKegiatan);
+          if (typeof draf.pengingatAktif === "boolean") setPengingatAktif(draf.pengingatAktif);
+          if (Array.isArray(draf.pengingatHari)) setPengingatHari(draf.pengingatHari as number[]);
+          if (typeof draf.disematkan === "boolean") setDisematkan(draf.disematkan);
+          if (typeof draf.tampilkanPopup === "boolean") setTampilkanPopup(draf.tampilkanPopup);
+          if (typeof draf.frekuensiPopup === "string")
+            setFrekuensiPopup(draf.frekuensiPopup as FrekuensiPopupPengumuman);
+          if (typeof draf.aktif === "boolean") setAktif(draf.aktif);
+          if (typeof draf.mulaiTayang === "string") setMulaiTayang(draf.mulaiTayang);
+          if (typeof draf.berakhirPada === "string") setBerakhirPada(draf.berakhirPada);
+          if (typeof draf.kirimPush === "boolean") setKirimPush(draf.kirimPush);
+          if (draf.tautanUrl || draf.mulaiTayang || draf.berakhirPada) {
+            setOpsiLanjutanTerbuka(true);
+          }
+          setDrafDipulihkan(true);
+          setKunciEditor((k) => k + 1);
+        }
+      }
+    } catch {
+      // Abaikan draf rusak
+    }
     setModalTerbuka(true);
   };
 
@@ -200,6 +371,11 @@ export default function KelolaPengumumanAdmin() {
     setMulaiTayang(keNilaiDatetimeLocal(item.mulai_tayang));
     setBerakhirPada(keNilaiDatetimeLocal(item.berakhir_pada));
     setKirimPush(false);
+    setDrafDipulihkan(false);
+    setOpsiLanjutanTerbuka(
+      Boolean(item.tautan_url || item.berakhir_pada || item.pengingat_aktif)
+    );
+    setKunciEditor((k) => k + 1);
     setModalTerbuka(true);
   };
 
@@ -309,8 +485,12 @@ export default function KelolaPengumumanAdmin() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal menyimpan pengumuman.");
 
+      if (!idEdit) {
+        hapusDrafLokal();
+        setDrafDipulihkan(false);
+      }
       setPesanSukses(data.pesan);
-      setModalTerbuka(false);
+      tutupModalAman();
       muatData();
     } catch (err: unknown) {
       setPesanError(
@@ -378,40 +558,32 @@ export default function KelolaPengumumanAdmin() {
       />
 
       {/* Header */}
-      <div className="glass-card rounded-3xl p-5 sm:p-7 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 px-3 py-1 text-xs font-bold text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60">
-            <Megaphone className="h-3.5 w-3.5" />
-            Mading &amp; Informasi Peserta
-          </span>
-          <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            Pengumuman &amp; Jadwal Kegiatan
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Kelola berita, himbauan, poster kajian, popup 1×, serta pengingat
-            otomatis H-n di portal peserta.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => bukaFormBaru("biasa")}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm transition-colors cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Buat Pengumuman</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => bukaFormBaru("kegiatan")}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 px-4 py-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
-          >
-            <Calendar className="h-4 w-4" />
-            <span>Jadwal Kegiatan</span>
-          </button>
-        </div>
-      </div>
+      <HeaderHalamanAdmin
+        badge="Mading"
+        ikon={<Megaphone className="h-3 w-3" />}
+        judul="Pengumuman & Kegiatan"
+        deskripsi="Kelola berita, poster kegiatan, popup, dan pengingat H-n."
+        aksi={
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => bukaFormBaru("biasa")}
+              className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-2.5 sm:px-4 py-2 text-[11px] sm:text-sm font-bold text-white shadow-sm transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            >
+              <Megaphone className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span>Buat Pengumuman</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => bukaFormBaru("kegiatan")}
+              className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 px-2.5 sm:px-4 py-2 text-[11px] sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            >
+              <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span>Buat Kegiatan</span>
+            </button>
+          </div>
+        }
+      />
 
       {/* Daftar Pengumuman */}
       {sedangMuat ? (
@@ -601,423 +773,537 @@ export default function KelolaPengumumanAdmin() {
         </div>
       )}
 
-      {/* Modal Tambah / Edit Pengumuman */}
-      {modalTerbuka && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4"
-          onClick={() => !sedangSimpan && setModalTerbuka(false)}
-        >
-          <div
-            className="w-full max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                {idEdit ? "Edit Pengumuman" : "Buat Pengumuman Baru"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalTerbuka(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+      {/* Modal Tambah / Edit Pengumuman (Portal + Slide-up + Sticky Top Bar Pola B) */}
+      {terpasangClient &&
+        createPortal(
+          <AnimatePresence>
+            {modalTerbuka && (
+              <motion.div
+                key="backdrop-modal-pengumuman"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.22, ease: "easeOut" }}
+                className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm sm:p-4"
+                onClick={() => {
+                  // Tahan tap luar bila pengguna sudah mulai mengetik agar tidak tak sengaja tertutup
+                  if (!sedangSimpan && !adaIsianDraf) tutupModalAman();
+                }}
               >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={tanganiSimpan} className="space-y-4">
-              {/* Pilihan Tipe: Biasa vs Kegiatan */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setTipe("biasa")}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    tipe === "biasa"
-                      ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs"
-                      : "text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  📢 Pengumuman Biasa
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTipe("kegiatan");
-                    setKategori("kajian");
+                <motion.div
+                  key="sheet-modal-pengumuman"
+                  initial={{ y: "100%", opacity: 0.6 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: "100%", opacity: 0 }}
+                  transition={{
+                    type: "spring",
+                    damping: 32,
+                    stiffness: 360,
+                    mass: 0.85,
                   }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    tipe === "kegiatan"
-                      ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
-                      : "text-slate-600 dark:text-slate-400"
-                  }`}
+                  className="w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  📅 Pengumuman Kegiatan
-                </button>
-              </div>
-
-              {/* Kategori (jika Pengumuman Biasa) */}
-              {tipe === "biasa" && (
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                    Kategori
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    {(["himbauan", "berita", "penting"] as const).map((kat) => (
+                  {/* Sticky Top Action Bar (Pola B: Batal | Judul | Terbitkan) */}
+                  <div className="shrink-0 border-b border-slate-100 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 sm:px-5 pt-2.5 pb-3">
+                    <div
+                      aria-hidden="true"
+                      className="sm:hidden mx-auto mb-2 h-1.5 w-11 rounded-full bg-slate-300/90 dark:bg-slate-700"
+                    />
+                    <div className="flex items-center justify-between gap-2">
                       <button
-                        key={kat}
                         type="button"
-                        onClick={() => setKategori(kat)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-                          kategori === kat
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                        }`}
+                        disabled={sedangSimpan}
+                        onClick={tutupModalAman}
+                        className="min-h-[36px] rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
                       >
-                        {INFO_KATEGORI_PENGUMUMAN[kat].label}
+                        Batal
                       </button>
-                    ))}
-                  </div>
-                </div>
-              )}
 
-              {/* Blok Khusus Kegiatan */}
-              {tipe === "kegiatan" && (
-                <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/25 p-4 space-y-3.5">
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                        Waktu Pelaksanaan <span className="text-rose-500">*</span>
-                      </label>
-                      <input
-                        type="datetime-local"
-                        required
-                        value={waktuKegiatan}
-                        onChange={(e) => setWaktuKegiatan(e.target.value)}
-                        className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs sm:text-sm text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                        Lokasi / Platform (Opsional)
-                      </label>
-                      <input
-                        type="text"
-                        value={lokasiKegiatan}
-                        onChange={(e) => setLokasiKegiatan(e.target.value)}
-                        placeholder="Mis. Zoom Meeting / Masjid Utama"
-                        className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs sm:text-sm text-slate-900 dark:text-white"
-                      />
+                      <div className="text-center min-w-0">
+                        <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                          {idEdit ? "Edit Pengumuman" : "Buat Pengumuman"}
+                        </h2>
+                        {!idEdit && adaIsianDraf && (
+                          <p className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                            Draf tersimpan otomatis
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        form="form-pengumuman-admin"
+                        disabled={sedangSimpan || sedangUnggah}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-full bg-blue-600 hover:bg-blue-700 px-4 py-1.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all active:scale-[0.97] cursor-pointer disabled:opacity-60"
+                      >
+                        {sedangSimpan && (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        )}
+                        <span>{idEdit ? "Simpan" : "Terbitkan"}</span>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Pengingat Otomatis H-n */}
-                  <div className="pt-2 border-t border-emerald-200/60 dark:border-emerald-800/40 space-y-2.5">
-                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={pengingatAktif}
-                        onChange={(e) => setPengingatAktif(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-emerald-600"
-                      />
-                      <span>
-                        Aktifkan Pengingat Push Otomatis Sebelum Kegiatan (H-n,
-                        maks 1×/hari jam 08.00 WIB)
-                      </span>
-                    </label>
+                  {/* Area Isian yang Bisa Di-Scroll */}
+                  <form
+                    id="form-pengumuman-admin"
+                    onSubmit={tanganiSimpan}
+                    className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 pb-8 space-y-3.5"
+                  >
+                    {/* Banner Draf Dipulihkan */}
+                    {!idEdit && drafDipulihkan && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                        <span>Draf sebelumnya dipulihkan.</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            hapusDrafLokal();
+                            resetFormKosong(tipe);
+                          }}
+                          className="inline-flex items-center gap-1 font-bold text-amber-900 dark:text-amber-200 hover:underline cursor-pointer shrink-0"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>Reset</span>
+                        </button>
+                      </div>
+                    )}
 
-                    {pengingatAktif && (
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap gap-1.5">
-                          {PILIHAN_HARI_PENGINGAT.map((opt) => {
-                            const dipilih = pengingatHari.includes(opt.hari);
-                            return (
-                              <button
-                                key={opt.hari}
-                                type="button"
-                                onClick={() => toggleHariPengingat(opt.hari)}
-                                className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
-                                  dipilih
-                                    ? "bg-emerald-600 border-emerald-600 text-white"
-                                    : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                }`}
-                              >
-                                {opt.label}
-                              </button>
-                            );
-                          })}
-                          {pengingatHari
-                            .filter(
-                              (h) =>
-                                !PILIHAN_HARI_PENGINGAT.some((p) => p.hari === h)
-                            )
-                            .map((h) => (
-                              <button
-                                key={h}
-                                type="button"
-                                onClick={() => toggleHariPengingat(h)}
-                                className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 border border-emerald-600 text-white cursor-pointer"
-                              >
-                                H-{h} ×
-                              </button>
-                            ))}
+                    {/* Tipe (Biasa | Kegiatan) + Kategori */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 sm:w-56 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setTipe("biasa")}
+                          className={`py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            tipe === "biasa"
+                              ? "bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs"
+                              : "text-slate-600 dark:text-slate-400"
+                          }`}
+                        >
+                          Biasa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTipe("kegiatan");
+                            setKategori("kajian");
+                          }}
+                          className={`py-1.5 px-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            tipe === "kegiatan"
+                              ? "bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs"
+                              : "text-slate-600 dark:text-slate-400"
+                          }`}
+                        >
+                          Kegiatan
+                        </button>
+                      </div>
+
+                      {tipe === "biasa" && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(["himbauan", "berita", "penting"] as const).map((kat) => (
+                            <button
+                              key={kat}
+                              type="button"
+                              onClick={() => setKategori(kat)}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                                kategori === kat
+                                  ? "bg-blue-600 border-blue-600 text-white"
+                                  : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                              }`}
+                            >
+                              {INFO_KATEGORI_PENGUMUMAN[kat].label}
+                            </button>
+                          ))}
                         </div>
-                        <div className="flex items-center gap-2">
+                      )}
+                    </div>
+
+                    {/* Waktu & Lokasi (khusus Kegiatan — 2 kolom ringkas) */}
+                    {tipe === "kegiatan" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-3">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
+                            Waktu <span className="text-rose-500">*</span>
+                          </label>
                           <input
-                            type="number"
-                            min={0}
-                            max={30}
-                            value={hariKustomInput}
-                            onChange={(e) => setHariKustomInput(e.target.value)}
-                            placeholder="Hari kustom (mis. 14)"
-                            className="w-40 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs text-slate-900 dark:text-white"
+                            type="datetime-local"
+                            required
+                            value={waktuKegiatan}
+                            onChange={(e) => setWaktuKegiatan(e.target.value)}
+                            className="w-full min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-900 dark:text-white"
                           />
-                          <button
-                            type="button"
-                            onClick={tambahHariKustom}
-                            className="rounded-lg bg-slate-800 dark:bg-slate-700 px-2.5 py-1 text-xs font-bold text-white cursor-pointer"
-                          >
-                            + Tambah H-n
-                          </button>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">
+                            Lokasi
+                          </label>
+                          <input
+                            type="text"
+                            value={lokasiKegiatan}
+                            onChange={(e) => setLokasiKegiatan(e.target.value)}
+                            placeholder="Masjid / Zoom"
+                            className="w-full min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-900 dark:text-white"
+                          />
                         </div>
                       </div>
                     )}
-                  </div>
-                </div>
-              )}
 
-              {/* Judul */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                  Judul Pengumuman <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={140}
-                  value={judul}
-                  onChange={(e) => setJudul(e.target.value)}
-                  placeholder="Mis. Kajian Rutin Kitabul Iman Pekan Ini"
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-white"
-                />
-              </div>
-
-              {/* WYSIWYG Isi Pengumuman */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                  Isi Pengumuman / Berita <span className="text-rose-500">*</span>
-                </label>
-                <EditorTeksPengumuman
-                  nilaiAwal={isiHtml}
-                  onChange={setIsiHtml}
-                />
-              </div>
-
-              {/* Upload Poster */}
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 flex items-center gap-3.5">
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center">
-                  {gambarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={gambarUrl}
-                      alt="Pratinjau Poster"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <ImageIcon className="h-6 w-6 text-slate-400" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                    Poster / Flyer (Opsional — cocok rasio 1:1 atau 4:5)
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1 text-xs font-bold text-white cursor-pointer">
-                      {sedangUnggah ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" />
-                      )}
-                      <span>
-                        {sedangUnggah ? "Mengunggah..." : "Unggah Poster"}
-                      </span>
+                    {/* Judul */}
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Judul <span className="text-rose-500">*</span>
+                      </label>
                       <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        disabled={sedangUnggah}
-                        onChange={tanganiUnggahPoster}
-                        className="hidden"
+                        type="text"
+                        required
+                        maxLength={140}
+                        value={judul}
+                        onChange={(e) => setJudul(e.target.value)}
+                        placeholder="Judul pengumuman atau kegiatan"
+                        className="w-full min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-white"
                       />
-                    </label>
-                    {gambarUrl && (
+                    </div>
+
+                    {/* WYSIWYG Isi */}
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        Isi <span className="text-rose-500">*</span>
+                      </label>
+                      <EditorTeksPengumuman
+                        key={kunciEditor}
+                        nilaiAwal={isiHtml}
+                        onChange={setIsiHtml}
+                      />
+                    </div>
+
+                    {/* Poster Ringkas 1 Baris */}
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center">
+                          {gambarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={gambarUrl}
+                              alt="Poster"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <ImageIcon className="h-4 w-4 text-slate-400" />
+                          )}
+                        </div>
+                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+                          Poster (1:1 / 4:5)
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <label className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3 py-1 text-xs font-bold text-white cursor-pointer">
+                          {sedangUnggah ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {sedangUnggah
+                              ? "Unggah..."
+                              : gambarUrl
+                              ? "Ganti"
+                              : "Unggah"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            disabled={sedangUnggah}
+                            onChange={tanganiUnggahPoster}
+                            className="hidden"
+                          />
+                        </label>
+                        {gambarUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGambarUrl(null);
+                              setGambarPath(null);
+                            }}
+                            aria-label="Hapus poster"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 4 Chip Toggle Ringkas */}
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDisematkan((v) => !v)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                            disematkan
+                              ? "bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300"
+                              : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          <Pin className="h-3.5 w-3.5" />
+                          <span>Pin</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setAktif((v) => !v)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                            aktif
+                              ? "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300"
+                              : "border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          {aktif ? (
+                            <Eye className="h-3.5 w-3.5" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          )}
+                          <span>Aktif</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setTampilkanPopup((v) => !v)}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                            tampilkanPopup
+                              ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300"
+                              : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                          }`}
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Pop-up</span>
+                        </button>
+
+                        {!idEdit && (
+                          <button
+                            type="button"
+                            onClick={() => setKirimPush((v) => !v)}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border transition-colors cursor-pointer ${
+                              kirimPush
+                                ? "bg-blue-50 dark:bg-blue-950/50 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300"
+                                : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                            }`}
+                          >
+                            <Bell className="h-3.5 w-3.5" />
+                            <span>Kirim Push</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {tampilkanPopup && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-semibold text-slate-500 dark:text-slate-400">
+                            Frekuensi Pop-up:
+                          </span>
+                          <select
+                            value={frekuensiPopup}
+                            onChange={(e) =>
+                              setFrekuensiPopup(
+                                e.target.value as FrekuensiPopupPengumuman
+                              )
+                            }
+                            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                          >
+                            <option value="sekali">1× Saja</option>
+                            <option value="harian">1× Sehari</option>
+                            <option value="selalu">Selalu</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Accordion Opsi Tambahan (Tautan, Masa Tayang, Pengingat H-n) */}
+                    <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
                       <button
                         type="button"
-                        onClick={() => {
-                          setGambarUrl(null);
-                          setGambarPath(null);
-                        }}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-xs font-bold text-rose-600 dark:text-rose-400 cursor-pointer"
+                        onClick={() => setOpsiLanjutanTerbuka((v) => !v)}
+                        className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Hapus</span>
+                        <span>
+                          Opsi Tambahan
+                          {(tautanUrl || berakhirPada || (tipe === "kegiatan" && pengingatAktif)) && (
+                            <span className="ml-1.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                              • Aktif
+                            </span>
+                          )}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform duration-200 ${
+                            opsiLanjutanTerbuka ? "rotate-180" : ""
+                          }`}
+                        />
                       </button>
-                    )}
-                  </div>
-                </div>
-              </div>
 
-              {/* Tombol CTA Opsional */}
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Label Tombol Tautan (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={tautanLabel}
-                    onChange={(e) => setTautanLabel(e.target.value)}
-                    placeholder="Mis. Gabung Zoom / Tonton YouTube"
-                    className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    URL Tautan (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={tautanUrl}
-                    onChange={(e) => setTautanUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
+                      {opsiLanjutanTerbuka && (
+                        <div className="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-slate-100 dark:border-slate-800">
+                          {/* Tautan */}
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                Label Tautan
+                              </label>
+                              <input
+                                type="text"
+                                value={tautanLabel}
+                                onChange={(e) => setTautanLabel(e.target.value)}
+                                placeholder="Lokasi / Zoom"
+                                className="w-full min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-900 dark:text-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                URL Tautan
+                              </label>
+                              <input
+                                type="text"
+                                value={tautanUrl}
+                                onChange={(e) => setTautanUrl(e.target.value)}
+                                placeholder="https://..."
+                                className="w-full min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-900 dark:text-white"
+                              />
+                            </div>
+                          </div>
 
-              {/* Masa Tayang */}
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Mulai Tayang (Opsional)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={mulaiTayang}
-                    onChange={(e) => setMulaiTayang(e.target.value)}
-                    className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Berakhir Pada (Opsional)
-                  </label>
-                  <input
-                    type="datetime-local"
-                    value={berakhirPada}
-                    onChange={(e) => setBerakhirPada(e.target.value)}
-                    className="w-full min-h-[40px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs text-slate-900 dark:text-white"
-                  />
-                </div>
-              </div>
+                          {/* Masa Tayang */}
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                Mulai Tayang
+                              </label>
+                              <input
+                                type="datetime-local"
+                                value={mulaiTayang}
+                                onChange={(e) => setMulaiTayang(e.target.value)}
+                                className="w-full min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-900 dark:text-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                Berakhir
+                              </label>
+                              <input
+                                type="datetime-local"
+                                value={berakhirPada}
+                                onChange={(e) => setBerakhirPada(e.target.value)}
+                                className="w-full min-h-[38px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 text-xs text-slate-900 dark:text-white"
+                              />
+                            </div>
+                          </div>
 
-              {/* Opsi Tampilan & Push */}
-              <div className="space-y-2.5 pt-1 border-t border-slate-200/70 dark:border-slate-800">
-                <div className="flex flex-wrap gap-4">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={disematkan}
-                      onChange={(e) => setDisematkan(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    <span>Sematkan di Urutan Teratas (Pin)</span>
-                  </label>
+                          {/* Pengingat H-n (khusus Kegiatan) */}
+                          {tipe === "kegiatan" && (
+                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                              <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={pengingatAktif}
+                                  onChange={(e) => setPengingatAktif(e.target.checked)}
+                                  className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                                />
+                                <span>Pengingat H-n (08.00 WIB)</span>
+                              </label>
 
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={aktif}
-                      onChange={(e) => setAktif(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    <span>Aktif Ditampilkan</span>
-                  </label>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={tampilkanPopup}
-                      onChange={(e) => setTampilkanPopup(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    <span>Tampilkan sebagai Popup di /ujian</span>
-                  </label>
-
-                  {tampilkanPopup && (
-                    <select
-                      value={frekuensiPopup}
-                      onChange={(e) =>
-                        setFrekuensiPopup(
-                          e.target.value as FrekuensiPopupPengumuman
-                        )
-                      }
-                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                    >
-                      <option value="sekali">1× Saja (Sekali Tutup)</option>
-                      <option value="harian">1× Sehari</option>
-                      <option value="selalu">Setiap Kunjungan</option>
-                    </select>
-                  )}
-                </div>
-
-                {!idEdit && (
-                  <label className="inline-flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-400 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={kirimPush}
-                      onChange={(e) => setKirimPush(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
-                    />
-                    <span>
-                      Sekalian kirim Push Notifikasi ke seluruh peserta sekarang
-                    </span>
-                  </label>
-                )}
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  disabled={sedangSimpan}
-                  onClick={() => setModalTerbuka(false)}
-                  className="min-h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={sedangSimpan || sedangUnggah}
-                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 px-5 py-2 text-xs font-bold text-white shadow-sm cursor-pointer disabled:opacity-60"
-                >
-                  {sedangSimpan && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>{idEdit ? "Simpan Perubahan" : "Terbitkan"}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                              {pengingatAktif && (
+                                <div className="space-y-2">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {PILIHAN_HARI_PENGINGAT.map((opt) => {
+                                      const dipilih = pengingatHari.includes(opt.hari);
+                                      return (
+                                        <button
+                                          key={opt.hari}
+                                          type="button"
+                                          onClick={() => toggleHariPengingat(opt.hari)}
+                                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                                            dipilih
+                                              ? "bg-emerald-600 border-emerald-600 text-white"
+                                              : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      );
+                                    })}
+                                    {pengingatHari
+                                      .filter(
+                                        (h) =>
+                                          !PILIHAN_HARI_PENGINGAT.some(
+                                            (p) => p.hari === h
+                                          )
+                                      )
+                                      .map((h) => (
+                                        <button
+                                          key={h}
+                                          type="button"
+                                          onClick={() => toggleHariPengingat(h)}
+                                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 border border-emerald-600 text-white cursor-pointer"
+                                        >
+                                          H-{h} ×
+                                        </button>
+                                      ))}
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={30}
+                                      value={hariKustomInput}
+                                      onChange={(e) => setHariKustomInput(e.target.value)}
+                                      placeholder="Kustom (0–30)"
+                                      className="w-32 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs text-slate-900 dark:text-white"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={tambahHariKustom}
+                                      className="rounded-lg bg-slate-800 dark:bg-slate-700 px-2.5 py-1 text-xs font-bold text-white cursor-pointer"
+                                    >
+                                      + H-n
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </form>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
 
       {/* Modal Konfirmasi Hapus */}
-      {hapusTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
-          onClick={() => !sedangHapus && setHapusTarget(null)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
+      {terpasangClient &&
+        createPortal(
+          <AnimatePresence>
+            {hapusTarget && (
+              <motion.div
+                key="backdrop-hapus-pengumuman"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4"
+                onClick={() => !sedangHapus && setHapusTarget(null)}
+              >
+                <motion.div
+                  key="dialog-hapus-pengumuman"
+                  initial={{ scale: 0.94, opacity: 0, y: 12 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  exit={{ scale: 0.94, opacity: 0, y: 12 }}
+                  transition={{ type: "spring", damping: 28, stiffness: 360 }}
+                  className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Hapus Pengumuman?
             </h3>
@@ -1043,9 +1329,12 @@ export default function KelolaPengumumanAdmin() {
                 {sedangHapus ? "Menghapus..." : "Ya, Hapus"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }

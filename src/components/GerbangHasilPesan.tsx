@@ -149,7 +149,7 @@ export default function GerbangHasilPesan({
 
     if (payloadPesan.length === 0) {
       setErrorForm(
-        "Tulis pertanyaan atau kritik & saran terlebih dahulu, atau klik Lewati."
+        "Tulis pertanyaan atau masukan terlebih dahulu, atau klik Lewati."
       );
       return;
     }
@@ -236,7 +236,7 @@ export default function GerbangHasilPesan({
             }`}
           >
             <MessageSquareText className="h-4 w-4 shrink-0" />
-            <span>Kritik &amp; Saran</span>
+            <span>Masukan</span>
             {!sudahKirimKritik && teksKritik.trim().length > 0 && (
               <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
             )}
@@ -258,8 +258,8 @@ export default function GerbangHasilPesan({
             }}
             placeholder={
               tabAktif === "pertanyaan"
-                ? "Tulis pertanyaan seputar materi atau soal ujian ini... (Anda juga bisa mengisi tab Kritik & Saran sekaligus)"
-                : "Tulis kritik, saran, atau masukan untuk kualitas soal & pembelajaran..."
+                ? "Tulis pertanyaan seputar materi atau soal ujian ini... (Anda juga bisa mengisi tab Masukan sekaligus)"
+                : "Tulis masukan atau saran untuk kualitas soal & pembelajaran..."
             }
             className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-none"
           />
@@ -366,7 +366,7 @@ export default function GerbangHasilPesan({
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-md mx-auto">
               {promptPesanPeserta ||
-                `Sampaikan pertanyaan materi atau kritik & saran untuk "${judulUjian}" sebelum melihat nilai (opsional).`}
+                `Sampaikan pertanyaan materi atau masukan untuk "${judulUjian}" sebelum melihat nilai (opsional).`}
             </p>
           </div>
 
@@ -440,7 +440,7 @@ export default function GerbangHasilPesan({
                       >
                         {p.kategori === "pertanyaan"
                           ? "Pertanyaan"
-                          : "Kritik & Saran"}
+                          : "Masukan"}
                       </span>
 
                       {p.anonim && (

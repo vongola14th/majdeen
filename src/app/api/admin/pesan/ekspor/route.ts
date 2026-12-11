@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
       const sumberLabel =
         r.sumber === "tanya_ustadz" ? "Tanya Ustadz" : "Pasca Ujian";
       const kategoriLabel =
-        r.kategori === "pertanyaan" ? "Pertanyaan" : "Kritik & Saran";
+        r.kategori === "pertanyaan" ? "Pertanyaan" : "Masukan";
       const konteks =
         r.judul_ujian_snapshot ||
         (r.sumber === "tanya_ustadz" ? "Tanya Ustadz" : "-");

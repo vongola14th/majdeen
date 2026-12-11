@@ -312,7 +312,7 @@ export async function POST(request: NextRequest) {
     const daftarInput = Array.isArray(body.pesan) ? body.pesan : [];
     if (daftarInput.length === 0 || daftarInput.length > 2) {
       return NextResponse.json(
-        { error: "Isi minimal satu pesan (Pertanyaan atau Kritik & Saran)." },
+        { error: "Isi minimal satu pesan (Pertanyaan atau Masukan)." },
         { status: 400 }
       );
     }
@@ -440,7 +440,7 @@ export async function POST(request: NextRequest) {
         ? `📩 Pertanyaan & Masukan Baru (${ujian.judul})`
         : punyaPertanyaan
         ? `❓ Pertanyaan Baru (${ujian.judul})`
-        : `💬 Kritik & Saran Baru (${ujian.judul})`;
+        : `💬 Masukan Baru (${ujian.judul})`;
       const teksUtama = barisBersih[0]?.isi || "";
       const cuplikan =
         teksUtama.length > 90 ? `${teksUtama.slice(0, 90)}…` : teksUtama;

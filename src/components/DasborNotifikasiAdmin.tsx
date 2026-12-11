@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import ToastNotifikasi from "@/components/ToastNotifikasi";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import {
   Bell,
   Send,
@@ -593,58 +594,52 @@ export default function DasborNotifikasiAdmin({
   return (
     <div className="space-y-6 pb-8">
       {/* Header Halaman */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25">
-              <Bell className="h-5 w-5" />
-            </span>
-            <span>Push Notifikasi</span>
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Kirim pengumuman bergambar ke HP &amp; browser peserta dengan target tepat sasaran.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border ${
-              sedangMuat
-                ? "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
-                : siapKirim
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60"
-                : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60"
-            }`}
-          >
+      <HeaderHalamanAdmin
+        badge="Notifikasi"
+        ikon={<Bell className="h-3 w-3" />}
+        judul="Push Notifikasi"
+        deskripsi="Kirim notifikasi ke perangkat peserta dan atur pengingat otomatis."
+        aksi={
+          <div className="flex items-center justify-between sm:justify-end gap-2">
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold border ${
                 sedangMuat
-                  ? "bg-slate-400"
+                  ? "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
                   : siapKirim
-                  ? "bg-emerald-500 animate-pulse"
-                  : "bg-amber-500"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60"
+                  : "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60"
               }`}
-            />
-            {sedangMuat
-              ? "Memeriksa layanan..."
-              : siapKirim
-              ? "Web Push Aktif"
-              : "VAPID / Tabel Belum Siap"}
-          </span>
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  sedangMuat
+                    ? "bg-slate-400"
+                    : siapKirim
+                    ? "bg-emerald-500 animate-pulse"
+                    : "bg-amber-500"
+                }`}
+              />
+              {sedangMuat
+                ? "Memeriksa layanan..."
+                : siapKirim
+                ? "Web Push Aktif"
+                : "VAPID / Tabel Belum Siap"}
+            </span>
 
-          <button
-            type="button"
-            onClick={muatData}
-            disabled={sedangMuat}
-            title="Segarkan data perangkat"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${sedangMuat ? "animate-spin" : ""}`}
-            />
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={muatData}
+              disabled={sedangMuat}
+              title="Segarkan data perangkat"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${sedangMuat ? "animate-spin" : ""}`}
+              />
+            </button>
+          </div>
+        }
+      />
 
       {/* Ringkasan Statistik Perangkat */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">

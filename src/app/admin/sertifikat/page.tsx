@@ -1,4 +1,6 @@
+import { Award } from "lucide-react";
 import DesainerSertifikat from "@/components/DesainerSertifikat";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import { wajibLogin } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
@@ -69,14 +71,12 @@ export default async function AdminSertifikatPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-          Desainer Template Sertifikat Canvas
-        </h1>
-        <p className="mt-1 text-base text-slate-600 dark:text-slate-400">
-          Atur tata letak elemen sertifikat, seret langsung koordinat X/Y di canvas, sesuaikan tipografi 15 Google Fonts, dan uji pratinjau cetak PDF secara real-time.
-        </p>
-      </div>
+      <HeaderHalamanAdmin
+        badge="Sertifikat"
+        ikon={<Award className="h-3 w-3" />}
+        judul="Ubah Tampilan Sertifikat"
+        deskripsi="Atur latar, tata letak teks, font, dan QR verifikasi sertifikat."
+      />
 
       <DesainerSertifikat
         templateAwal={template}

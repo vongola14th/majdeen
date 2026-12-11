@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import * as XLSX from "xlsx";
 import ToastNotifikasi from "@/components/ToastNotifikasi";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import {
   Search,
   Filter,
@@ -487,29 +488,17 @@ export default function DasborHasilAdmin() {
       />
 
       {/* Header & Statistik Utama */}
-      <div className="glass-card rounded-3xl p-6 sm:p-7 shadow-xs">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 px-3 py-1 text-xs font-bold text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60">
-                <Sparkles className="h-3.5 w-3.5 text-[#2563eb] dark:text-blue-400" />
-                Monitoring & Evaluasi
-              </span>
-            </div>
-            <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-              Dasbor Hasil & Percobaan Ujian
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-              Pantau rekapitulasi nilai peserta, grade predikat kelulusan, audit
-              log pelanggaran anti-curang, anulir nilai resmi, dan ekspor CSV.
-            </p>
-          </div>
-
+      <HeaderHalamanAdmin
+        badge="Evaluasi"
+        ikon={<Sparkles className="h-3 w-3" />}
+        judul="Hasil & Percobaan"
+        deskripsi="Pantau nilai, kelulusan, pelanggaran, dan ekspor laporan."
+        aksi={
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => setModeLive((prev) => !prev)}
-              className={`col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              className={`col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 modeLive
                   ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 shadow-xs"
                   : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
@@ -530,7 +519,7 @@ export default function DasborHasilAdmin() {
               type="button"
               onClick={handleEksporExcel}
               disabled={sedangEkspor || totalRecords === 0}
-              className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="w-full sm:w-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             >
               <FileSpreadsheet className="h-4 w-4 shrink-0" />
               <span className="truncate">Ekspor Excel (.xlsx)</span>
@@ -539,7 +528,7 @@ export default function DasborHasilAdmin() {
             <button
               onClick={handleEksporCsv}
               disabled={sedangEkspor || totalRecords === 0}
-              className="w-full sm:w-auto inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-[#1d4ed8] hover:shadow-md disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
+              className="w-full sm:w-auto inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-xs transition-all hover:bg-[#1d4ed8] hover:shadow-md disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
             >
               {sedangEkspor ? (
                 <>
@@ -554,7 +543,8 @@ export default function DasborHasilAdmin() {
               )}
             </button>
           </div>
-        </div>
+        }
+      >
 
         {/* Kartu Ringkasan Metrik Modern (Mobile: 3 + 2 Kompak, Desktop: 5 Kolom) */}
         <div className="mt-4 sm:mt-6 grid grid-cols-6 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
@@ -607,7 +597,7 @@ export default function DasborHasilAdmin() {
             </p>
           </div>
         </div>
-      </div>
+      </HeaderHalamanAdmin>
 
       {/* ==================================================================== *
        *  SEGMENTED TAB SLIDER: HASIL PESERTA vs ANALISIS BUTIR SOAL           *

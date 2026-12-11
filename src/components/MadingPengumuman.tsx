@@ -16,6 +16,7 @@ import {
   formatTanggalWib,
   hitungLabelCountdownKegiatan,
 } from "@/lib/pengumuman-ui";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import type { KategoriPengumuman, Pengumuman } from "@/types/database";
 
 export default function MadingPengumuman({
@@ -73,31 +74,23 @@ export default function MadingPengumuman({
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Header Mading */}
-      <div className="glass-card rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 px-3 py-1 text-xs font-bold text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60">
-              <Megaphone className="h-3.5 w-3.5" />
-              Majalah Dinding &amp; Informasi
-            </span>
-            <h1 className="mt-2 text-2xl font-black text-slate-900 dark:text-white">
-              Pengumuman &amp; Jadwal Kegiatan
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Pusat informasi kajian, himbauan, dan berita terbaru lembaga.
-            </p>
-          </div>
-
+      <HeaderHalamanAdmin
+        badge="Mading"
+        ikon={<Megaphone className="h-3 w-3" />}
+        judul="Pengumuman & Kegiatan"
+        deskripsi="Informasi kajian, himbauan, dan jadwal kegiatan terbaru."
+        aksi={
           <Link
             href="/ujian"
-            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-400 shrink-0 self-start"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-400 transition-colors"
           >
             <span>← Kembali ke Ulangan</span>
           </Link>
-        </div>
-
+        }
+      >
+        <div className="mt-4 space-y-3 pt-3 border-t border-slate-200/70 dark:border-slate-800">
         {/* Tab Aktif / Riwayat + Pencarian */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
           <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start">
             <button
               type="button"
@@ -160,7 +153,8 @@ export default function MadingPengumuman({
             </button>
           ))}
         </div>
-      </div>
+        </div>
+      </HeaderHalamanAdmin>
 
       {/* Daftar Kartu */}
       {sedangMuat && items.length === 0 ? (

@@ -1,4 +1,6 @@
+import { Trophy } from "lucide-react";
 import LeaderboardAdmin from "@/components/LeaderboardAdmin";
+import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import { wajibLogin } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -21,14 +23,12 @@ export default async function AdminLeaderboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
-          Papan Peringkat Peserta
-        </h1>
-        <p className="mt-1 text-base text-slate-600 dark:text-slate-400">
-          Pantau peringkat mingguan dan bulanan peserta dengan data lengkap nama, skor, durasi pengerjaan, dan tingkat kelulusan.
-        </p>
-      </div>
+      <HeaderHalamanAdmin
+        badge="Peringkat"
+        ikon={<Trophy className="h-3 w-3" />}
+        judul="Papan Peringkat"
+        deskripsi="Lihat peringkat peserta mingguan, bulanan, dan keseluruhan."
+      />
 
       <LeaderboardAdmin daftarUjianAwal={daftarUjian} />
     </div>

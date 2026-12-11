@@ -2,6 +2,13 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.1.1] - 2026-12-11
+### Peningkatan UI/UX & Perbaikan
+- **Header Sub-Menu Admin & Peserta Seragam & Ringkas:** Menyeragamkan seluruh sub-menu Admin dan halaman konten Peserta (`/pengumuman`, `/leaderboard`, `/sertifikat`) menggunakan komponen `HeaderHalamanAdmin` (*glass-card* + *badge pill* ringkas), merapikan judul (*Ujian & Soal*, *Ubah Tampilan Sertifikat*), serta mengganti diksi *"Kritik & Saran"* menjadi **Masukan**.
+- **Pop-up Pengumuman Peserta *Edge-to-Edge Editorial Sheet*:** Merancang ulang pop-up pengumuman dengan poster *full-bleed*, latar gradien otomatis sesuai warna tepi poster bebas CORS (`/api/pengumuman/warna`), gesture *swipe* carousel + *dot indicator*, 1 CTA utama lebar penuh di *thumb-zone*, dan portal di atas navbar mobile.
+- **Composer Pengumuman Admin *Mobile-First*:** Menempatkan tombol `Batal` & `Terbitkan` di *sticky top bar*, meringkas form dengan 4 chip toggle + accordion *Opsi Tambahan*, serta menambahkan *auto-save* draf lokal, penahan tap luar, dan pengaman tombol *Back* HP.
+- **Perapihan Mobile Hasil Admin & Penjaga Back PWA:** Merapikan tombol *Pantau Live* + *Ekspor* & grid statistik 3+2 kompak di HP pada Dasbor Hasil Admin, serta menambahkan `PenjagaBackPwa` agar setelah login Google/Email di PWA tidak terpental mundur ke halaman login.
+
 ## [v1.1.0] - 2026-12-11
 ### Fitur Baru & Perbaikan
 - **Sistem Pengumuman, Mading, Slideshow & Pop-up Carousel (`/admin/pengumuman`, `/pengumuman`):** Admin dapat menerbitkan pengumuman biasa maupun pengumuman kegiatan terjadwal dengan editor teks kaya (TipTap WYSIWYG), poster 1:1, pin/sematkan, pop-up carousel otomatis di portal peserta, serta pengingat push H-n otomatis.
