@@ -1,11 +1,14 @@
 import type { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { dapatkanInfoGrade } from "@/lib/grade";
+import { rapikanNamaPeserta } from "@/lib/nama";
+import { buatPrefixKodeSertifikat } from "@/lib/sertifikat";
 import type { Sertifikat, TemplateSertifikat } from "@/types/database";
 
-function buatKodeSertifikat(): string {
+function buatKodeSertifikat(namaSitus?: string): string {
+  const prefix = buatPrefixKodeSertifikat(namaSitus);
   const acak = Math.random().toString(36).substring(2, 7).toUpperCase();
   const waktu = Date.now().toString(36).slice(-4).toUpperCase();
-  return `ARK-${waktu}-${acak}`;
+  return `${prefix}-${waktu}-${acak}`;
 }
 
 /**
@@ -55,13 +58,13 @@ export async function pastikanSertifikatTerbit(
   }
 
   const infoGrade = dapatkanInfoGrade(params.grade);
-  const kodeVerifikasi = buatKodeSertifikat();
+  const kodeVerifikasi = buatKodeSertifikat(params.namaPenyelenggara);
   const gradeLabelDenganArab = infoGrade.grade
     ? `${infoGrade.label} (${infoGrade.arab})`
     : "";
 
   const snapshotData = {
-    nama_peserta: params.namaPeserta || "Peserta Ujian",
+    nama_peserta: rapikanNamaPeserta(params.namaPeserta) || "Peserta Ujian",
     judul_ujian: params.judulUjian || "Ujian Pembelajaran",
     nilai: Number(params.nilai) || 0,
     grade: infoGrade.grade,

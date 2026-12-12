@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { rapikanNamaPeserta } from "@/lib/nama";
 
 export async function POST(request: Request) {
   const pengguna = await dapatkanPenggunaSaatIni();
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const nama = (body.nama_lengkap ?? "").trim();
+  const nama = rapikanNamaPeserta(body.nama_lengkap ?? "");
   const waRaw = (body.nomor_whatsapp ?? "").trim();
 
   if (nama.length < 2 || nama.length > 120) {

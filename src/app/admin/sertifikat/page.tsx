@@ -82,6 +82,7 @@ export default async function AdminSertifikatPage() {
         templateAwal={template}
         daftarContohLulus={daftarContohLulus}
         logoUrl={pengaturanSitus.logo_url}
+        namaSitus={pengaturanSitus.nama_situs}
       />
     </div>
   );

@@ -7,6 +7,8 @@ interface PemilihWarnaSertifikatProps {
   nilai: string;
   onChange: (hexBaru: string) => void;
   onAktifkanPipetCanvas?: () => void;
+  kompak?: boolean;
+  onResetWarna?: () => void;
 }
 
 const PRESET_WARNA = [
@@ -98,15 +100,21 @@ export default function PemilihWarnaSertifikat({
   nilai,
   onChange,
   onAktifkanPipetCanvas,
+  kompak = false,
+  onResetWarna,
 }: PemilihWarnaSertifikatProps) {
   const [terbuka, setTerbuka] = useState(false);
   const [hsv, setHsv] = useState(() => hexKeHsv(nilai || "#0F172A"));
+  const [inputHex, setInputHex] = useState(() =>
+    /^#[0-9a-fA-F]{3,6}$/.test(nilai || "") ? (nilai || "").toUpperCase() : "#0F172A"
+  );
   const [dukungEyedropper, setDukungEyedropper] = useState(false);
   const [infoPipet, setInfoPipet] = useState<string | null>(null);
 
   const wadahRef = useRef<HTMLDivElement | null>(null);
   const padRef = useRef<HTMLDivElement | null>(null);
   const sedangDragPad = useRef(false);
+  const sedangKetikHex = useRef(false);
 
   useEffect(() => {
     setDukungEyedropper(
@@ -114,10 +122,13 @@ export default function PemilihWarnaSertifikat({
     );
   }, []);
 
-  // Sinkronkan HSV jika elemen lain dipilih dari luar
+  // Sinkronkan HSV & teks Hex jika elemen lain dipilih dari luar
   useEffect(() => {
     if (!sedangDragPad.current && /^#[0-9a-fA-F]{3,6}$/.test(nilai)) {
       setHsv(hexKeHsv(nilai));
+      if (!sedangKetikHex.current) {
+        setInputHex(nilai.toUpperCase());
+      }
     }
   }, [nilai]);
 
@@ -151,7 +162,9 @@ export default function PemilihWarnaSertifikat({
       const v = clamp((1 - (clientY - rect.top) / rect.height) * 100, 0, 100);
       setHsv((prev) => {
         const next = { ...prev, s, v };
-        onChange(hsvKeHex(next.h, next.s, next.v));
+        const hexBaru = hsvKeHex(next.h, next.s, next.v);
+        setInputHex(hexBaru);
+        onChange(hexBaru);
         return next;
       });
     },
@@ -181,6 +194,7 @@ export default function PemilihWarnaSertifikat({
       if (hasil?.sRGBHex) {
         const hex = hasil.sRGBHex.toUpperCase();
         setHsv(hexKeHsv(hex));
+        setInputHex(hex);
         onChange(hex);
       }
     } catch {
@@ -195,31 +209,45 @@ export default function PemilihWarnaSertifikat({
 
   return (
     <div ref={wadahRef} className="relative">
-      {/* Tombol Pemicu Ringkas (tanpa input hex & tanpa bulatan di bawah) */}
+      {/* Tombol Pemicu Ringkas */}
       <button
         type="button"
+        onMouseDown={kompak ? (e) => e.preventDefault() : undefined}
         onClick={() => {
           setTerbuka((v) => !v);
           setInfoPipet(null);
         }}
         aria-expanded={terbuka}
-        className={`w-full h-[42px] flex items-center justify-between gap-2 rounded-xl border px-2.5 bg-white dark:bg-slate-900 transition-colors cursor-pointer ${
-          terbuka
-            ? "border-blue-500 ring-2 ring-blue-500/20"
-            : "border-slate-200 dark:border-slate-800 hover:border-blue-400"
-        }`}
+        title="Pilih warna"
+        className={
+          kompak
+            ? `inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-bold transition-colors cursor-pointer ${
+                terbuka
+                  ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs"
+                  : "text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700"
+              }`
+            : `w-full h-[42px] flex items-center justify-between gap-2 rounded-xl border px-2.5 bg-white dark:bg-slate-900 transition-colors cursor-pointer ${
+                terbuka
+                  ? "border-blue-500 ring-2 ring-blue-500/20"
+                  : "border-slate-200 dark:border-slate-800 hover:border-blue-400"
+              }`
+        }
       >
-        <span className="flex items-center gap-2 min-w-0">
+        <span className="flex items-center gap-1.5 min-w-0">
           <span
-            className="h-6 w-6 shrink-0 rounded-lg border border-slate-300/80 dark:border-slate-600 shadow-xs"
+            className={
+              kompak
+                ? "h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300/80 dark:border-slate-500 shadow-xs"
+                : "h-6 w-6 shrink-0 rounded-lg border border-slate-300/80 dark:border-slate-600 shadow-xs"
+            }
             style={{ backgroundColor: warnaTampil }}
           />
-          <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
-            Pilih Warna
+          <span className={kompak ? "text-[11px] font-bold" : "text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate"}>
+            {kompak ? "Warna" : "Pilih Warna"}
           </span>
         </span>
         <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+          className={`h-3 w-3 shrink-0 text-slate-400 transition-transform ${
             terbuka ? "rotate-180 text-blue-600" : ""
           }`}
         />
@@ -227,7 +255,10 @@ export default function PemilihWarnaSertifikat({
 
       {/* Panel Color Picker In-App (Expand di dalam aplikasi, bukan dialog OS) */}
       {terbuka && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[260px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-2xl space-y-3">
+        <div
+          onMouseDown={kompak ? (e) => e.preventDefault() : undefined}
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-[260px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-2xl space-y-3"
+        >
           {/* 1. Area Spektrum 2D (Drag & Drop Saturation/Brightness) */}
           <div
             ref={padRef}
@@ -288,7 +319,9 @@ export default function PemilihWarnaSertifikat({
                   const hBaru = Number(e.target.value);
                   setHsv((prev) => {
                     const next = { ...prev, h: hBaru };
-                    onChange(hsvKeHex(next.h, next.s, next.v));
+                    const hexBaru = hsvKeHex(next.h, next.s, next.v);
+                    setInputHex(hexBaru);
+                    onChange(hexBaru);
                     return next;
                   });
                 }}
@@ -308,7 +341,7 @@ export default function PemilihWarnaSertifikat({
             </p>
           )}
 
-          {/* 3. Baris Preset Warna Cepat + Info Warna Aktif */}
+          {/* 3. Baris Preset Warna Cepat */}
           <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-1.5">
               {PRESET_WARNA.map((hex) => {
@@ -319,6 +352,7 @@ export default function PemilihWarnaSertifikat({
                     type="button"
                     onClick={() => {
                       setHsv(hexKeHsv(hex));
+                      setInputHex(hex);
                       onChange(hex);
                     }}
                     className={`flex h-5 w-5 items-center justify-center rounded-full border transition-transform hover:scale-110 cursor-pointer ${
@@ -340,10 +374,79 @@ export default function PemilihWarnaSertifikat({
                 );
               })}
             </div>
-            <span className="text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">
-              {warnaTampil}
-            </span>
           </div>
+
+          {/* 4. Input Kode Hex Manual */}
+          <div className="flex items-center gap-2 pt-1.5 border-t border-slate-100 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 shrink-0">
+              Hex
+            </span>
+            <div className="relative flex-1 flex items-center">
+              <span
+                className="pointer-events-none absolute left-2 h-3.5 w-3.5 rounded-sm border border-slate-300/80 dark:border-slate-600"
+                style={{ backgroundColor: warnaTampil }}
+              />
+              <input
+                type="text"
+                value={inputHex}
+                maxLength={7}
+                spellCheck={false}
+                placeholder="#1E3A8A"
+                aria-label="Kode warna Hex"
+                onMouseDown={(e) => e.stopPropagation()}
+                onFocus={() => {
+                  sedangKetikHex.current = true;
+                }}
+                onChange={(e) => {
+                  const mentah = e.target.value.toUpperCase().replace(/[^#0-9A-F]/g, "");
+                  const berformat = mentah.startsWith("#") ? mentah : mentah ? `#${mentah}` : "";
+                  setInputHex(berformat);
+                  const bersih = berformat.replace("#", "");
+                  if (bersih.length === 6) {
+                    const hexValid = `#${bersih}`;
+                    setHsv(hexKeHsv(hexValid));
+                    onChange(hexValid);
+                  }
+                }}
+                onBlur={() => {
+                  sedangKetikHex.current = false;
+                  const bersih = inputHex.replace("#", "");
+                  if (bersih.length === 3) {
+                    const hexValid = `#${bersih[0]}${bersih[0]}${bersih[1]}${bersih[1]}${bersih[2]}${bersih[2]}`;
+                    setInputHex(hexValid);
+                    setHsv(hexKeHsv(hexValid));
+                    onChange(hexValid);
+                  } else if (bersih.length === 6) {
+                    const hexValid = `#${bersih}`;
+                    setInputHex(hexValid);
+                    setHsv(hexKeHsv(hexValid));
+                    onChange(hexValid);
+                  } else {
+                    setInputHex(warnaTampil);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.currentTarget.blur();
+                  }
+                }}
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 pl-7 pr-2 py-1.5 text-[11px] font-mono font-bold text-slate-800 dark:text-slate-100 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {onResetWarna && (
+            <button
+              type="button"
+              onClick={() => {
+                onResetWarna();
+                setTerbuka(false);
+              }}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 py-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              Reset ke Warna Global
+            </button>
+          )}
         </div>
       )}
     </div>

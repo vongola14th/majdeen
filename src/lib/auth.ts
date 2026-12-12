@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { buatKlienSupabaseServer } from "@/lib/supabase/server";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
+import { rapikanNamaPeserta } from "@/lib/nama";
 import type { PeranPengguna, Profil } from "@/types/database";
 
 /**
@@ -108,13 +109,14 @@ export async function sinkronkanProfilPengguna(user: User): Promise<Profil> {
   }
 
   // 3. Simpan baris profil baru (WhatsApp opsional: cukup punya nama lengkap dari Google/input)
-  const sudahAdaNama = Boolean(namaAwal && namaAwal.trim().length >= 2);
+  const namaRapi = namaAwal ? rapikanNamaPeserta(namaAwal) : null;
+  const sudahAdaNama = Boolean(namaRapi && namaRapi.trim().length >= 2);
   const { data: profilBaru, error } = await adminDb
     .from("profil")
     .insert({
       id: user.id,
       email,
-      nama_lengkap: namaAwal,
+      nama_lengkap: namaRapi || null,
       nomor_whatsapp: null,
       peran: peranAwal,
       profil_lengkap: sudahAdaNama,

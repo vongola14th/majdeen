@@ -13,13 +13,16 @@ import { ambilOriginSitus } from "@/lib/situs";
 import { buatTokenQrSertifikat } from "@/lib/sertifikat-token";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { dapatkanInfoGrade } from "@/lib/grade";
+import { rapikanNamaPeserta } from "@/lib/nama";
 import { pastikanSertifikatTerbit } from "@/lib/sertifikat-server";
 import {
   buatNamaFileSertifikat,
   ELEMEN_DEFAULT_SERTIFIKAT,
   FAKTOR_SKALA_FONT_SERTIFIKAT,
   LEBAR_PDF_SERTIFIKAT,
+  parseTeksBergayaSertifikat,
   TINGGI_PDF_SERTIFIKAT,
+  type SegmenTeksSertifikat,
 } from "@/lib/sertifikat";
 import type {
   PercobaanUjian,
@@ -316,7 +319,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 2 & 3. Selalu ambil template aktif terbaru & pastikan baris sertifikat terbit
+    // 2 & 3. Ambil pengaturan situs, template aktif terbaru, & pastikan baris sertifikat terbit
+    const pengaturanSitus = await ambilPengaturanSitusSegar();
     const { sertifikat, templateAktif } = await pastikanSertifikatTerbit(
       adminDb,
       {
@@ -328,7 +332,7 @@ export async function GET(request: NextRequest) {
         nilai: Number(percobaan.nilai) || 0,
         grade: percobaan.grade,
         waktuSelesai: percobaan.waktu_selesai,
-        namaPenyelenggara: "ArkanaCBT",
+        namaPenyelenggara: pengaturanSitus.nama_situs || "ArkanaCBT",
       }
     );
 
@@ -382,15 +386,12 @@ export async function GET(request: NextRequest) {
       terbit: sertifikat.terbit_pada || dataSertifikat.tanggal_lulus || "",
     });
     const urlVerifikasi = `${baseUrl}/verify/${tokenQr}`;
-    const [qrBuffer, pengaturanSitus] = await Promise.all([
-      QRCode.toBuffer(urlVerifikasi, {
-        margin: 1,
-        width: 480,
-        errorCorrectionLevel: "H",
-        color: { dark: "#0f172a", light: "#ffffff" },
-      }),
-      ambilPengaturanSitusSegar(),
-    ]);
+    const qrBuffer = await QRCode.toBuffer(urlVerifikasi, {
+      margin: 1,
+      width: 480,
+      errorCorrectionLevel: "H",
+      color: { dark: "#0f172a", light: "#ffffff" },
+    });
 
     // Muat ikon situs (PNG/JPG) untuk disematkan di tengah QR Code
     let logoQrBytes: Uint8Array | null = null;
@@ -455,6 +456,12 @@ export async function GET(request: NextRequest) {
           weight,
           italic,
         });
+        const mentah = el.teks_kustom || el.placeholder || "";
+        if (mentah.includes("*")) {
+          daftarFontUnik.set(`${family}:700:n`, { family, weight: 700, italic: false });
+          daftarFontUnik.set(`${family}:400:i`, { family, weight: 400, italic: true });
+          daftarFontUnik.set(`${family}:700:i`, { family, weight: 700, italic: true });
+        }
       }
       daftarFontUnik.set("Cairo:700:n", { family: "Cairo", weight: 700, italic: false });
 
@@ -477,7 +484,7 @@ export async function GET(request: NextRequest) {
           if (el.jenis === "qr_code") {
             const qrBoxSize = Math.max(
               96,
-              Math.min(240, ((el.lebar_persen || 11) / 100) * svgWidth)
+              Math.min(540, ((el.lebar_persen || 11) / 100) * svgWidth)
             );
             const pad = 12;
             const marginAman = 48;
@@ -509,18 +516,39 @@ export async function GET(request: NextRequest) {
             ${overlayLogoSvg}`;
           }
 
-          let teks = el.teks_kustom || el.placeholder || "";
-          teks = teks
-            .replace(/\{\{nama\}\}/gi, dataSertifikat.nama_peserta)
-            .replace(/\{\{judul_ujian\}\}/gi, dataSertifikat.judul_ujian)
-            .replace(/\{\{nilai\}\}/gi, String(dataSertifikat.nilai))
-            .replace(/\{\{grade\}\}/gi, teksGradeDenganArab)
-            .replace(
-              /\{\{tanggal\}\}/gi,
-              formatTanggalIndo(dataSertifikat.tanggal_lulus)
-            )
-            .replace(/\{\{kode\}\}/gi, dataSertifikat.kode_verifikasi)
-            .replace(/\{\{penyelenggara\}\}/gi, dataSertifikat.penyelenggara);
+          const teksMentah = el.teks_kustom || el.placeholder || "";
+          const baseWeightNum = normalisasiBobotFont(el.font_weight);
+          const baseBold = baseWeightNum >= 600;
+          const baseItalic = (el.font_style || "normal").toLowerCase() === "italic";
+          const warnaDefault = el.warna || "#0f172a";
+
+          const namaPesertaRapi =
+            rapikanNamaPeserta(dataSertifikat.nama_peserta) ||
+            dataSertifikat.nama_peserta;
+
+          const gantiPlaceholderSvg = (s: string) =>
+            s
+              .replace(/\{\{nama\}\}/gi, namaPesertaRapi)
+              .replace(/\{\{judul_ujian\}\}/gi, dataSertifikat.judul_ujian)
+              .replace(/\{\{nilai\}\}/gi, String(dataSertifikat.nilai))
+              .replace(/\{\{grade\}\}/gi, teksGradeDenganArab)
+              .replace(
+                /\{\{tanggal\}\}/gi,
+                formatTanggalIndo(dataSertifikat.tanggal_lulus)
+              )
+              .replace(/\{\{kode\}\}/gi, dataSertifikat.kode_verifikasi)
+              .replace(/\{\{penyelenggara\}\}/gi, dataSertifikat.penyelenggara);
+
+          const paragrafSegmen = parseTeksBergayaSertifikat(
+            teksMentah,
+            baseBold,
+            baseItalic
+          ).map((par) =>
+            par.map((seg) => ({
+              ...seg,
+              teks: gantiPlaceholderSvg(seg.teks),
+            }))
+          );
 
           const x = (el.x_persen / 100) * svgWidth;
           const y = (el.y_persen / 100) * svgHeight;
@@ -533,47 +561,83 @@ export async function GET(request: NextRequest) {
           const fontPx =
             ((el.font_size_pt * FAKTOR_SKALA_FONT_SERTIFIKAT) / LEBAR_PDF_SERTIFIKAT) *
             svgWidth;
-          const weightNum = normalisasiBobotFont(el.font_weight);
-          const fontStyle = (el.font_style || "normal").toLowerCase();
           const familyAttr = `${escapeXml(el.font_family || "Inter")}, Cairo, sans-serif`;
 
-          // Bungkus baris panjang menggunakan estimasi lebar karakter jika word_wrap aktif
+          // Bungkus baris panjang menggunakan estimasi lebar karakter sambil mempertahankan gaya per segmen
           const maksLebarPx = ((el.lebar_persen || 80) / 100) * svgWidth;
           const maksKarakterPerBaris = Math.max(
             12,
             Math.floor(maksLebarPx / (fontPx * 0.52))
           );
-          const barisList: string[] = [];
-          if (el.word_wrap !== false && teks.length > maksKarakterPerBaris) {
-            const kata = teks.split(/\s+/).filter(Boolean);
-            let baris = kata[0] || "";
-            for (let i = 1; i < kata.length; i++) {
-              if (`${baris} ${kata[i]}`.length <= maksKarakterPerBaris) {
-                baris = `${baris} ${kata[i]}`;
-              } else {
-                barisList.push(baris);
-                baris = kata[i];
+
+          const barisSegmenList: SegmenTeksSertifikat[][] = [];
+          for (const par of paragrafSegmen) {
+            if (el.word_wrap === false) {
+              barisSegmenList.push(par);
+              continue;
+            }
+            // Pecah paragraf menjadi unit kata bergaya + spasi
+            const kataUnit: SegmenTeksSertifikat[][] = [];
+            let kataAktif: SegmenTeksSertifikat[] = [];
+            for (const seg of par) {
+              const bagian = seg.teks.split(/(\s+)/);
+              for (const b of bagian) {
+                if (!b) continue;
+                if (/^\s+$/.test(b)) {
+                  if (kataAktif.length > 0) {
+                    kataUnit.push(kataAktif);
+                    kataAktif = [];
+                  }
+                } else {
+                  kataAktif.push({ ...seg, teks: b });
+                }
               }
             }
-            if (baris) barisList.push(baris);
-          } else {
-            barisList.push(teks);
+            if (kataAktif.length > 0) kataUnit.push(kataAktif);
+            if (kataUnit.length === 0) {
+              barisSegmenList.push([]);
+              continue;
+            }
+
+            let barisAktif: SegmenTeksSertifikat[] = [...kataUnit[0]];
+            let panjangBaris = kataUnit[0].reduce((a, s) => a + s.teks.length, 0);
+            for (let i = 1; i < kataUnit.length; i++) {
+              const panjangKata = kataUnit[i].reduce((a, s) => a + s.teks.length, 0);
+              if (panjangBaris + 1 + panjangKata <= maksKarakterPerBaris) {
+                const segRef = kataUnit[i][0];
+                barisAktif.push({ ...segRef, teks: " " }, ...kataUnit[i]);
+                panjangBaris += 1 + panjangKata;
+              } else {
+                barisSegmenList.push(barisAktif);
+                barisAktif = [...kataUnit[i]];
+                panjangBaris = panjangKata;
+              }
+            }
+            barisSegmenList.push(barisAktif);
           }
 
-          if (barisList.length === 1) {
-            return `<text x="${x}" y="${y}" dominant-baseline="central" text-anchor="${anchor}" font-family="${familyAttr}" font-size="${fontPx.toFixed(1)}px" font-weight="${weightNum}" font-style="${fontStyle}" fill="${el.warna || "#0f172a"}">${escapeXml(barisList[0])}</text>`;
+          const renderSpanSegmen = (segList: SegmenTeksSertifikat[]) =>
+            segList
+              .map((seg) => {
+                const w = seg.bold ? Math.max(700, baseWeightNum) : 400;
+                const st = seg.italic ? "italic" : "normal";
+                const fill = seg.warna || warnaDefault;
+                return `<tspan font-weight="${w}" font-style="${st}" fill="${escapeXml(fill)}">${escapeXml(seg.teks)}</tspan>`;
+              })
+              .join("");
+
+          if (barisSegmenList.length <= 1) {
+            return `<text x="${x}" y="${y}" dominant-baseline="central" text-anchor="${anchor}" font-family="${familyAttr}" font-size="${fontPx.toFixed(1)}px" font-weight="${baseWeightNum}" font-style="${baseItalic ? "italic" : "normal"}" fill="${escapeXml(warnaDefault)}">${renderSpanSegmen(barisSegmenList[0] || [])}</text>`;
           }
 
           const lineHeightPx = fontPx * 1.25;
-          const startY = y - ((barisList.length - 1) * lineHeightPx) / 2;
-          const tspans = barisList
+          const startY = y - ((barisSegmenList.length - 1) * lineHeightPx) / 2;
+          return barisSegmenList
             .map(
-              (b, idx) =>
-                `<tspan x="${x}" y="${(startY + idx * lineHeightPx).toFixed(1)}" dominant-baseline="central">${escapeXml(b)}</tspan>`
+              (segList, idx) =>
+                `<text x="${x}" y="${(startY + idx * lineHeightPx).toFixed(1)}" dominant-baseline="central" text-anchor="${anchor}" font-family="${familyAttr}" font-size="${fontPx.toFixed(1)}px" font-weight="${baseWeightNum}" font-style="${baseItalic ? "italic" : "normal"}" fill="${escapeXml(warnaDefault)}">${renderSpanSegmen(segList)}</text>`
             )
-            .join("");
-
-          return `<text text-anchor="${anchor}" font-family="${familyAttr}" font-size="${fontPx.toFixed(1)}px" font-weight="${weightNum}" font-style="${fontStyle}" fill="${el.warna || "#0f172a"}">${tspans}</text>`;
+            .join("\n");
         })
         .join("\n");
 
@@ -751,7 +815,7 @@ export async function GET(request: NextRequest) {
         // Ukuran kotak QR proporsional dengan lebar_persen (serupa Preview Canvas)
         const qrBoxSize = Math.max(
           46,
-          Math.min(115, ((el.lebar_persen || 11) / 100) * PAGE_WIDTH)
+          Math.min(260, ((el.lebar_persen || 11) / 100) * PAGE_WIDTH)
         );
         const paddingQr = 6;
         const marginAman = 24;
@@ -808,95 +872,211 @@ export async function GET(request: NextRequest) {
           });
         }
       } else {
-        // Teks Elemen
-        let teks = el.teks_kustom || el.placeholder || "";
-        teks = teks
-          .replace(/\{\{nama\}\}/gi, dataSertifikat.nama_peserta)
-          .replace(/\{\{judul_ujian\}\}/gi, dataSertifikat.judul_ujian)
-          .replace(/\{\{nilai\}\}/gi, String(dataSertifikat.nilai))
-          .replace(
-            /\{\{grade\}\}/gi,
-            fontArab ? teksGradeDenganArab : teksGradeLatinFallback
-          )
-          .replace(
-            /\{\{tanggal\}\}/gi,
-            formatTanggalIndo(dataSertifikat.tanggal_lulus)
-          )
-          .replace(/\{\{kode\}\}/gi, dataSertifikat.kode_verifikasi)
-          .replace(/\{\{penyelenggara\}\}/gi, dataSertifikat.penyelenggara);
+        // Teks Elemen (mendukung inline **bold**, *italic*, [color=#HEX]...[/color], & baris baru)
+        const teksMentah = el.teks_kustom || el.placeholder || "";
+        const baseWeightNum = normalisasiBobotFont(el.font_weight);
+        const baseBold = baseWeightNum >= 600;
+        const baseItalic = (el.font_style || "normal").toLowerCase() === "italic";
+        const family = el.font_family || "Inter";
 
-        const fontPakai = await muatFontElemen(
-          el.font_family || "Inter",
-          el.font_weight,
-          el.font_style
+        const namaPesertaRapi =
+          rapikanNamaPeserta(dataSertifikat.nama_peserta) ||
+          dataSertifikat.nama_peserta;
+
+        const gantiPlaceholderPdf = (s: string) => {
+          let hasil = s
+            .replace(/\{\{nama\}\}/gi, namaPesertaRapi)
+            .replace(/\{\{judul_ujian\}\}/gi, dataSertifikat.judul_ujian)
+            .replace(/\{\{nilai\}\}/gi, String(dataSertifikat.nilai))
+            .replace(
+              /\{\{grade\}\}/gi,
+              fontArab ? teksGradeDenganArab : teksGradeLatinFallback
+            )
+            .replace(
+              /\{\{tanggal\}\}/gi,
+              formatTanggalIndo(dataSertifikat.tanggal_lulus)
+            )
+            .replace(/\{\{kode\}\}/gi, dataSertifikat.kode_verifikasi)
+            .replace(/\{\{penyelenggara\}\}/gi, dataSertifikat.penyelenggara);
+          if (!fontArab && REGEX_ARAB.test(hasil)) {
+            hasil = bersihkanTeksWinAnsi(hasil);
+          }
+          return hasil;
+        };
+
+        const paragrafSegmen = parseTeksBergayaSertifikat(
+          teksMentah,
+          baseBold,
+          baseItalic
+        ).map((par) =>
+          par
+            .map((seg) => ({
+              ...seg,
+              teks: gantiPlaceholderPdf(seg.teks),
+            }))
+            .filter((seg) => seg.teks.length > 0)
         );
 
-        // Jika fontArab gagal dimuat, bersihkan karakter non-WinAnsi agar tidak crash
-        if (!fontArab && REGEX_ARAB.test(teks)) {
-          teks = bersihkanTeksWinAnsi(teks);
-        }
-        if (!teks.trim()) continue;
+        const adaIsi = paragrafSegmen.some((par) =>
+          par.some((seg) => seg.teks.trim().length > 0)
+        );
+        if (!adaIsi) continue;
 
         const ukuranFont = Math.max(
           8,
           el.font_size_pt * FAKTOR_SKALA_FONT_SERTIFIKAT
         );
         const maksLebar = ((el.lebar_persen || 80) / 100) * PAGE_WIDTH;
-        const barisList = bungkusTeksBaris(
-          teks,
-          maksLebar,
-          ukuranFont,
-          fontPakai,
-          fontArab,
-          el.word_wrap !== false
-        );
+        const warnaGlobal = hexToRgb(el.warna || "#0f172a");
+
+        // Muat font untuk setiap kombinasi bold/italic yang dipakai elemen ini
+        const fontVarianMap = new Map<string, PDFFont>();
+        const ambilFontSegmen = async (bold: boolean, italic: boolean) => {
+          const kunci = `${bold ? "b" : "n"}:${italic ? "i" : "n"}`;
+          const ada = fontVarianMap.get(kunci);
+          if (ada) return ada;
+          const wStr = bold
+            ? baseWeightNum >= 700
+              ? String(baseWeightNum)
+              : "bold"
+            : "normal";
+          const f = await muatFontElemen(family, wStr, italic ? "italic" : "normal");
+          fontVarianMap.set(kunci, f);
+          return f;
+        };
+
+        for (const par of paragrafSegmen) {
+          for (const seg of par) {
+            await ambilFontSegmen(seg.bold, seg.italic);
+          }
+        }
+        const fontDefault = await ambilFontSegmen(baseBold, baseItalic);
+
+        interface PotonganPdf {
+          teks: string;
+          font: PDFFont;
+          warna: ReturnType<typeof rgb>;
+          lebar: number;
+        }
+
+        const buatPotongan = (seg: SegmenTeksSertifikat, teks: string): PotonganPdf => {
+          const kunci = `${seg.bold ? "b" : "n"}:${seg.italic ? "i" : "n"}`;
+          const font = fontVarianMap.get(kunci) || fontDefault;
+          const warna = seg.warna ? hexToRgb(seg.warna) : warnaGlobal;
+          const lebar = ukurLebarBaris(teks, ukuranFont, font, fontArab);
+          return { teks, font, warna, lebar };
+        };
+
+        const barisPotonganList: PotonganPdf[][] = [];
+        for (const par of paragrafSegmen) {
+          if (par.length === 0) {
+            barisPotonganList.push([]);
+            continue;
+          }
+
+          if (el.word_wrap === false || maksLebar <= 0) {
+            barisPotonganList.push(par.map((seg) => buatPotongan(seg, seg.teks)));
+            continue;
+          }
+
+          // Pecah paragraf menjadi unit kata bergaya (potongan tanpa spasi yang menempel dihitung 1 kata)
+          const kataList: PotonganPdf[][] = [];
+          let kataAktif: PotonganPdf[] = [];
+          for (const seg of par) {
+            const bagian = seg.teks.split(/(\s+)/);
+            for (const b of bagian) {
+              if (!b) continue;
+              if (/^\s+$/.test(b)) {
+                if (kataAktif.length > 0) {
+                  kataList.push(kataAktif);
+                  kataAktif = [];
+                }
+              } else {
+                kataAktif.push(buatPotongan(seg, b));
+              }
+            }
+          }
+          if (kataAktif.length > 0) kataList.push(kataAktif);
+          if (kataList.length === 0) {
+            barisPotonganList.push([]);
+            continue;
+          }
+
+          let barisAktif: PotonganPdf[] = [...kataList[0]];
+          let lebarBarisAktif = kataList[0].reduce((a, p) => a + p.lebar, 0);
+
+          for (let i = 1; i < kataList.length; i++) {
+            const kata = kataList[i];
+            const fontSpasi = kata[0].font;
+            const lebarSpasi = fontSpasi.widthOfTextAtSize(" ", ukuranFont);
+            const lebarKata = kata.reduce((a, p) => a + p.lebar, 0);
+
+            if (lebarBarisAktif + lebarSpasi + lebarKata <= maksLebar) {
+              barisAktif.push({
+                teks: " ",
+                font: fontSpasi,
+                warna: kata[0].warna,
+                lebar: lebarSpasi,
+              });
+              barisAktif.push(...kata);
+              lebarBarisAktif += lebarSpasi + lebarKata;
+            } else {
+              barisPotonganList.push(barisAktif);
+              barisAktif = [...kata];
+              lebarBarisAktif = lebarKata;
+            }
+          }
+          barisPotonganList.push(barisAktif);
+        }
 
         const lineHeight = ukuranFont * 1.25;
-        const totalTinggiBlok = barisList.length * lineHeight;
+        const totalTinggiBlok = barisPotonganList.length * lineHeight;
         const pusatY = ((100 - el.y_persen) / 100) * PAGE_HEIGHT;
         // Baseline baris pertama agar seluruh blok teks terpusat secara vertikal di pusatY
         const baselinePertama =
           pusatY + totalTinggiBlok / 2 - lineHeight + ukuranFont * 0.25;
 
         const titikX = (el.x_persen / 100) * PAGE_WIDTH;
-        const warnaTeks = hexToRgb(el.warna || "#0f172a");
 
-        barisList.forEach((baris, idxBaris) => {
-          const lebarBaris = ukurLebarBaris(baris, ukuranFont, fontPakai, fontArab);
+        barisPotonganList.forEach((barisPotongan, idxBaris) => {
+          if (barisPotongan.length === 0) return;
+          const totalLebarBaris = barisPotongan.reduce((a, p) => a + p.lebar, 0);
           let drawX = titikX;
           if (el.text_align === "center") {
-            drawX = titikX - lebarBaris / 2;
+            drawX = titikX - totalLebarBaris / 2;
           } else if (el.text_align === "right") {
-            drawX = titikX - lebarBaris;
+            drawX = titikX - totalLebarBaris;
           }
           drawX = Math.max(16, drawX);
           const drawY = Math.max(12, baselinePertama - idxBaris * lineHeight);
 
-          if (!fontArab || !REGEX_ARAB.test(baris)) {
-            page.drawText(baris, {
-              x: drawX,
-              y: drawY,
-              size: ukuranFont,
-              font: fontPakai,
-              color: warnaTeks,
-            });
-          } else {
-            // Gambar campuran segmen Latin + Arab secara berurutan
-            let kursorX = drawX;
-            for (const seg of pecahSegmenArab(baris)) {
-              const f = seg.arab ? fontArab : fontPakai;
-              // Hapus harakat kombinasi di PDF karena pdf-lib tidak menerapkan GPOS mark offset
-              const teksGambar = seg.arab
-                ? seg.teks.replace(/[\u064B-\u065F\u0670]/g, "")
-                : seg.teks;
-              page.drawText(teksGambar, {
+          let kursorX = drawX;
+          for (const pot of barisPotongan) {
+            if (!fontArab || !REGEX_ARAB.test(pot.teks)) {
+              page.drawText(pot.teks, {
                 x: kursorX,
                 y: drawY,
                 size: ukuranFont,
-                font: f,
-                color: warnaTeks,
+                font: pot.font,
+                color: pot.warna,
               });
-              kursorX += f.widthOfTextAtSize(teksGambar, ukuranFont);
+              kursorX += pot.lebar;
+            } else {
+              for (const seg of pecahSegmenArab(pot.teks)) {
+                const f = seg.arab ? fontArab : pot.font;
+                // Hapus harakat kombinasi di PDF karena pdf-lib tidak menerapkan GPOS mark offset
+                const teksGambar = seg.arab
+                  ? seg.teks.replace(/[\u064B-\u065F\u0670]/g, "")
+                  : seg.teks;
+                page.drawText(teksGambar, {
+                  x: kursorX,
+                  y: drawY,
+                  size: ukuranFont,
+                  font: f,
+                  color: pot.warna,
+                });
+                kursorX += f.widthOfTextAtSize(teksGambar, ukuranFont);
+              }
             }
           }
         });
