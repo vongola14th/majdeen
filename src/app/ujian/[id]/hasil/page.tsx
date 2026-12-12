@@ -198,6 +198,7 @@ export default async function HasilUjianPage({
 
   const nilaiKelulusan = ujian.nilai_kelulusan ?? 70;
   const adalahLulus = percobaan.lulus;
+  const bolehSertifikat = adalahLulus && Boolean(ujian.aktif_sertifikat);
   const infoGrade = dapatkanInfoGrade(percobaan.grade);
 
   // 6. Ambil pesan peserta yang sudah pernah dikirim untuk percobaan ini (graceful jika migrasi belum dijalankan)
@@ -366,7 +367,7 @@ export default async function HasilUjianPage({
             </Link>
 
             <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-              {adalahLulus && (
+              {bolehSertifikat && (
                 <a
                   href={`/api/sertifikat/unduh?percobaan_id=${percobaan.id}&format=pdf`}
                   download={buatNamaFileSertifikat(
@@ -384,7 +385,7 @@ export default async function HasilUjianPage({
               {bolehUlang && ujian.status === "terbit" && (
                 <Link
                   href={`/ujian/${ujian.id}/persiapan`}
-                  className={`${!adalahLulus ? "col-span-2" : ""
+                  className={`${!bolehSertifikat ? "col-span-2" : ""
                     } min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-blue-600/25 hover:bg-blue-500 transition-all active:scale-[0.98]`}
                 >
                   <RotateCcw className="h-4 w-4 shrink-0" />

@@ -23,6 +23,8 @@ import {
   Redo2,
   Pipette,
   X,
+  Image as ImageIcon,
+  RotateCcw,
 } from "lucide-react";
 import PemilihWarnaSertifikat from "@/components/PemilihWarnaSertifikat";
 import type {
@@ -88,6 +90,7 @@ export default function DesainerSertifikat({
   // Sumber data pratinjau: dummy atau data peserta lulus asli
   const [sumberData, setSumberData] = useState<"dummy" | string>("dummy");
   const [sedangSimpan, setSedangSimpan] = useState(false);
+  const [sedangUnggahLatar, setSedangUnggahLatar] = useState(false);
   const [pesanSukses, setPesanSukses] = useState<string | null>(null);
   const [pesanError, setPesanError] = useState<string | null>(null);
 
@@ -303,6 +306,9 @@ export default function DesainerSertifikat({
         body: JSON.stringify({
           id: template.id,
           nama: template.nama,
+          latar_path: template.latar_path,
+          lebar_asli: template.lebar_asli,
+          tinggi_asli: template.tinggi_asli,
           elemen_json: template.elemen_json,
         }),
       });
@@ -366,6 +372,139 @@ export default function DesainerSertifikat({
     setTimeout(() => {
       canvasRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 60);
+  };
+
+  const tanganiUnggahLatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setPesanError(null);
+    setPesanSukses(null);
+
+    if (!file.type.startsWith("image/")) {
+      setPesanError("Berkas harus berupa gambar (PNG, JPG, atau WebP).");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setPesanError("Ukuran file terlalu besar (maksimal 10 MB sebelum optimasi).");
+      return;
+    }
+
+    setSedangUnggahLatar(true);
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () =>
+          reject(new Error("File gambar rusak atau formatnya tidak didukung browser."));
+        el.src = objectUrl;
+      }).finally(() => {
+        URL.revokeObjectURL(objectUrl);
+      });
+
+      const wAsli = img.naturalWidth || img.width;
+      const hAsli = img.naturalHeight || img.height;
+
+      if (wAsli < 800 || hAsli < 500) {
+        throw new Error(
+          `Resolusi gambar terlalu kecil (${wAsli}×${hAsli} px). Minimal 800×500 px (rekomendasi A4 Landscape 1754×1240 px) agar hasil cetak tidak buram.`
+        );
+      }
+
+      if (hAsli > wAsli) {
+        throw new Error(
+          `Gambar berorientasi Portrait (${wAsli}×${hAsli} px). Desain sertifikat wajib Landscape (mendatar, rekomendasi 1754×1240 px).`
+        );
+      }
+
+      // Normalkan ke canvas A4 Landscape 1754×1240 (cover center-crop + latar putih untuk PNG transparan)
+      // agar 100% WYSIWYG antara canvas editor & hasil cetak PDF, serta kompatibel dengan pdf-lib embedJpg.
+      const TARGET_W = 1754;
+      const TARGET_H = 1240;
+      const offscreen = document.createElement("canvas");
+      offscreen.width = TARGET_W;
+      offscreen.height = TARGET_H;
+      const ctx = offscreen.getContext("2d");
+      if (!ctx) throw new Error("Browser tidak mendukung pemrosesan canvas gambar.");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, TARGET_W, TARGET_H);
+
+      const rasioTarget = TARGET_W / TARGET_H;
+      const rasioAsli = wAsli / hAsli;
+      let sx = 0,
+        sy = 0,
+        sw = wAsli,
+        sh = hAsli;
+      if (rasioAsli > rasioTarget) {
+        sw = hAsli * rasioTarget;
+        sx = (wAsli - sw) / 2;
+      } else {
+        sh = wAsli / rasioTarget;
+        sy = (hAsli - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, TARGET_W, TARGET_H);
+
+      let blobHasil = await new Promise<Blob | null>((resolve) =>
+        offscreen.toBlob((b) => resolve(b), "image/jpeg", 0.9)
+      );
+      if (blobHasil && blobHasil.size > 1.8 * 1024 * 1024) {
+        blobHasil = await new Promise<Blob | null>((resolve) =>
+          offscreen.toBlob((b) => resolve(b), "image/jpeg", 0.8)
+        );
+      }
+      if (!blobHasil) {
+        throw new Error("Gagal mengonversi gambar desain sertifikat.");
+      }
+
+      const fd = new FormData();
+      fd.append(
+        "file",
+        new File([blobHasil], "desain-sertifikat-a4.jpg", { type: "image/jpeg" })
+      );
+
+      const res = await fetch("/api/admin/template-sertifikat/latar", {
+        method: "POST",
+        body: fd,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Gagal mengunggah desain latar.");
+      }
+
+      setTemplate((prev) => ({
+        ...prev,
+        latar_path: json.url,
+        lebar_asli: TARGET_W,
+        tinggi_asli: TARGET_H,
+      }));
+      const selisihRasio = Math.abs(rasioAsli - rasioTarget) / rasioTarget;
+      setPesanSukses(
+        selisihRasio > 0.12
+          ? `Latar terpasang & otomatis disesuaikan ke A4 Landscape (${json.ukuran_kb} KB). Klik "Simpan Desain" untuk menerapkannya.`
+          : `Desain latar berhasil diunggah (${json.ukuran_kb} KB). Klik "Simpan Desain" untuk menerapkannya.`
+      );
+    } catch (err: unknown) {
+      setPesanError(
+        err instanceof Error ? err.message : "Gagal memproses desain latar."
+      );
+    } finally {
+      setSedangUnggahLatar(false);
+    }
+  };
+
+  const tanganiResetLatarBawaan = () => {
+    setTemplate((prev) => ({
+      ...prev,
+      latar_path: "/sertifikat-dummy.png",
+      lebar_asli: 1754,
+      tinggi_asli: 1240,
+    }));
+    setPesanSukses(
+      'Latar dikembalikan ke desain bawaan. Klik "Simpan Desain" untuk menyimpan perubahan.'
+    );
   };
 
   const tanganiTapPipetCanvas = async (
@@ -469,6 +608,40 @@ export default function DesainerSertifikat({
             <Plus className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <span>Tambah Teks</span>
           </button>
+
+          {/* Ganti / Reset Latar Desain Sendiri */}
+          <label
+            title="Unggah desain latar sendiri (PNG/JPG/WebP, Landscape A4)"
+            className={`inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all cursor-pointer ${
+              sedangUnggahLatar ? "opacity-60 pointer-events-none" : ""
+            }`}
+          >
+            {sedangUnggahLatar ? (
+              <RefreshCw className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />
+            ) : (
+              <ImageIcon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            )}
+            <span>{sedangUnggahLatar ? "Mengunggah..." : "Ganti Latar"}</span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={sedangUnggahLatar}
+              onChange={tanganiUnggahLatar}
+              className="hidden"
+            />
+          </label>
+
+          {template.latar_path && template.latar_path !== "/sertifikat-dummy.png" && (
+            <button
+              type="button"
+              onClick={tanganiResetLatarBawaan}
+              title="Kembalikan ke latar sertifikat bawaan"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/40 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Reset Latar</span>
+            </button>
+          )}
 
           {/* Tombol Undo & Redo */}
           <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 p-0.5">

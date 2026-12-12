@@ -19,11 +19,11 @@ export default async function SertifikatPage() {
 
   const adminDb = buatKlienSupabaseAdmin();
 
-  // 0. Sinkronkan percobaan lulus yang belum punya baris sertifikat (mis. dari ujian sebelumnya)
+  // 0. Sinkronkan percobaan lulus yang belum punya baris sertifikat (khusus ujian yang mengaktifkan sertifikat)
   const [{ data: percobaanLulus }, { data: sertifikatAwal }] = await Promise.all([
     adminDb
       .from("percobaan_ujian")
-      .select("id, ujian_id, nilai, grade, waktu_selesai, ujian:ujian_id(judul)")
+      .select("id, ujian_id, nilai, grade, waktu_selesai, ujian:ujian_id(judul, aktif_sertifikat)")
       .eq("peserta_id", profil.id)
       .eq("lulus", true)
       .neq("status", "dianulir"),
@@ -37,7 +37,7 @@ export default async function SertifikatPage() {
     (sertifikatAwal || []).map((s: { percobaan_id: string }) => s.percobaan_id)
   );
   const perluTerbit = (percobaanLulus || []).filter(
-    (p: { id: string }) => !setSudahAda.has(p.id)
+    (p: any) => !setSudahAda.has(p.id) && Boolean(p.ujian?.aktif_sertifikat)
   );
   if (perluTerbit.length > 0) {
     await Promise.all(
@@ -57,17 +57,19 @@ export default async function SertifikatPage() {
     );
   }
 
-  // 1. Ambil sertifikat peserta yang berstatus 'valid'
+  // 1. Ambil sertifikat peserta yang berstatus 'valid' & ujiannya masih mengaktifkan sertifikat
   const { data: certsRaw } = await adminDb
     .from("sertifikat")
     .select(
-      "id, kode_verifikasi, percobaan_id, ujian_id, terbit_pada, status, ujian:ujian_id(judul), percobaan:percobaan_id(nilai, grade)"
+      "id, kode_verifikasi, percobaan_id, ujian_id, terbit_pada, status, ujian:ujian_id(judul, aktif_sertifikat), percobaan:percobaan_id(nilai, grade)"
     )
     .eq("peserta_id", profil.id)
     .eq("status", "valid")
     .order("terbit_pada", { ascending: false });
 
-  const daftarSertifikat: ItemSertifikat[] = (certsRaw || []).map((c: any) => ({
+  const daftarSertifikat: ItemSertifikat[] = (certsRaw || [])
+    .filter((c: any) => Boolean(c.ujian?.aktif_sertifikat))
+    .map((c: any) => ({
     id: c.id,
     kode_verifikasi: c.kode_verifikasi,
     percobaan_id: c.percobaan_id,

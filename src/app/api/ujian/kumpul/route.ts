@@ -202,8 +202,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 7. Terbitkan sertifikat otomatis segera setelah peserta dinyatakan lulus
-    if (lulus) {
+    // 7. Terbitkan sertifikat otomatis hanya jika lulus DAN sertifikat aktif pada ujian ini
+    if (lulus && Boolean(ujian?.aktif_sertifikat)) {
       try {
         await pastikanSertifikatTerbit(adminDb, {
           percobaanId: percobaanUpdated.id,

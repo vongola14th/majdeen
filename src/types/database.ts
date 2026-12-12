@@ -149,6 +149,7 @@ export interface Ujian {
   jadwal_selesai: string | null;
   tampilkan_pembahasan: TampilkanPembahasan;
   batas_pelanggaran: number;
+  aktif_sertifikat?: boolean;
   aktif_pesan_peserta?: boolean;
   prompt_pesan_peserta?: string | null;
   status: StatusUjian;

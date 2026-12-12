@@ -97,6 +97,10 @@ function validasiPayloadUjian(body: Record<string, unknown>) {
     return { error: "Pengaturan tampilkan pembahasan tidak valid." };
   }
 
+  const aktifSertifikat =
+    body.aktif_sertifikat !== undefined
+      ? Boolean(body.aktif_sertifikat)
+      : false;
   const aktifPesanPeserta =
     body.aktif_pesan_peserta !== undefined
       ? Boolean(body.aktif_pesan_peserta)
@@ -129,6 +133,7 @@ function validasiPayloadUjian(body: Record<string, unknown>) {
       jadwal_selesai: jadwalSelesai,
       tampilkan_pembahasan: tampilkanPembahasan,
       batas_pelanggaran: batasPelanggaran,
+      aktif_sertifikat: aktifSertifikat,
       aktif_pesan_peserta: aktifPesanPeserta,
       prompt_pesan_peserta: promptPesanPeserta,
       status,

@@ -29,7 +29,7 @@ export default async function DaftarUjianPage() {
       adminDb
         .from("percobaan_ujian")
         .select(
-          "id, ujian_id, status, nilai, grade, lulus, jumlah_benar, total_soal, durasi_detik, waktu_mulai, waktu_selesai, created_at, ujian:ujian_id(judul, nilai_kelulusan), sertifikat:sertifikat(id, status)"
+          "id, ujian_id, status, nilai, grade, lulus, jumlah_benar, total_soal, durasi_detik, waktu_mulai, waktu_selesai, created_at, ujian:ujian_id(judul, nilai_kelulusan, aktif_sertifikat), sertifikat:sertifikat(id, status)"
         )
         .eq("peserta_id", profil.id)
         .order("created_at", { ascending: false }),
@@ -65,18 +65,23 @@ export default async function DaftarUjianPage() {
       durasi_detik: r.durasi_detik || null,
       waktu_mulai: r.waktu_mulai,
       waktu_selesai: r.waktu_selesai,
-      sertifikat_id: cert?.status === "valid" ? cert.id : null,
+      sertifikat_id:
+        cert?.status === "valid" && Boolean(r.ujian?.aktif_sertifikat)
+          ? cert.id
+          : null,
     };
   });
 
-  // 3. Ambil jumlah sertifikat peserta
-  const { count: hitungSertifikat } = await adminDb
+  // 3. Ambil jumlah sertifikat peserta (hanya dari ujian yang mengaktifkan sertifikat)
+  const { data: daftarCertValid } = await adminDb
     .from("sertifikat")
-    .select("*", { count: "exact", head: true })
+    .select("id, ujian:ujian_id(aktif_sertifikat)")
     .eq("peserta_id", profil.id)
     .eq("status", "valid");
 
-  const totalSertifikatPeserta = hitungSertifikat || 0;
+  const totalSertifikatPeserta = (daftarCertValid || []).filter((c: any) =>
+    Boolean(c.ujian?.aktif_sertifikat)
+  ).length;
 
   // 4. Hitung jumlah soal aktif per ulangan
   const { data: soalAktifList } = await adminDb

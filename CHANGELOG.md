@@ -2,6 +2,12 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.1.2] - 2026-12-12
+### Fitur Baru & Perbaikan
+- **Saklar Sertifikat ON/OFF per Ujian (`0012_sertifikat_per_ujian.sql`):** Admin kini dapat mengatur apakah sertifikat aktif per ujian (ujian lama otomatis **ON**, sedangkan ujian baru bawaannya **OFF**). Jika sertifikat OFF, peserta hanya melihat nilai tanpa tombol unduh/kartu sertifikat (termasuk di `/ujian`, `/ujian/[id]/hasil`, `/sertifikat`, dan `/api/sertifikat/unduh`), sementara *Uji PDF Real* di panel Admin tetap berfungsi.
+- **Unggah Desain Latar Sertifikat Kustom:** Menambahkan fitur unggah latar sertifikat sendiri di Desainer Sertifikat (`/api/admin/template-sertifikat/latar`) lengkap dengan guardrail orientasi *landscape* A4 (`1754×1240`), validasi *magic-bytes* PNG/JPEG maks 2 MB, tombol *Ganti Latar* & *Reset Latar*, serta penyimpanan `latar_path` dan dimensi asli agar tidak kembali ke bawaan.
+- **Perapihan Countdown Pembahasan & UI Portal:** Merapikan layout kartu `CountdownPembahasan` di mobile dan desktop agar simetris 4 kolom + pill jadwal 1 baris WIB, menyamakan tombol *Mulai* ujian terjadwal dengan ikon jam, memperbaiki favicon Admin & Peserta (menghapus `favicon.ico` usang & SVG berbasis PNG), serta membatasi pop-up pengumuman mode *"selalu"* agar hanya tampil 1× per sesi buka aplikasi.
+
 ## [v1.1.1] - 2026-12-11
 ### Peningkatan UI/UX & Perbaikan
 - **Header Sub-Menu Admin & Peserta Seragam & Ringkas:** Menyeragamkan seluruh sub-menu Admin dan halaman konten Peserta (`/pengumuman`, `/leaderboard`, `/sertifikat`) menggunakan komponen `HeaderHalamanAdmin` (*glass-card* + *badge pill* ringkas), merapikan judul (*Ujian & Soal*, *Ubah Tampilan Sertifikat*), serta mengganti diksi *"Kritik & Saran"* menjadi **Masukan**.

@@ -308,6 +308,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Validasi saklar sertifikat pada ujian (kecuali staf yang sedang Uji PDF Real di desainer)
+    if (!adalahStaf && !percobaan.ujian?.aktif_sertifikat) {
+      return new Response(
+        "Sertifikat kelulusan tidak diaktifkan untuk ujian ini.",
+        { status: 403 }
+      );
+    }
+
     // 2 & 3. Selalu ambil template aktif terbaru & pastikan baris sertifikat terbit
     const { sertifikat, templateAktif } = await pastikanSertifikatTerbit(
       adminDb,
