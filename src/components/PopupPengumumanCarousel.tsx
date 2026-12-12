@@ -22,8 +22,37 @@ import {
 import type { Pengumuman } from "@/types/database";
 
 const KUNCI_STORAGE = "arkana_popup_dilihat_v1";
+const KUNCI_SESSION_STORAGE = "arkana_popup_sesi_v1";
 const BATAS_RETENSI_MS = 90 * 24 * 60 * 60 * 1000;
 const SATU_HARI_MS = 24 * 60 * 60 * 1000;
+
+function bacaRiwayatSesi(): Set<string> {
+  try {
+    const raw = window.sessionStorage.getItem(KUNCI_SESSION_STORAGE);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((v): v is string => typeof v === "string"))
+      : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function simpanRiwayatSesi(ids: string[]) {
+  try {
+    const sesi = bacaRiwayatSesi();
+    for (const id of ids) {
+      sesi.add(id);
+    }
+    window.sessionStorage.setItem(
+      KUNCI_SESSION_STORAGE,
+      JSON.stringify(Array.from(sesi))
+    );
+  } catch {
+    // Abaikan jika sessionStorage diblokir
+  }
+}
 
 function bacaRiwayatPopup(): Record<string, number> {
   try {
@@ -108,9 +137,13 @@ export default function PopupPengumumanCarousel({
     if (kandidat.length === 0) return;
 
     const riwayat = bacaRiwayatPopup();
+    const riwayatSesi = bacaRiwayatSesi();
     const sekarang = Date.now();
     const perluTampil = kandidat.filter((p) => {
-      if (p.frekuensi_popup === "selalu") return true;
+      if (p.frekuensi_popup === "selalu") {
+        // Muncul 1x per sesi buka aplikasi (tidak muncul berulang saat bolak-balik menu)
+        return !riwayatSesi.has(p.id);
+      }
       const terakhir = riwayat[p.id];
       if (!terakhir) return true;
       if (p.frekuensi_popup === "harian") {
@@ -133,7 +166,9 @@ export default function PopupPengumumanCarousel({
   if (typeof document === "undefined") return null;
 
   const tutupPopup = () => {
-    simpanRiwayatPopup(itemPopup.map((i) => i.id));
+    const semuaId = itemPopup.map((i) => i.id);
+    simpanRiwayatPopup(semuaId);
+    simpanRiwayatSesi(semuaId);
     setTerbuka(false);
   };
 
