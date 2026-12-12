@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEditor, EditorContent, type JSONContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle } from "@tiptap/extension-text-style";
@@ -161,6 +161,27 @@ export default function EditorTeksSertifikat({
   const nilaiTerakhirRef = useRef<string>(nilai);
   const sedangSyncEksternalRef = useRef(false);
   const seleksiTerakhirRef = useRef<{ from: number; to: number }>({ from: 0, to: 0 });
+  const [statusToolbar, setStatusToolbar] = useState<{
+    bold: boolean;
+    italic: boolean;
+    warna?: string;
+  }>({ bold: false, italic: false, warna: undefined });
+
+  const sinkronkanStatusToolbar = (ed: {
+    isActive: (name: string) => boolean;
+    getAttributes: (name: string) => Record<string, unknown>;
+  }) => {
+    const bold = ed.isActive("bold");
+    const italic = ed.isActive("italic");
+    const warna = normalisasiWarnaKeHex(
+      ed.getAttributes("textStyle")?.color as string | undefined
+    );
+    setStatusToolbar((prev) =>
+      prev.bold === bold && prev.italic === italic && prev.warna === warna
+        ? prev
+        : { bold, italic, warna }
+    );
+  };
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -188,13 +209,18 @@ export default function EditorTeksSertifikat({
           "min-h-[96px] max-h-[220px] overflow-y-auto w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs leading-relaxed text-slate-900 dark:text-white focus:border-[#2563eb] focus:outline-none [&>p]:m-0 [&>p+p]:mt-1",
       },
     },
+    onCreate({ editor: ed }) {
+      sinkronkanStatusToolbar(ed);
+    },
     onSelectionUpdate({ editor: ed }) {
       const { from, to } = ed.state.selection;
       if (to > from) {
         seleksiTerakhirRef.current = { from, to };
       }
+      sinkronkanStatusToolbar(ed);
     },
     onUpdate({ editor: ed }) {
+      sinkronkanStatusToolbar(ed);
       if (sedangSyncEksternalRef.current) return;
       const markupBaru = jsonTipTapKeMarkup(ed.getJSON());
       if (markupBaru !== nilaiTerakhirRef.current) {
@@ -214,11 +240,9 @@ export default function EditorTeksSertifikat({
     sedangSyncEksternalRef.current = false;
   }, [nilai, editor]);
 
-  const boldAktif = editor?.isActive("bold") ?? false;
-  const italicAktif = editor?.isActive("italic") ?? false;
-  const warnaInlineSaatIni = normalisasiWarnaKeHex(
-    editor?.getAttributes("textStyle")?.color as string | undefined
-  );
+  const boldAktif = statusToolbar.bold;
+  const italicAktif = statusToolbar.italic;
+  const warnaInlineSaatIni = statusToolbar.warna;
 
   return (
     <div>

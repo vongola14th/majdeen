@@ -153,6 +153,24 @@ export function parseTeksBergayaSertifikat(
         }
       }
 
+      // Bold + Italic bersamaan: ***
+      if (
+        paragraf[i] === "*" &&
+        paragraf[i + 1] === "*" &&
+        paragraf[i + 2] === "*"
+      ) {
+        const sedangTutupKeduanya =
+          boldAktif !== baseBold && italicAktif !== baseItalic;
+        const adaPenutupKeduanya = paragraf.indexOf("***", i + 3) !== -1;
+        if (sedangTutupKeduanya || adaPenutupKeduanya) {
+          flush();
+          boldAktif = !boldAktif;
+          italicAktif = !italicAktif;
+          i += 3;
+          continue;
+        }
+      }
+
       // Bold: **
       if (paragraf[i] === "*" && paragraf[i + 1] === "*") {
         const sedangTutup = boldAktif !== baseBold;
@@ -171,9 +189,18 @@ export function parseTeksBergayaSertifikat(
         let adaPenutup = false;
         if (!sedangTutup) {
           for (let j = i + 1; j < paragraf.length; j++) {
-            if (paragraf[j] === "*" && paragraf[j - 1] !== "*" && paragraf[j + 1] !== "*") {
-              adaPenutup = true;
-              break;
+            if (paragraf[j] === "*") {
+              const kiriBintang = paragraf[j - 1] === "*";
+              const kananBintang = paragraf[j + 1] === "*";
+              const tigaBintang =
+                paragraf[j + 1] === "*" && paragraf[j + 2] === "*";
+              if (
+                (!kiriBintang && !kananBintang) ||
+                (!kiriBintang && tigaBintang)
+              ) {
+                adaPenutup = true;
+                break;
+              }
             }
           }
         }
