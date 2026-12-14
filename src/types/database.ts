@@ -88,6 +88,8 @@ export interface PengaturanSitus {
   cron_terakhir_ping?: string | null;
   tanya_ustadz_aktif?: boolean;
   pendaftaran_terbuka?: boolean;
+  aktif_minigame_juz30?: boolean;
+  leaderboard_juz30_publik?: boolean;
   updated_at?: string;
   diperbarui_pada?: string;
 }

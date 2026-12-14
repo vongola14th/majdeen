@@ -47,6 +47,8 @@ export const PENGATURAN_BAWAAN: PengaturanSitus = {
   cron_terakhir_ping: null,
   tanya_ustadz_aktif: false,
   pendaftaran_terbuka: true,
+  aktif_minigame_juz30: false,
+  leaderboard_juz30_publik: false,
   updated_at: new Date().toISOString(),
 };
 

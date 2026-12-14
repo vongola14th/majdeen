@@ -103,6 +103,12 @@ export default function PengaturanSitusForm({
   const [gradeMumtazMin, setGradeMumtazMin] = useState<number>(
     pengaturanAwal.grade_mumtaz_min ?? 90
   );
+  const [aktifMinigameJuz30, setAktifMinigameJuz30] = useState<boolean>(
+    pengaturanAwal.aktif_minigame_juz30 !== false
+  );
+  const [leaderboardJuz30Publik, setLeaderboardJuz30Publik] = useState<boolean>(
+    Boolean(pengaturanAwal.leaderboard_juz30_publik)
+  );
   const [gradeJayyidJiddanMin, setGradeJayyidJiddanMin] = useState<number>(
     pengaturanAwal.grade_jayyid_jiddan_min ?? 75
   );
@@ -231,6 +237,8 @@ export default function PengaturanSitusForm({
           grade_mumtaz_min: Number(gradeMumtazMin),
           grade_jayyid_jiddan_min: Number(gradeJayyidJiddanMin),
           grade_jayyid_min: Number(gradeJayyidMin),
+          aktif_minigame_juz30: aktifMinigameJuz30,
+          leaderboard_juz30_publik: leaderboardJuz30Publik,
         }),
       });
 
@@ -1131,6 +1139,62 @@ export default function PengaturanSitusForm({
                   Nilai minimum (standar: 60)
                 </span>
               </div>
+            </div>
+          </div>
+
+          {/* Mini-Game Hafalan Juz 30 */}
+          <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/60">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <span>Mini-Game Hafalan Juz 30</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Atur visibilitas permainan susun kata mushaf Juz 30 dan papan peringkatnya di portal peserta.
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex items-start justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 p-4 cursor-pointer">
+                <div>
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white">
+                    Aktifkan Mini-Game Juz 30
+                  </span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Menampilkan tombol melayang Hafalan Juz 30 di portal peserta & rute /hafalan.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={aktifMinigameJuz30}
+                  onChange={(e) => setAktifMinigameJuz30(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-emerald-600 shrink-0"
+                />
+              </label>
+
+              <label
+                className={`flex items-start justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 p-4 cursor-pointer transition-opacity ${
+                  !aktifMinigameJuz30 ? "opacity-50" : ""
+                }`}
+              >
+                <div>
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white">
+                    Papan Peringkat Juz 30 Publik
+                  </span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Bawaan nonaktif agar fokus murojaah personal. Nyalakan jika ingin kompetisi sehat di tab Peringkat.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  disabled={!aktifMinigameJuz30}
+                  checked={leaderboardJuz30Publik}
+                  onChange={(e) => setLeaderboardJuz30Publik(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-emerald-600 shrink-0"
+                />
+              </label>
             </div>
           </div>
 

@@ -144,6 +144,8 @@ export default async function DaftarUjianPage() {
       logoUrl={pengaturan.logo_url}
       namaPengguna={profil.nama_lengkap}
       peran={profil.peran}
+      tanyaUstadzAktif={Boolean(pengaturan.tanya_ustadz_aktif)}
+      minigameJuz30Aktif={Boolean(pengaturan.aktif_minigame_juz30)}
     >
       <BannerInstallPwa
         namaSitus={pengaturan.nama_situs}

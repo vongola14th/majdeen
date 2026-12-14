@@ -228,6 +228,12 @@ export async function POST(request: NextRequest) {
     if (body.pendaftaran_terbuka !== undefined) {
       payloadData.pendaftaran_terbuka = Boolean(body.pendaftaran_terbuka);
     }
+    if (body.aktif_minigame_juz30 !== undefined) {
+      payloadData.aktif_minigame_juz30 = Boolean(body.aktif_minigame_juz30);
+    }
+    if (body.leaderboard_juz30_publik !== undefined) {
+      payloadData.leaderboard_juz30_publik = Boolean(body.leaderboard_juz30_publik);
+    }
     if (body.notif_terbit_aktif !== undefined) {
       payloadData.notif_terbit_aktif = Boolean(body.notif_terbit_aktif);
     }
@@ -247,10 +253,24 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     if (pengaturanAda) {
-      const { error: errUpdate } = await adminDb
+      let { error: errUpdate } = await adminDb
         .from("pengaturan_situs")
         .update(payloadData)
         .eq("id", pengaturanAda.id);
+
+      // Graceful Migration Guard: jika kolom 0013 belum dimigrasi, simpan kolom lama tanpa gagal
+      if (
+        errUpdate &&
+        /aktif_minigame_juz30|leaderboard_juz30_publik/i.test(errUpdate.message)
+      ) {
+        delete payloadData.aktif_minigame_juz30;
+        delete payloadData.leaderboard_juz30_publik;
+        const retry = await adminDb
+          .from("pengaturan_situs")
+          .update(payloadData)
+          .eq("id", pengaturanAda.id);
+        errUpdate = retry.error;
+      }
 
       if (errUpdate) {
         return NextResponse.json({ error: errUpdate.message }, { status: 500 });
@@ -270,6 +290,7 @@ export async function POST(request: NextRequest) {
     revalidatePath("/", "layout");
     revalidatePath("/login");
     revalidatePath("/ujian", "layout");
+    revalidatePath("/hafalan", "layout");
     revalidatePath("/admin", "layout");
     revalidatePath("/pwa-icon/[size]", "page");
     revalidatePath("/pwa-screenshot/[form]", "page");

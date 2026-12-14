@@ -1,0 +1,306 @@
+{
+  "sumber": "Tanzil Project (Uthmani v1.1, CC BY 3.0 — https://tanzil.net)",
+  "basmalah": "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
+  "total_surat": 37,
+  "total_ayat": 564,
+  "total_kata": 2316,
+  "total_kata_unik": 1422,
+  "surat": [
+    {
+      "nomor": 78,
+      "nama_arab": "النبإ",
+      "nama_latin": "An-Naba'",
+      "arti": "Berita Besar",
+      "jumlah_ayat": 40,
+      "jumlah_kata": 173
+    },
+    {
+      "nomor": 79,
+      "nama_arab": "النازعات",
+      "nama_latin": "An-Nazi'at",
+      "arti": "Malaikat yang Mencabut",
+      "jumlah_ayat": 46,
+      "jumlah_kata": 179
+    },
+    {
+      "nomor": 80,
+      "nama_arab": "عبس",
+      "nama_latin": "'Abasa",
+      "arti": "Bermuka Masam",
+      "jumlah_ayat": 42,
+      "jumlah_kata": 133
+    },
+    {
+      "nomor": 81,
+      "nama_arab": "التكوير",
+      "nama_latin": "At-Takwir",
+      "arti": "Penggulungan",
+      "jumlah_ayat": 29,
+      "jumlah_kata": 104
+    },
+    {
+      "nomor": 82,
+      "nama_arab": "الإنفطار",
+      "nama_latin": "Al-Infithar",
+      "arti": "Terbelah",
+      "jumlah_ayat": 19,
+      "jumlah_kata": 80
+    },
+    {
+      "nomor": 83,
+      "nama_arab": "المطففين",
+      "nama_latin": "Al-Muthaffifin",
+      "arti": "Orang-Orang Curang",
+      "jumlah_ayat": 36,
+      "jumlah_kata": 169
+    },
+    {
+      "nomor": 84,
+      "nama_arab": "الإنشقاق",
+      "nama_latin": "Al-Insyiqaq",
+      "arti": "Terbelah",
+      "jumlah_ayat": 25,
+      "jumlah_kata": 107
+    },
+    {
+      "nomor": 85,
+      "nama_arab": "البروج",
+      "nama_latin": "Al-Buruj",
+      "arti": "Gugusan Bintang",
+      "jumlah_ayat": 22,
+      "jumlah_kata": 109
+    },
+    {
+      "nomor": 86,
+      "nama_arab": "الطارق",
+      "nama_latin": "Ath-Thariq",
+      "arti": "Yang Datang di Malam Hari",
+      "jumlah_ayat": 17,
+      "jumlah_kata": 61
+    },
+    {
+      "nomor": 87,
+      "nama_arab": "الأعلى",
+      "nama_latin": "Al-A'la",
+      "arti": "Yang Paling Tinggi",
+      "jumlah_ayat": 19,
+      "jumlah_kata": 72
+    },
+    {
+      "nomor": 88,
+      "nama_arab": "الغاشية",
+      "nama_latin": "Al-Ghasyiyah",
+      "arti": "Hari Kiamat",
+      "jumlah_ayat": 26,
+      "jumlah_kata": 92
+    },
+    {
+      "nomor": 89,
+      "nama_arab": "الفجر",
+      "nama_latin": "Al-Fajr",
+      "arti": "Fajar",
+      "jumlah_ayat": 30,
+      "jumlah_kata": 137
+    },
+    {
+      "nomor": 90,
+      "nama_arab": "البلد",
+      "nama_latin": "Al-Balad",
+      "arti": "Negeri",
+      "jumlah_ayat": 20,
+      "jumlah_kata": 82
+    },
+    {
+      "nomor": 91,
+      "nama_arab": "الشمس",
+      "nama_latin": "Asy-Syams",
+      "arti": "Matahari",
+      "jumlah_ayat": 15,
+      "jumlah_kata": 54
+    },
+    {
+      "nomor": 92,
+      "nama_arab": "الليل",
+      "nama_latin": "Al-Lail",
+      "arti": "Malam",
+      "jumlah_ayat": 21,
+      "jumlah_kata": 71
+    },
+    {
+      "nomor": 93,
+      "nama_arab": "الضحى",
+      "nama_latin": "Ad-Dhuha",
+      "arti": "Waktu Dhuha",
+      "jumlah_ayat": 11,
+      "jumlah_kata": 40
+    },
+    {
+      "nomor": 94,
+      "nama_arab": "الشرح",
+      "nama_latin": "Al-Insyirah",
+      "arti": "Kelapangan",
+      "jumlah_ayat": 8,
+      "jumlah_kata": 27
+    },
+    {
+      "nomor": 95,
+      "nama_arab": "التين",
+      "nama_latin": "At-Tin",
+      "arti": "Buah Tin",
+      "jumlah_ayat": 8,
+      "jumlah_kata": 38
+    },
+    {
+      "nomor": 96,
+      "nama_arab": "العلق",
+      "nama_latin": "Al-'Alaq",
+      "arti": "Segumpal Darah",
+      "jumlah_ayat": 19,
+      "jumlah_kata": 72
+    },
+    {
+      "nomor": 97,
+      "nama_arab": "القدر",
+      "nama_latin": "Al-Qadr",
+      "arti": "Kemuliaan",
+      "jumlah_ayat": 5,
+      "jumlah_kata": 34
+    },
+    {
+      "nomor": 98,
+      "nama_arab": "البينة",
+      "nama_latin": "Al-Bayyinah",
+      "arti": "Bukti Nyata",
+      "jumlah_ayat": 8,
+      "jumlah_kata": 94
+    },
+    {
+      "nomor": 99,
+      "nama_arab": "الزلزلة",
+      "nama_latin": "Az-Zalzalah",
+      "arti": "Kegoncangan",
+      "jumlah_ayat": 8,
+      "jumlah_kata": 36
+    },
+    {
+      "nomor": 100,
+      "nama_arab": "العاديات",
+      "nama_latin": "Al-'Adiyat",
+      "arti": "Kuda Perang yang Berlari",
+      "jumlah_ayat": 11,
+      "jumlah_kata": 40
+    },
+    {
+      "nomor": 101,
+      "nama_arab": "القارعة",
+      "nama_latin": "Al-Qari'ah",
+      "arti": "Hari Kiamat",
+      "jumlah_ayat": 11,
+      "jumlah_kata": 36
+    },
+    {
+      "nomor": 102,
+      "nama_arab": "التكاثر",
+      "nama_latin": "At-Takatsur",
+      "arti": "Bermegah-megahan",
+      "jumlah_ayat": 8,
+      "jumlah_kata": 28
+    },
+    {
+      "nomor": 103,
+      "nama_arab": "العصر",
+      "nama_latin": "Al-'Ashr",
+      "arti": "Masa",
+      "jumlah_ayat": 3,
+      "jumlah_kata": 14
+    },
+    {
+      "nomor": 104,
+      "nama_arab": "الهمزة",
+      "nama_latin": "Al-Humazah",
+      "arti": "Pengumpat",
+      "jumlah_ayat": 9,
+      "jumlah_kata": 33
+    },
+    {
+      "nomor": 105,
+      "nama_arab": "الفيل",
+      "nama_latin": "Al-Fil",
+      "arti": "Gajah",
+      "jumlah_ayat": 5,
+      "jumlah_kata": 23
+    },
+    {
+      "nomor": 106,
+      "nama_arab": "قريش",
+      "nama_latin": "Quraisy",
+      "arti": "Suku Quraisy",
+      "jumlah_ayat": 4,
+      "jumlah_kata": 17
+    },
+    {
+      "nomor": 107,
+      "nama_arab": "الماعون",
+      "nama_latin": "Al-Ma'un",
+      "arti": "Barang Berguna",
+      "jumlah_ayat": 7,
+      "jumlah_kata": 25
+    },
+    {
+      "nomor": 108,
+      "nama_arab": "الكوثر",
+      "nama_latin": "Al-Kautsar",
+      "arti": "Nikmat yang Banyak",
+      "jumlah_ayat": 3,
+      "jumlah_kata": 10
+    },
+    {
+      "nomor": 109,
+      "nama_arab": "الكافرون",
+      "nama_latin": "Al-Kafirun",
+      "arti": "Orang-Orang Kafir",
+      "jumlah_ayat": 6,
+      "jumlah_kata": 26
+    },
+    {
+      "nomor": 110,
+      "nama_arab": "النصر",
+      "nama_latin": "An-Nashr",
+      "arti": "Pertolongan",
+      "jumlah_ayat": 3,
+      "jumlah_kata": 19
+    },
+    {
+      "nomor": 111,
+      "nama_arab": "المسد",
+      "nama_latin": "Al-Lahab",
+      "arti": "Gejolak Api",
+      "jumlah_ayat": 5,
+      "jumlah_kata": 23
+    },
+    {
+      "nomor": 112,
+      "nama_arab": "الإخلاص",
+      "nama_latin": "Al-Ikhlas",
+      "arti": "Ikhlas",
+      "jumlah_ayat": 4,
+      "jumlah_kata": 15
+    },
+    {
+      "nomor": 113,
+      "nama_arab": "الفلق",
+      "nama_latin": "Al-Falaq",
+      "arti": "Waktu Subuh",
+      "jumlah_ayat": 5,
+      "jumlah_kata": 23
+    },
+    {
+      "nomor": 114,
+      "nama_arab": "الناس",
+      "nama_latin": "An-Nas",
+      "arti": "Manusia",
+      "jumlah_ayat": 6,
+      "jumlah_kata": 20
+    }
+  ]
+}

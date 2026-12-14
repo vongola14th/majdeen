@@ -2,6 +2,18 @@
 
 Semua pembaruan penting pada **ArkanaCBT** dicatat pada berkas ini.
 
+## [v1.2.0] - 2026-12-14
+### Fitur Baru & Peningkatan
+- **Mini-Game Hafalan Juz 30 (`/hafalan`, `0013_minigame_juz30.sql`):**
+  - Menambahkan mode **Menghafal** (dengan bayangan huruf tipis 10% sebagai panduan) dan **Murojaah** (tanpa bayangan huruf dengan tata letak mushaf utuh) berbasis teks Utsmani resmi Tanzil v1.1 (37 surat, 564 ayat, 2.316 kata) dengan pemeriksaan SHA-256 otomatis saat build (`scripts/cek-juz30.mjs`).
+  - Sistem progresi 5 surat awal berurutan (*An-Nas* s.d. *An-Nashr*) sebelum membuka seluruh 32 surat lainnya, lengkap dengan pemecahan level berbasis kata, checkpoint surat panjang, SFX opsional, tombol Hint, dan lapor teks mushaf.
+  - **Papan Peringkat Juz 30** terpisah untuk mode Murojaah & Menghafal dengan perhitungan anti-ganda, opsi anonim *Hamba Allah*, saklar admin ON/OFF mini-game & leaderboard publik, serta tombol melayang (*FAB*) dengan efek *sparkling* di portal peserta.
+  - **Penilaian Ketat 3 Bintang & Pop-up Combo Kecepatan:** Syarat 3 bintang membutuhkan 0 salah di semua level, 0 hint di semua mode, serta minimal 50% kata dijawab cepat pada mode Murojaah; disertai stiker animasi *"MasyaAllah!"* setiap kelipatan 5× jawab cepat.
+  - **Deduplikasi Ubin Kata Ketat:** Mencegah kemunculan kata ganda maupun kata dasar yang sama dengan beda harakat pada pilihan 6 ubin.
+- **Peningkatan Desainer Sertifikat & Nama Peserta:**
+  - Menambahkan *drag-to-resize* area teks & QR langsung di canvas, editor teks WYSIWYG (TipTap) dengan format *Bold*, *Italic*, `***` *Bold+Italic*, serta pemilih warna kustom berbasis kode Hex.
+  - Membuat prefix kode verifikasi QR sertifikat otomatis dari nama situs dan merapikan penulisan nama peserta menjadi *Title Case* secara otomatis.
+
 ## [v1.1.2] - 2026-12-12
 ### Fitur Baru & Perbaikan
 - **Saklar Sertifikat ON/OFF per Ujian (`0012_sertifikat_per_ujian.sql`):** Admin kini dapat mengatur apakah sertifikat aktif per ujian (ujian lama otomatis **ON**, sedangkan ujian baru bawaannya **OFF**). Jika sertifikat OFF, peserta hanya melihat nilai tanpa tombol unduh/kartu sertifikat (termasuk di `/ujian`, `/ujian/[id]/hasil`, `/sertifikat`, dan `/api/sertifikat/unduh`), sementara *Uji PDF Real* di panel Admin tetap berfungsi.

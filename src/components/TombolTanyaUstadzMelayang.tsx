@@ -40,8 +40,14 @@ function formatWaktu(iso: string | null): string {
   });
 }
 
-export default function TombolTanyaUstadzMelayang() {
-  const [aktif, setAktif] = useState(false);
+export default function TombolTanyaUstadzMelayang({
+  dalamWadah = false,
+  aktifAwal,
+}: {
+  dalamWadah?: boolean;
+  aktifAwal?: boolean;
+} = {}) {
+  const [aktif, setAktif] = useState(aktifAwal ?? false);
   const [modalTerbuka, setModalTerbuka] = useState(false);
   const [pillTerbuka, setPillTerbuka] = useState(false);
   const pillRef = useRef<HTMLDivElement | null>(null);
@@ -261,7 +267,11 @@ export default function TombolTanyaUstadzMelayang() {
       {/* Floating Button di Kanan Bawah di Atas Mobile Navbar (Khusus Peserta) */}
       <div
         ref={pillRef}
-        className="fixed right-4 bottom-20 lg:right-6 lg:bottom-6 z-40"
+        className={
+          dalamWadah
+            ? ""
+            : "fixed right-4 bottom-20 lg:right-6 lg:bottom-6 z-40"
+        }
       >
         <motion.div
           animate={{ y: [0, -5, 0] }}

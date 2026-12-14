@@ -25,6 +25,7 @@ import SakelarTema from "./SakelarTema";
 import TombolPushNotifikasi from "./TombolPushNotifikasi";
 import BannerPushMelayang from "./BannerPushMelayang";
 import TombolTanyaUstadzMelayang from "./TombolTanyaUstadzMelayang";
+import TombolJuz30Melayang from "./juz30/TombolJuz30Melayang";
 import KreditArkana from "./KreditArkana";
 import PenjagaBackPwa from "./PenjagaBackPwa";
 import RippleGrid from "./ui/RippleGrid";
@@ -35,6 +36,8 @@ interface AppShellPesertaProps {
   logoUrl?: string | null;
   namaPengguna?: string | null;
   peran: PeranPengguna;
+  tanyaUstadzAktif?: boolean;
+  minigameJuz30Aktif?: boolean;
 }
 
 function dapatkanInisial(nama?: string | null): string {
@@ -52,6 +55,8 @@ export default function AppShellPeserta({
   logoUrl,
   namaPengguna,
   peran,
+  tanyaUstadzAktif,
+  minigameJuz30Aktif,
 }: AppShellPesertaProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -269,6 +274,41 @@ export default function AppShellPeserta({
             );
           })}
 
+          {/* Pintasan Mini-Game Hafalan Juz 30 di Desktop Sidebar */}
+          {minigameJuz30Aktif !== false && (
+            <Link
+              href="/hafalan"
+              prefetch={true}
+              className={`group flex items-center gap-3 px-3.5 py-3 rounded-2xl text-xs font-bold transition-all ${
+                pathname === "/hafalan" || pathname.startsWith("/hafalan/")
+                  ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
+                  : "text-slate-600 dark:text-slate-400 hover:bg-emerald-50/70 dark:hover:bg-emerald-950/30 hover:text-emerald-800 dark:hover:text-emerald-300"
+              }`}
+            >
+              <div
+                className={`flex h-8 w-8 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${
+                  pathname === "/hafalan" || pathname.startsWith("/hafalan/")
+                    ? "bg-white/20 text-white"
+                    : "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div className="flex flex-col min-w-0 flex-1">
+                <span className="truncate">Hafalan Juz 30</span>
+                <span
+                  className={`text-[10px] font-normal truncate ${
+                    pathname === "/hafalan" || pathname.startsWith("/hafalan/")
+                      ? "text-emerald-100"
+                      : "text-slate-500 dark:text-slate-400"
+                  }`}
+                >
+                  Mini-game susun ayat
+                </span>
+              </div>
+            </Link>
+          )}
+
           {/* Menu Materi (Coming Soon dengan Tooltip) */}
           <div className="relative pt-1">
             {tampilTooltipMateri && (
@@ -412,7 +452,7 @@ export default function AppShellPeserta({
       {/* ==================================================================== */}
       {/* 3. KONTEN UTAMA APLIKASI                                             */}
       {/* ==================================================================== */}
-      <div className="relative z-[1] flex-1 flex flex-col min-w-0 lg:pl-64 pt-14 lg:pt-0 pb-24 lg:pb-8">
+      <div className="relative z-[1] flex-1 flex flex-col min-w-0 lg:pl-64 pt-14 lg:pt-0 pb-28 lg:pb-8">
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           {children}
         </main>
@@ -518,56 +558,64 @@ export default function AppShellPeserta({
         </div>
       </nav>
 
-      {/* Floating Tanya Ustadz Button Khusus Peserta Non-Admin (Di Atas Bottom Navbar) */}
-      {!adalahStaf && <TombolTanyaUstadzMelayang />}
+      {/* Kontainer Tumpukan FAB Bersama (Anti Tabrakan: Mini-Game Juz 30 + Tanya Ustadz / Switch-to-Admin) */}
+      <div className="fixed right-4 bottom-20 lg:right-6 lg:bottom-6 z-40 flex flex-col items-end gap-2.5">
+        {/* Slot Atas: Mini-Game Hafalan Juz 30 */}
+        <TombolJuz30Melayang aktifDariServer={minigameJuz30Aktif} />
 
-      {/* Floating Switch-to-Admin Button Khusus Mobile (Untuk Admin / Editor Soal) */}
-      {adalahStaf && (
-        <div
-          ref={adminPillRef}
-          className="fixed right-4 bottom-20 z-40 lg:hidden"
-        >
-          <motion.div
-            animate={{ y: [0, -6, 0] }}
-            transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
-          >
-            <motion.button
-              type="button"
-              layout
-              onClick={() => {
-                if (!adminPillTerbuka) {
-                  setAdminPillTerbuka(true);
-                } else {
-                  setAdminPillTerbuka(false);
-                  router.push("/admin");
-                }
-              }}
-              aria-label={
-                adminPillTerbuka
-                  ? "Masuk ke Portal Admin"
-                  : "Tampilkan tombol Portal Admin"
-              }
-              transition={{ type: "spring", stiffness: 420, damping: 30 }}
-              className="flex h-11 items-center gap-2 rounded-full bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-600 px-3 text-white shadow-[0_12px_30px_-6px_rgba(37,99,235,0.6)] ring-2 ring-white/80 dark:ring-slate-900/90 backdrop-blur-md cursor-pointer active:scale-95"
+        {/* Slot Bawah (Peserta): Tanya Ustadz */}
+        {!adalahStaf && (
+          <TombolTanyaUstadzMelayang
+            dalamWadah
+            aktifAwal={tanyaUstadzAktif}
+          />
+        )}
+
+        {/* Slot Bawah (Staf Mobile): Switch-to-Admin */}
+        {adalahStaf && (
+          <div ref={adminPillRef} className="lg:hidden">
+            <motion.div
+              animate={{ y: [0, -6, 0] }}
+              transition={{ repeat: Infinity, duration: 2.8, ease: "easeInOut" }}
             >
-              <ArrowLeftRight className="h-4 w-4 shrink-0" />
-              <AnimatePresence initial={false}>
-                {adminPillTerbuka && (
-                  <motion.span
-                    initial={{ opacity: 0, width: 0 }}
-                    animate={{ opacity: 1, width: "auto" }}
-                    exit={{ opacity: 0, width: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="overflow-hidden whitespace-nowrap pr-1 text-xs font-bold tracking-wide"
-                  >
-                    Admin
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          </motion.div>
-        </div>
-      )}
+              <motion.button
+                type="button"
+                layout
+                onClick={() => {
+                  if (!adminPillTerbuka) {
+                    setAdminPillTerbuka(true);
+                  } else {
+                    setAdminPillTerbuka(false);
+                    router.push("/admin");
+                  }
+                }}
+                aria-label={
+                  adminPillTerbuka
+                    ? "Masuk ke Portal Admin"
+                    : "Tampilkan tombol Portal Admin"
+                }
+                transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                className="flex h-12 items-center gap-2 rounded-full bg-gradient-to-tr from-blue-700 via-blue-600 to-indigo-600 px-3.5 text-white shadow-[0_12px_30px_-6px_rgba(37,99,235,0.65)] ring-2 ring-white/85 dark:ring-slate-900/90 backdrop-blur-md cursor-pointer active:scale-95"
+              >
+                <ArrowLeftRight className="h-5 w-5 shrink-0" />
+                <AnimatePresence initial={false}>
+                  {adminPillTerbuka && (
+                    <motion.span
+                      initial={{ opacity: 0, width: 0 }}
+                      animate={{ opacity: 1, width: "auto" }}
+                      exit={{ opacity: 0, width: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden whitespace-nowrap pr-1 text-xs font-bold tracking-wide"
+                    >
+                      Admin
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            </motion.div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
