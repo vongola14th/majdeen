@@ -26,10 +26,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(callbackUrl);
   }
 
+  const ua = request.headers.get("user-agent") || "";
+  const apakahCrawlerMedsos =
+    /WhatsApp|TelegramBot|Twitterbot|facebookexternalhit|Facebot|LinkedInBot|Discordbot|Slackbot/i.test(
+      ua
+    );
   const apakahPratinjauUjianPublik =
     /^\/ujian\/[^/]+(?:\/opengraph-image[^/]*)?\/?$/.test(pathname);
+  const apakahPratinjauHafalanCrawler =
+    pathname === "/hafalan" && apakahCrawlerMedsos;
   const perluLogin =
     !apakahPratinjauUjianPublik &&
+    !apakahPratinjauHafalanCrawler &&
     RUTE_TERLINDUNGI.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
     );

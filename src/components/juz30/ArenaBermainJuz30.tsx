@@ -20,7 +20,9 @@ import {
   Sparkles,
   CheckCircle2,
   X,
+  Share2,
 } from "lucide-react";
+import ModalShareJuz30, { type KonteksShareJuz30 } from "./ModalShareJuz30";
 import {
   INDEKS_KATA_JUZ30,
   URUTAN_WAJIB_AWAL,
@@ -142,6 +144,7 @@ export default function ArenaBermainJuz30({
   const [catatanLapor, setCatatanLapor] = useState("");
   const [sedangKirimLapor, setSedangKirimLapor] = useState(false);
   const [pesanLapor, setPesanLapor] = useState<string | null>(null);
+  const [konteksShare, setKonteksShare] = useState<KonteksShareJuz30 | null>(null);
 
   // State Server Session & Hasil Resmi
   const sesiIdRef = useRef<string | null>(null);
@@ -1173,6 +1176,28 @@ export default function ArenaBermainJuz30({
               </button>
             </div>
 
+            {/* Tombol Bagikan Hasil ke Medsos */}
+            <button
+              type="button"
+              onClick={() =>
+                setKonteksShare({
+                  tipe: "hasil",
+                  nomorSurat: surat.nomor,
+                  namaSuratLatin: surat.nama_latin,
+                  mode,
+                  bintang: bintangFinal,
+                  akurasi: hasilServer?.akurasiPersen ?? 100,
+                  xp: hasilServer?.xp ?? 0,
+                  comboMaks,
+                  namaDepan,
+                })
+              }
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-300 transition-colors cursor-pointer"
+            >
+              <Share2 className="h-4 w-4" />
+              <span>Bagikan Hasil ke Medsos</span>
+            </button>
+
             {/* CTA ke Mode Murojaah setelah lulus Menghafal >= 2 Bintang */}
             {mode === "menghafal" && bintangFinal >= 2 && (
               <button
@@ -1334,6 +1359,11 @@ export default function ArenaBermainJuz30({
           </div>
         </div>
       )}
+
+      <ModalShareJuz30
+        konteks={konteksShare}
+        onTutup={() => setKonteksShare(null)}
+      />
     </div>
   );
 }

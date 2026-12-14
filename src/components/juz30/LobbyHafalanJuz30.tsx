@@ -18,7 +18,9 @@ import {
   Sparkles,
   CheckCircle2,
   ExternalLink,
+  Share2,
 } from "lucide-react";
+import ModalShareJuz30 from "./ModalShareJuz30";
 import {
   DAFTAR_SURAT_JUZ30,
   URUTAN_WAJIB_AWAL,
@@ -65,6 +67,7 @@ export default function LobbyHafalanJuz30({
   const [urutanMushaf, setUrutanMushaf] = useState(false);
   const [sfxAktif, setSfxAktif] = useState(false); // Default OFF (adab ruang kelas/masjid)
   const [modalInfoTerbuka, setModalInfoTerbuka] = useState(false);
+  const [shareTerbuka, setShareTerbuka] = useState(false);
 
   const [progres, setProgres] = useState<ProgresLevelBaris[]>(progresAwal);
   const [statistik, setStatistik] = useState<StatistikJuz30Ringkas>(statistikAwal);
@@ -214,55 +217,90 @@ export default function LobbyHafalanJuz30({
 
   return (
     <div className="space-y-4 pb-8">
-      {/* 1. TOP HUD BAR (Referensi Al Qur'an Play yang diharmonisasikan dengan tema Arkana) */}
-      <div className="glass-card rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2">
-        {/* Kiri: Pill Profil */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-black text-white shadow-xs">
-            {inisial}
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-              {namaDepan}
-            </p>
-            <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-              {statistik.surat_tuntas_emas}/37 Tuntas Emas
-            </p>
-          </div>
-        </div>
-
-        {/* Tengah: Pill Bintang & Streak */}
-        <div className="flex items-center gap-1.5">
-          <div className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 px-2.5 py-1 text-xs font-black text-amber-700 dark:text-amber-300">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
-            <span>{totalBintangTerkumpul}</span>
-          </div>
-          {statistik.streak_hari > 0 && (
-            <div className="inline-flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/60 px-2.5 py-1 text-xs font-black text-orange-700 dark:text-orange-300">
-              <Flame className="h-3.5 w-3.5 fill-orange-500 text-orange-500" />
-              <span>{statistik.streak_hari}</span>
+      {/* 1. TOP HUD CARD (2 Baris Rapi: Profil & Aksi di atas, Bar Statistik Berlabel di bawah) */}
+      <div className="glass-card rounded-2xl p-3 sm:p-4 space-y-2.5">
+        {/* Baris 1: Profil Kiri + 3 Tombol Aksi Kanan */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-black text-white shadow-xs">
+              {inisial}
             </div>
-          )}
+            <div className="min-w-0">
+              <p className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                {namaDepan}
+              </p>
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                Hafalan Juz 30
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleSfx}
+              title={sfxAktif ? "Matikan Efek Suara" : "Nyalakan Efek Suara (Default Mati)"}
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-400 transition-colors cursor-pointer"
+            >
+              {sfxAktif ? <Volume2 className="h-4 w-4 text-emerald-600" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareTerbuka(true)}
+              title="Bagikan Mini-Game"
+              className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Bagikan</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalInfoTerbuka(true)}
+              title="Info & Sumber Teks Al-Qur'an"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-blue-400 transition-colors cursor-pointer"
+            >
+              <Info className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Kanan: SFX & Info */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleSfx}
-            title={sfxAktif ? "Matikan Efek Suara" : "Nyalakan Efek Suara (Default Mati)"}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-400 transition-colors cursor-pointer"
-          >
-            {sfxAktif ? <Volume2 className="h-4 w-4 text-emerald-600" /> : <VolumeX className="h-4 w-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setModalInfoTerbuka(true)}
-            title="Info & Sumber Teks Al-Qur'an"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-blue-400 transition-colors cursor-pointer"
-          >
-            <Info className="h-4 w-4" />
-          </button>
+        {/* Baris 2: 3 Kolom Statistik Berlabel */}
+        <div className="grid grid-cols-3 divide-x divide-slate-200/80 dark:divide-slate-800 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800/80 py-2">
+          <div className="flex items-center justify-center gap-1.5 px-2">
+            <Trophy className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="min-w-0 leading-tight">
+              <p className="text-xs font-black text-slate-900 dark:text-white">
+                {statistik.surat_tuntas_emas}/37
+              </p>
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                Tuntas Emas
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 px-2">
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500 shrink-0" />
+            <div className="min-w-0 leading-tight">
+              <p className="text-xs font-black text-slate-900 dark:text-white">
+                {totalBintangTerkumpul}
+              </p>
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                Bintang
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-1.5 px-2">
+            <Flame className="h-3.5 w-3.5 fill-orange-500 text-orange-500 shrink-0" />
+            <div className="min-w-0 leading-tight">
+              <p className="text-xs font-black text-slate-900 dark:text-white">
+                {statistik.streak_hari}
+              </p>
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                Hari Streak
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -672,6 +710,11 @@ export default function LobbyHafalanJuz30({
           </div>,
           document.body
         )}
+
+      <ModalShareJuz30
+        konteks={shareTerbuka ? { tipe: "peta" } : null}
+        onTutup={() => setShareTerbuka(false)}
+      />
     </div>
   );
 }
