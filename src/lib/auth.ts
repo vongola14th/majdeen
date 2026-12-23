@@ -8,6 +8,30 @@ import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
 import { rapikanNamaPeserta } from "@/lib/nama";
 import type { PeranPengguna, Profil } from "@/types/database";
 
+export function bolehBacaAdmin(
+  peran: PeranPengguna | string | null | undefined
+): boolean {
+  return peran === "admin";
+}
+
+export function bolehBacaStaf(
+  peran: PeranPengguna | string | null | undefined
+): boolean {
+  return peran === "admin" || peran === "editor_soal";
+}
+
+export function bolehTulisAdmin(
+  peran: PeranPengguna | string | null | undefined
+): boolean {
+  return peran === "admin";
+}
+
+export function bolehTulisStaf(
+  peran: PeranPengguna | string | null | undefined
+): boolean {
+  return peran === "admin" || peran === "editor_soal";
+}
+
 /**
  * Mengambil daftar email admin bootstrap dari variabel lingkungan ADMIN_EMAILS.
  * Hanya dipakai untuk admin pertama saat pertama kali masuk.

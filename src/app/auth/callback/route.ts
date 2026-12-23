@@ -48,7 +48,6 @@ export async function GET(request: Request) {
 
       if (
         profil.peran === "admin" ||
-        profil.peran === "demo_admin" ||
         profil.peran === "editor_soal"
       ) {
         return NextResponse.redirect(`${origin}/admin`);

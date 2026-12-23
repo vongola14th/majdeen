@@ -104,7 +104,7 @@ export default function KelolaKelasDanMateri({
 }) {
   const router = useRouter();
   const adalahAdmin = peran === "admin";
-  const adalahDemo = peran === "demo_admin";
+  const adalahDemo = false;
   const bolehTulisMateri = peran === "admin" || peran === "editor_soal";
 
   const [daftarKelas, setDaftarKelas] = useState<KelasAdminItem[]>([]);
