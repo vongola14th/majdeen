@@ -1,9 +1,11 @@
 /**
- * Sanitasi HTML WYSIWYG (TipTap) sisi server agar bebas XSS,
+ * Sanitasi HTML WYSIWYG (TipTap) sisi server berbasis `sanitize-html` agar bebas XSS,
  * serta utilitas ekstraksi teks ringkas dan validasi tautan aman.
  */
 
-const TAG_DIIZINKAN = new Set([
+import sanitizeHtml from "sanitize-html";
+
+const TAG_DIIZINKAN = [
   "p",
   "br",
   "strong",
@@ -23,20 +25,14 @@ const TAG_DIIZINKAN = new Set([
   "a",
   "span",
   "div",
-]);
-
-const TAG_HAPUS_BERSAMA_ISINYA =
-  /<(script|style|iframe|object|embed|svg|math|form|input|textarea|button)[^>]*>[\s\S]*?<\/\1>/gi;
-
-const TAG_SELF_CLOSING_BERBAHAYA =
-  /<(script|style|iframe|object|embed|meta|link|base|form|input)[^>]*\/?>/gi;
+];
 
 export function validasiTautanAman(urlMentah: unknown): string | null {
   if (typeof urlMentah !== "string") return null;
   const bersih = urlMentah.trim();
   if (!bersih || bersih.length > 1000) return null;
 
-  if (bersih.startsWith("/") && !bersih.startsWith("//")) {
+  if (bersih.startsWith("/") && !bersih.startsWith("//") && !bersih.startsWith("/\\")) {
     return bersih;
   }
 
@@ -51,75 +47,79 @@ export function validasiTautanAman(urlMentah: unknown): string | null {
   }
 }
 
-function bersihkanAtributTag(namaTag: string, atributMentah: string): string {
-  if (!atributMentah.trim()) return "";
-  const hasil: string[] = [];
+/**
+ * Membersihkan HTML hasil editor TipTap (pengumuman, ringkasan materi, dll.)
+ * agar hanya menyisakan tag, atribut, dan style aman sesuai PRD.
+ */
+export function sanitasiHtml(htmlMentah: string): string {
+  const masukan = (htmlMentah || "").trim();
+  if (!masukan) return "";
 
-  // Izinkan dir="ltr|rtl|auto" untuk dukungan teks Arab
-  const matchDir = atributMentah.match(/\bdir\s*=\s*(?:"(ltr|rtl|auto)"|'(ltr|rtl|auto)')/i);
-  if (matchDir) {
-    const dir = (matchDir[1] || matchDir[2] || "").toLowerCase();
-    if (dir) hasil.push(`dir="${dir}"`);
-  }
+  const hasil = sanitizeHtml(masukan, {
+    allowedTags: TAG_DIIZINKAN,
+    allowedAttributes: {
+      "*": ["dir", "style"],
+      a: ["href", "target", "rel"],
+    },
+    allowedSchemes: ["http", "https"],
+    allowProtocolRelative: false,
+    allowedStyles: {
+      "*": {
+        color: [
+          /^#[0-9a-fA-F]{3,6}$/,
+          /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/,
+        ],
+        "text-align": [/^(left|right|center|justify)$/],
+      },
+    },
+    transformTags: {
+      a: (tagName, attribs) => {
+        const hrefAman = validasiTautanAman(attribs.href);
+        if (!hrefAman) {
+          const rest = { ...attribs };
+          delete rest.href;
+          delete rest.target;
+          delete rest.rel;
+          return { tagName, attribs: rest };
+        }
+        const nextAttribs: Record<string, string> = {
+          href: hrefAman,
+        };
+        if (attribs.dir && /^(ltr|rtl|auto)$/i.test(attribs.dir)) {
+          nextAttribs.dir = attribs.dir.toLowerCase();
+        }
+        if (attribs.style) {
+          nextAttribs.style = attribs.style;
+        }
+        if (hrefAman.startsWith("http")) {
+          nextAttribs.target = "_blank";
+          nextAttribs.rel = "noopener noreferrer";
+        }
+        return { tagName, attribs: nextAttribs };
+      },
+      "*": (tagName, attribs) => {
+        const nextAttribs = { ...attribs };
+        if (nextAttribs.dir && !/^(ltr|rtl|auto)$/i.test(nextAttribs.dir)) {
+          delete nextAttribs.dir;
+        } else if (nextAttribs.dir) {
+          nextAttribs.dir = nextAttribs.dir.toLowerCase();
+        }
+        return { tagName, attribs: nextAttribs };
+      },
+    },
+  });
 
-  // Izinkan style text-align dari TipTap TextAlign
-  const matchStyle = atributMentah.match(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-  if (matchStyle) {
-    const styleIsi = matchStyle[1] ?? matchStyle[2] ?? "";
-    const matchAlign = styleIsi.match(/text-align\s*:\s*(left|center|right|justify)/i);
-    if (matchAlign) {
-      hasil.push(`style="text-align: ${matchAlign[1].toLowerCase()}"`);
-    }
-  }
-
-  // Untuk tag <a>, wajib validasi href aman & tambahkan rel/target
-  if (namaTag === "a") {
-    const matchHref = atributMentah.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-    const hrefAman = validasiTautanAman(matchHref?.[1] ?? matchHref?.[2] ?? "");
-    if (hrefAman) {
-      const escaped = hrefAman.replace(/"/g, "&quot;");
-      hasil.push(`href="${escaped}"`);
-      if (hrefAman.startsWith("http")) {
-        hasil.push(`target="_blank"`);
-        hasil.push(`rel="noopener noreferrer"`);
-      }
-    }
-  }
-
-  return hasil.length > 0 ? " " + hasil.join(" ") : "";
+  return hasil.trim();
 }
 
-/**
- * Membersihkan HTML hasil editor TipTap agar hanya menyisakan tag & atribut aman.
- */
+/** Alias kompatibilitas untuk pengumuman & mading */
 export function sanitasiHtmlPengumuman(htmlMentah: string): string {
-  let bersih = (htmlMentah || "").trim();
-  if (!bersih) return "";
+  return sanitasiHtml(htmlMentah);
+}
 
-  bersih = bersih
-    .replace(TAG_HAPUS_BERSAMA_ISINYA, "")
-    .replace(TAG_SELF_CLOSING_BERBAHAYA, "")
-    .replace(/<!--[\s\S]*?-->/g, "");
-
-  bersih = bersih.replace(
-    /<\s*(\/?)\s*([a-zA-Z0-9-]+)([^>]*)>/g,
-    (_full, slash: string, rawTag: string, rawAttrs: string) => {
-      const tag = rawTag.toLowerCase();
-      if (!TAG_DIIZINKAN.has(tag)) {
-        return "";
-      }
-      if (slash) {
-        return tag === "br" ? "" : `</${tag}>`;
-      }
-      if (tag === "br") {
-        return "<br />";
-      }
-      const attrs = bersihkanAtributTag(tag, rawAttrs || "");
-      return `<${tag}${attrs}>`;
-    }
-  );
-
-  return bersih.trim();
+/** Alias untuk ringkasan materi */
+export function sanitasiHtmlMateri(htmlMentah: string): string {
+  return sanitasiHtml(htmlMentah);
 }
 
 /**

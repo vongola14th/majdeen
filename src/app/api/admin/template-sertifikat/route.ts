@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
-import { ELEMEN_DEFAULT_SERTIFIKAT } from "@/lib/sertifikat";
+import {
+  ELEMEN_DEFAULT_SERTIFIKAT,
+  LATAR_DEFAULT_SERTIFIKAT,
+} from "@/lib/sertifikat";
 import type {
   ElemenTemplateSertifikat,
   TemplateSertifikat,
@@ -46,7 +49,7 @@ export async function GET(request: NextRequest) {
             nama: "Template Sertifikat Standar",
             adalah_bawaan: true,
             aktif: true,
-            latar_path: "/sertifikat-dummy.png",
+            latar_path: LATAR_DEFAULT_SERTIFIKAT,
             lebar_asli: 1754,
             tinggi_asli: 1240,
             elemen_json: ELEMEN_DEFAULT_SERTIFIKAT,
@@ -117,7 +120,10 @@ export async function POST(request: NextRequest) {
 
     const id = body.id;
     const nama = body.nama?.trim() || "Template Sertifikat Arkana";
-    const latarPath = body.latar_path || "/sertifikat-dummy.png";
+    const latarPath =
+      !body.latar_path || body.latar_path === "/sertifikat-dummy.png"
+        ? LATAR_DEFAULT_SERTIFIKAT
+        : body.latar_path;
     const lebarAsli = Number(body.lebar_asli) || 1754;
     const tinggiAsli = Number(body.tinggi_asli) || 1240;
     const elemenJson = Array.isArray(body.elemen_json)

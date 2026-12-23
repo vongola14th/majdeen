@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import Link from "next/link";
 import ToastNotifikasi from "@/components/ToastNotifikasi";
 import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import {
@@ -22,6 +23,10 @@ import {
   Award,
   AlertCircle,
   ShieldCheck,
+  ExternalLink,
+  RotateCcw,
+  Video,
+  Headphones,
 } from "lucide-react";
 import type {
   KategoriPesanPeserta,
@@ -30,10 +35,24 @@ import type {
   SumberPesanPeserta,
 } from "@/types/database";
 
+interface MateriDetailPesan {
+  id: string;
+  judul: string;
+  jenis_media: "video" | "audio" | "teks";
+  youtube_video_id: string | null;
+  audio_path: string | null;
+  transkrip: string | null;
+  durasi_detik: number | null;
+}
+
 interface ItemPesanAdmin {
   id: string;
   ujian_id: string | null;
   percobaan_id: string | null;
+  materi_id: string | null;
+  timestamp_detik: number | null;
+  judul_materi_snapshot: string | null;
+  materi_detail?: MateriDetailPesan | null;
   sumber: SumberPesanPeserta;
   kategori: KategoriPesanPeserta;
   isi: string;
@@ -48,6 +67,47 @@ interface ItemPesanAdmin {
   whatsapp_peserta: string | null;
   nilai: number | null;
   created_at: string;
+}
+
+function formatMenitDetik(detik: number): string {
+  const s = Math.max(0, Math.floor(detik));
+  const jam = Math.floor(s / 3600);
+  const menit = Math.floor((s % 3600) / 60);
+  const sisa = s % 60;
+  if (jam > 0) {
+    return `${jam}:${String(menit).padStart(2, "0")}:${String(sisa).padStart(2, "0")}`;
+  }
+  return `${String(menit).padStart(2, "0")}:${String(sisa).padStart(2, "0")}`;
+}
+
+function ambilCuplikanTranskrip(
+  transkrip: string | null | undefined,
+  timestampDetik: number | null
+): string[] {
+  if (!transkrip) return [];
+  const baris = transkrip
+    .split(/\r?\n/)
+    .map((b) => b.trim())
+    .filter((b) => b.length > 0);
+  if (baris.length === 0) return [];
+  if (timestampDetik === null) return baris.slice(0, 5);
+
+  let idxTerdekat = 0;
+  let selisihMin = Infinity;
+  baris.forEach((b, idx) => {
+    const cocok = b.match(/\[(\d{1,2}):(\d{2})(?::(\d{2}))?\]/);
+    if (!cocok) return;
+    const d = cocok[3]
+      ? Number(cocok[1]) * 3600 + Number(cocok[2]) * 60 + Number(cocok[3])
+      : Number(cocok[1]) * 60 + Number(cocok[2]);
+    const selisih = Math.abs(d - timestampDetik);
+    if (selisih < selisihMin) {
+      selisihMin = selisih;
+      idxTerdekat = idx;
+    }
+  });
+  const mulai = Math.max(0, idxTerdekat - 1);
+  return baris.slice(mulai, mulai + 5);
 }
 
 interface StatistikPesan {
@@ -122,6 +182,13 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
     null
   );
   const [teksBalasan, setTeksBalasan] = useState("");
+  const [drafBalasanMap, setDrafBalasanMap] = useState<Record<string, string>>(
+    {}
+  );
+  const [detikPutarPopUp, setDetikPutarPopUp] = useState(0);
+  const [kunciPutarPopUp, setKunciPutarPopUp] = useState(0);
+  const [errorMediaPopUp, setErrorMediaPopUp] = useState(false);
+  const audioPopUpRef = useRef<HTMLAudioElement | null>(null);
   const [sedangSimpanBalasan, setSedangSimpanBalasan] = useState(false);
   const [sedangUbahStatus, setSedangUbahStatus] = useState(false);
   const [sedangHapus, setSedangHapus] = useState(false);
@@ -248,9 +315,31 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
     }
   }
 
+  function tutupModalPesan() {
+    if (audioPopUpRef.current) {
+      try {
+        audioPopUpRef.current.pause();
+      } catch {}
+    }
+    if (pesanTerpilih) {
+      setDrafBalasanMap((prev) => ({
+        ...prev,
+        [pesanTerpilih.id]: teksBalasan,
+      }));
+    }
+    setPesanTerpilih(null);
+  }
+
   async function bukaDetailPesan(item: ItemPesanAdmin) {
     setPesanTerpilih(item);
-    setTeksBalasan(item.balasan || "");
+    setTeksBalasan(drafBalasanMap[item.id] ?? item.balasan ?? "");
+    const preRoll =
+      item.timestamp_detik !== null && item.timestamp_detik !== undefined
+        ? Math.max(0, item.timestamp_detik - 15)
+        : 0;
+    setDetikPutarPopUp(preRoll);
+    setKunciPutarPopUp((k) => k + 1);
+    setErrorMediaPopUp(false);
 
     // Otomatis tandai sudah dibaca via PATCH jika masih belum_dibaca
     if (item.status_baca === "belum_dibaca") {
@@ -364,6 +453,11 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
       setDaftarPesan((prev) =>
         prev.map((p) => (p.id === diperbarui.id ? diperbarui : p))
       );
+      setDrafBalasanMap((prev) => {
+        const salinan = { ...prev };
+        delete salinan[diperbarui.id];
+        return salinan;
+      });
       setNotifSukses("Balasan berhasil disimpan dan dikirim ke peserta.");
       kabariSidebar();
     } catch (err: unknown) {
@@ -717,8 +811,12 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
                         {item.pengirim_label}
                       </span>
                       <span>•</span>
-                      <span className="truncate max-w-[220px]">
+                      <span className="truncate max-w-[240px]">
                         {item.judul_ujian}
+                        {item.timestamp_detik !== null &&
+                        item.timestamp_detik !== undefined
+                          ? ` • ${formatMenitDetik(item.timestamp_detik)}`
+                          : ""}
                       </span>
                       <span>•</span>
                       <span>{formatWaktu(item.created_at)}</span>
@@ -735,7 +833,7 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
       {pesanTerpilih && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
           <div
-            onClick={() => setPesanTerpilih(null)}
+            onClick={tutupModalPesan}
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
           />
 
@@ -743,7 +841,11 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Detail Pesan Peserta"
-            className="relative z-10 w-full sm:max-w-xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden"
+            className={`relative z-10 w-full sm:max-w-2xl flex flex-col bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 shadow-2xl overflow-hidden ${
+              pesanTerpilih.materi_id
+                ? "h-[100dvh] sm:h-auto sm:max-h-[90dvh] rounded-none sm:rounded-3xl"
+                : "max-h-[90dvh] rounded-t-3xl sm:rounded-3xl"
+            }`}
           >
             {/* Header Modal */}
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
@@ -773,13 +875,17 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
                   )}
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
-                  {pesanTerpilih.judul_ujian} •{" "}
-                  {formatWaktu(pesanTerpilih.created_at)}
+                  {pesanTerpilih.judul_ujian}
+                  {pesanTerpilih.timestamp_detik !== null &&
+                  pesanTerpilih.timestamp_detik !== undefined
+                    ? ` • ${formatMenitDetik(pesanTerpilih.timestamp_detik)}`
+                    : ""}{" "}
+                  • {formatWaktu(pesanTerpilih.created_at)}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setPesanTerpilih(null)}
+                onClick={tutupModalPesan}
                 className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="h-5 w-5" />
@@ -788,6 +894,129 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
 
             {/* Body Modal */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {/* Pemutar Pop-up Konteks Materi Tanya Ustadz */}
+              {pesanTerpilih.materi_id && (
+                <div className="rounded-2xl border border-violet-200/80 dark:border-violet-900/50 bg-violet-50/40 dark:bg-violet-950/20 p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {pesanTerpilih.materi_detail?.jenis_media === "audio" ? (
+                        <Headphones className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
+                      ) : (
+                        <Video className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
+                      )}
+                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                        {pesanTerpilih.materi_detail?.judul ||
+                          pesanTerpilih.judul_materi_snapshot ||
+                          "Materi Terkait"}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {pesanTerpilih.timestamp_detik !== null &&
+                        pesanTerpilih.timestamp_detik !== undefined &&
+                        pesanTerpilih.materi_detail &&
+                        pesanTerpilih.materi_detail.jenis_media !== "teks" && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const target = pesanTerpilih.timestamp_detik ?? 0;
+                              if (
+                                pesanTerpilih.materi_detail?.jenis_media ===
+                                  "audio" &&
+                                audioPopUpRef.current
+                              ) {
+                                audioPopUpRef.current.currentTime = target;
+                                void audioPopUpRef.current.play();
+                              } else {
+                                setDetikPutarPopUp(target);
+                                setKunciPutarPopUp((k) => k + 1);
+                              }
+                            }}
+                            className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-violet-500 cursor-pointer"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>
+                              Ulangi dari{" "}
+                              {formatMenitDetik(pesanTerpilih.timestamp_detik)}
+                            </span>
+                          </button>
+                        )}
+                      <Link
+                        href={`/materi/${pesanTerpilih.materi_id}${
+                          pesanTerpilih.timestamp_detik !== null &&
+                          pesanTerpilih.timestamp_detik !== undefined
+                            ? `?t=${pesanTerpilih.timestamp_detik}`
+                            : ""
+                        }`}
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>Buka halaman materi</span>
+                      </Link>
+                    </div>
+                  </div>
+
+                  {!pesanTerpilih.materi_detail || errorMediaPopUp ? (
+                    <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>
+                        Media materi tidak tersedia, telah dihapus, atau bersifat privat.
+                      </span>
+                    </div>
+                  ) : pesanTerpilih.materi_detail.jenis_media === "video" &&
+                    pesanTerpilih.materi_detail.youtube_video_id ? (
+                    <div className="aspect-video w-full overflow-hidden rounded-xl bg-slate-950">
+                      <iframe
+                        key={`${pesanTerpilih.id}-${kunciPutarPopUp}`}
+                        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+                          pesanTerpilih.materi_detail.youtube_video_id
+                        )}?start=${detikPutarPopUp}&rel=0&modestbranding=1`}
+                        title={pesanTerpilih.materi_detail.judul}
+                        className="h-full w-full"
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        onError={() => setErrorMediaPopUp(true)}
+                      />
+                    </div>
+                  ) : pesanTerpilih.materi_detail.jenis_media === "audio" &&
+                    pesanTerpilih.materi_detail.audio_path ? (
+                    <audio
+                      ref={audioPopUpRef}
+                      controls
+                      src={`/api/materi/${pesanTerpilih.materi_detail.id}/audio`}
+                      className="w-full"
+                      onLoadedMetadata={(e) => {
+                        if (detikPutarPopUp > 0) {
+                          e.currentTarget.currentTime = detikPutarPopUp;
+                        }
+                      }}
+                      onError={() => setErrorMediaPopUp(true)}
+                    />
+                  ) : null}
+
+                  {(() => {
+                    const cuplikan = ambilCuplikanTranskrip(
+                      pesanTerpilih.materi_detail?.transkrip,
+                      pesanTerpilih.timestamp_detik
+                    );
+                    if (cuplikan.length === 0) return null;
+                    return (
+                      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 p-2.5 space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Cuplikan Transkrip Sekitar Menit Ini
+                        </p>
+                        <div className="space-y-1 max-h-24 overflow-y-auto text-[11px] text-slate-600 dark:text-slate-300">
+                          {cuplikan.map((b, i) => (
+                            <p key={i} className="leading-relaxed">
+                              {b}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
               {/* Info Pengirim sesuai Privasi & Peran */}
               <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -867,7 +1096,16 @@ export default function DasborPesanAdmin({ peran }: DasborPesanAdminProps) {
                   rows={4}
                   maxLength={2000}
                   value={teksBalasan}
-                  onChange={(e) => setTeksBalasan(e.target.value)}
+                  onChange={(e) => {
+                    const nilai = e.target.value;
+                    setTeksBalasan(nilai);
+                    if (pesanTerpilih) {
+                      setDrafBalasanMap((prev) => ({
+                        ...prev,
+                        [pesanTerpilih.id]: nilai,
+                      }));
+                    }
+                  }}
                   placeholder="Tulis jawaban atau tanggapan Anda di sini... Peserta akan langsung melihat balasan ini di aplikasi (termasuk untuk pesan anonim)."
                   className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none resize-none"
                 />

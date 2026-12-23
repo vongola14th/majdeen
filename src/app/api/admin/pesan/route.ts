@@ -37,6 +37,9 @@ interface BarisPesanDb {
   judul_ujian_snapshot: string | null;
   nama_peserta_snapshot: string | null;
   nilai_snapshot: number | null;
+  materi_id?: string | null;
+  timestamp_detik?: number | null;
+  judul_materi_snapshot?: string | null;
   created_at: string;
 }
 
@@ -177,6 +180,38 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Ambil detail materi untuk pertanyaan yang terhubung ke materi (untuk pop-up pemutar di /admin/pesan)
+    const materiIds = Array.from(
+      new Set(
+        barisList
+          .map((r) => r.materi_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    const mapMateri: Record<
+      string,
+      {
+        id: string;
+        judul: string;
+        jenis_media: "video" | "audio" | "teks";
+        youtube_video_id: string | null;
+        audio_path: string | null;
+        transkrip: string | null;
+        durasi_detik: number | null;
+      }
+    > = {};
+    if (materiIds.length > 0) {
+      const { data: materiRows } = await adminDb
+        .from("materi")
+        .select(
+          "id, judul, jenis_media, youtube_video_id, audio_path, transkrip, durasi_detik"
+        )
+        .in("id", materiIds);
+      for (const m of materiRows || []) {
+        mapMateri[m.id] = m;
+      }
+    }
+
     // Hitung statistik global (sebelum filter tampilan)
     const statistik = {
       total: barisList.length,
@@ -222,8 +257,13 @@ export async function GET(request: NextRequest) {
             : null,
           dibalas_pada: r.dibalas_pada,
           judul_ujian:
+            r.judul_materi_snapshot ||
             r.judul_ujian_snapshot ||
             (r.sumber === "tanya_ustadz" ? "Tanya Ustadz" : "Ujian Dihapus"),
+          materi_id: r.materi_id ?? null,
+          timestamp_detik: r.timestamp_detik ?? null,
+          judul_materi_snapshot: r.judul_materi_snapshot ?? null,
+          materi_detail: r.materi_id ? mapMateri[r.materi_id] ?? null : null,
           pengirim_label: pengirimLabel,
           // Identitas detail HANYA untuk Admin pada pesan non-anonim
           email_peserta:

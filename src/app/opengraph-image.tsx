@@ -1,6 +1,7 @@
+import fs from "fs";
+import path from "path";
 import { ImageResponse } from "next/og";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
-import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   ambilDataUriLogoArkana,
   siapkanGambarUntukSatori,
@@ -8,39 +9,121 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const alt = "ArkanaCBT — Murojaah & Ujian Online";
+export const alt = "ArkanaCBT — 02 Mengapa Ini Dibutuhkan";
 export const size = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
+export const contentType = "image/jpeg";
 
-export default async function OpenGraphImageUtama() {
-  const pengaturan = await ambilPengaturanSitus();
-  const namaSitus = pengaturan.nama_situs || "ArkanaCBT";
-  const logoUrl = await siapkanGambarUntukSatori(pengaturan.logo_url);
-  const logoDefault = logoUrl ? null : await ambilDataUriLogoArkana();
-  const judulUtama =
-    pengaturan.hero_judul?.trim() ||
-    "Murojaah & Ujian Online Modern, Jelas, dan Mudah Diakses";
-  const deskripsi =
-    pengaturan.teks_sambutan?.trim() ||
-    pengaturan.hero_deskripsi?.trim() ||
-    "Latihan soal interaktif, pembahasan lengkap, dan sertifikat digital ber-QR.";
+let cacheFontPlayfair: ArrayBuffer | null = null;
+let cacheFontPlayfairItalic: ArrayBuffer | null = null;
+let cacheFontInter: ArrayBuffer | null = null;
+let cacheLatarJiping: string | null = null;
+let cacheKitabPena: string | null = null;
 
-  let jumlahUjianAktif = 0;
+async function muatFontTtf(urlCss: string): Promise<ArrayBuffer | null> {
   try {
-    const adminDb = buatKlienSupabaseAdmin();
-    const { count } = await adminDb
-      .from("ujian")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "terbit");
-    jumlahUjianAktif = count ?? 0;
+    const cssRes = await fetch(urlCss, {
+      headers: { "User-Agent": "Mozilla/4.0" },
+      cache: "force-cache",
+    });
+    if (!cssRes.ok) return null;
+    const css = await cssRes.text();
+    const match = css.match(/url\((https:\/\/[^)]+\.ttf)\)/i);
+    if (!match?.[1]) return null;
+    const fontRes = await fetch(match[1], { cache: "force-cache" });
+    if (!fontRes.ok) return null;
+    return await fontRes.arrayBuffer();
   } catch {
-    jumlahUjianAktif = 0;
+    return null;
+  }
+}
+
+async function muatAsetSection2() {
+  if (!cacheLatarJiping) {
+    try {
+      const lokasiWebp = path.join(process.cwd(), "public", "landing", "story-jiping.webp");
+      if (fs.existsSync(lokasiWebp)) {
+        const { default: sharp } = await import("sharp");
+        const bufJpg = await sharp(lokasiWebp)
+          .resize(1200, 630, { fit: "cover", position: "center" })
+          .jpeg({ quality: 82 })
+          .toBuffer();
+        cacheLatarJiping = `data:image/jpeg;base64,${bufJpg.toString("base64")}`;
+      }
+    } catch {
+      cacheLatarJiping = null;
+    }
   }
 
-  return new ImageResponse(
+  if (!cacheKitabPena) {
+    try {
+      const lokasiPng = path.join(process.cwd(), "public", "landing", "obj-kitab-pena.png");
+      if (fs.existsSync(lokasiPng)) {
+        const bufPng = fs.readFileSync(lokasiPng);
+        cacheKitabPena = `data:image/png;base64,${bufPng.toString("base64")}`;
+      }
+    } catch {
+      cacheKitabPena = null;
+    }
+  }
+
+  return { latar: cacheLatarJiping, kitab: cacheKitabPena };
+}
+
+export default async function OpenGraphImageUtama() {
+  const [pengaturan, aset, fontPlayfair, fontPlayfairItalic, fontInter] =
+    await Promise.all([
+      ambilPengaturanSitus(),
+      muatAsetSection2(),
+      cacheFontPlayfair
+        ? Promise.resolve(cacheFontPlayfair)
+        : muatFontTtf(
+            "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400&display=swap"
+          ).then((f) => {
+            if (f) cacheFontPlayfair = f;
+            return f;
+          }),
+      cacheFontPlayfairItalic
+        ? Promise.resolve(cacheFontPlayfairItalic)
+        : muatFontTtf(
+            "https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400&display=swap"
+          ).then((f) => {
+            if (f) cacheFontPlayfairItalic = f;
+            return f;
+          }),
+      cacheFontInter
+        ? Promise.resolve(cacheFontInter)
+        : muatFontTtf(
+            "https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap"
+          ).then((f) => {
+            if (f) cacheFontInter = f;
+            return f;
+          }),
+    ]);
+
+  const namaSitus = pengaturan.nama_situs || "Arkana";
+  const logoUrl = await siapkanGambarUntukSatori(pengaturan.logo_url);
+  const logoDefault = logoUrl ? null : await ambilDataUriLogoArkana();
+
+  const fonts: Array<{
+    name: string;
+    data: ArrayBuffer;
+    style: "normal" | "italic";
+    weight: 400 | 600;
+  }> = [];
+  if (fontPlayfair) {
+    fonts.push({ name: "Playfair", data: fontPlayfair, style: "normal", weight: 400 });
+  }
+  if (fontPlayfairItalic) {
+    fonts.push({ name: "Playfair", data: fontPlayfairItalic, style: "italic", weight: 400 });
+  }
+  if (fontInter) {
+    fonts.push({ name: "Inter", data: fontInter, style: "normal", weight: 600 });
+  }
+
+  const imgRes = new ImageResponse(
     (
       <div
         style={{
@@ -49,196 +132,208 @@ export default async function OpenGraphImageUtama() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "56px 64px",
-          background:
-            "linear-gradient(135deg, #0f172a 0%, #1e293b 42%, #1e3a8a 100%)",
+          padding: "48px 60px",
+          background: "#070b14",
           color: "#ffffff",
-          fontFamily: "sans-serif",
+          fontFamily: fontInter ? "Inter, sans-serif" : "sans-serif",
           position: "relative",
+          overflow: "hidden",
         }}
       >
-        {/* Aksen Latar */}
+        {/* Latar Foto Section 2 (story-jiping.webp) */}
+        {aset.latar && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={aset.latar}
+            alt=""
+            width={1200}
+            height={630}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "1200px",
+              height: "630px",
+              objectFit: "cover",
+              opacity: 0.45,
+            }}
+          />
+        )}
+
+        {/* Overlay Gelap Gradien */}
         <div
           style={{
             position: "absolute",
-            top: "-120px",
-            right: "-90px",
-            width: "420px",
-            height: "420px",
-            borderRadius: "9999px",
-            background: "rgba(59, 130, 246, 0.22)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: "-140px",
-            left: "-100px",
-            width: "360px",
-            height: "360px",
-            borderRadius: "9999px",
-            background: "rgba(99, 102, 241, 0.2)",
+            top: 0,
+            left: 0,
+            width: "1200px",
+            height: "630px",
+            background:
+              "linear-gradient(180deg, rgba(7,11,20,0.88) 0%, rgba(7,11,20,0.68) 50%, rgba(7,11,20,0.94) 100%)",
           }}
         />
 
-        {/* Baris Atas: Logo & Nama Situs + Badge */}
+        {/* Cutout PNG Kitab & Pena di Kanan */}
+        {aset.kitab && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={aset.kitab}
+            alt=""
+            width={320}
+            height={286}
+            style={{
+              position: "absolute",
+              right: "42px",
+              top: "172px",
+              width: "320px",
+              height: "286px",
+              objectFit: "contain",
+              opacity: 0.92,
+            }}
+          />
+        )}
+
+        {/* Baris Atas: Logo Situs + Label Section 02 */}
         <div
           style={{
+            position: "relative",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             width: "100%",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <div
               style={{
-                width: "68px",
-                height: "68px",
-                borderRadius: "20px",
-                background: "linear-gradient(135deg, #2563eb, #4f46e5)",
+                width: "44px",
+                height: "44px",
+                borderRadius: "12px",
+                background: "linear-gradient(135deg, #1d4ed8, #4f46e5)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 overflow: "hidden",
-                border: "2px solid rgba(255,255,255,0.22)",
+                border: "1px solid rgba(255,255,255,0.25)",
               }}
             >
-              {logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoUrl}
-                  alt={namaSitus}
-                  width={68}
-                  height={68}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={logoDefault!}
-                  alt={namaSitus}
-                  width={46}
-                  height={46}
-                  style={{ width: "46px", height: "46px", objectFit: "contain" }}
-                />
-              )}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoUrl || logoDefault!}
+                alt={namaSitus}
+                width={44}
+                height={44}
                 style={{
-                  fontSize: "28px",
-                  fontWeight: 800,
-                  letterSpacing: "-0.02em",
+                  width: logoUrl ? "100%" : "30px",
+                  height: logoUrl ? "100%" : "30px",
+                  objectFit: logoUrl ? "cover" : "contain",
                 }}
-              >
-                {namaSitus}
-              </span>
-              <span
-                style={{
-                  fontSize: "15px",
-                  color: "#93c5fd",
-                  fontWeight: 700,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                }}
-              >
-                Portal Murojaah &amp; Ujian Online
-              </span>
+              />
             </div>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "10px 20px",
-              borderRadius: "9999px",
-              background: "rgba(16, 185, 129, 0.18)",
-              border: "1px solid rgba(52, 211, 153, 0.45)",
-              fontSize: "18px",
-              fontWeight: 700,
-              color: "#a7f3d0",
-            }}
-          >
-            <span>
-              {jumlahUjianAktif > 0
-                ? `${jumlahUjianAktif} Paket Ujian Aktif`
-                : "Terbuka Untuk Umum"}
+            <span style={{ fontSize: "24px", fontWeight: 600, color: "#f8fafc" }}>
+              {namaSitus}
             </span>
           </div>
+
+          <span
+            style={{
+              fontSize: "15px",
+              fontWeight: 600,
+              letterSpacing: "0.22em",
+              textTransform: "uppercase",
+              color: "#fdba74",
+            }}
+          >
+            02 — MENGAPA INI DIBUTUHKAN
+          </span>
         </div>
 
-        {/* Tengah: Kartu Konten Utama (Safe Zone 80%) */}
+        {/* Narasi Utama Section 02 */}
         <div
           style={{
+            position: "relative",
             display: "flex",
             flexDirection: "column",
-            gap: "18px",
-            background: "rgba(255, 255, 255, 0.08)",
-            border: "1px solid rgba(255, 255, 255, 0.16)",
-            borderRadius: "28px",
-            padding: "36px 42px",
+            maxWidth: "780px",
+            gap: "24px",
           }}
         >
           <div
             style={{
-              fontSize: "42px",
-              fontWeight: 800,
-              lineHeight: 1.2,
-              letterSpacing: "-0.02em",
+              display: "flex",
+              flexWrap: "wrap",
+              fontFamily: fontPlayfair ? "Playfair, Georgia, serif" : "Georgia, serif",
+              fontSize: "41px",
+              lineHeight: 1.32,
               color: "#ffffff",
             }}
           >
-            {judulUtama.length > 82
-              ? `${judulUtama.slice(0, 79)}...`
-              : judulUtama}
+            <span>Hadir di majelis, menyimak tenang, lalu pulang tanpa sebaris&nbsp;</span>
+            <span style={{ color: "#fdba74", fontStyle: "italic" }}>catatan.</span>
+            <span>&nbsp;Kebiasaan&nbsp;</span>
+            <span style={{ color: "#fdba74", fontStyle: "italic" }}>&lsquo;jiping&rsquo;</span>
+            <span>&nbsp;— ngaji&nbsp;</span>
+            <span style={{ color: "#fdba74", fontStyle: "italic" }}>kuping</span>
+            <span>&nbsp;— membuat faidah ilmu perlahan&nbsp;</span>
+            <span style={{ color: "#fdba74", fontStyle: "italic" }}>menguap</span>
+            <span>&nbsp;sebelum sempat diamalkan.</span>
           </div>
+
+          {/* Garis Progres Gradien */}
           <div
             style={{
-              fontSize: "22px",
-              lineHeight: 1.45,
-              color: "#cbd5e1",
+              width: "420px",
+              height: "3px",
+              borderRadius: "999px",
+              background: "linear-gradient(90deg, #fb923c 0%, #60a5fa 50%, #34d399 100%)",
             }}
-          >
-            {deskripsi.length > 145
-              ? `${deskripsi.slice(0, 142)}...`
-              : deskripsi}
-          </div>
+          />
         </div>
 
-        {/* Bawah: CTA */}
+        {/* Footer Section 02 */}
         <div
           style={{
+            position: "relative",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             width: "100%",
           }}
         >
-          <span style={{ fontSize: "20px", color: "#94a3b8", fontWeight: 600 }}>
-            Nyaman di HP maupun Komputer • Pembahasan &amp; Sertifikat QR
-          </span>
-          <div
+          <span
             style={{
-              display: "flex",
-              alignItems: "center",
-              padding: "14px 28px",
-              borderRadius: "16px",
-              background: "#2563eb",
-              color: "#ffffff",
-              fontSize: "20px",
-              fontWeight: 800,
+              fontSize: "17px",
+              letterSpacing: "0.2em",
+              textTransform: "uppercase",
+              color: "#cbd5e1",
             }}
           >
-            Mulai Murojaah Sekarang →
-          </div>
+            CATAT · MUROJA&apos;AH · UKUR PEMAHAMAN
+          </span>
+          <span style={{ fontSize: "16px", color: "#93c5fd", fontWeight: 600 }}>
+            Evaluasi Kajian &amp; Hafalan Juz 30
+          </span>
         </div>
       </div>
     ),
     {
       ...size,
+      fonts,
     }
   );
+
+  // Kompres hasil ImageResponse ke JPEG agar ukuran file < 150 KB (lolos batas ketat ~300 KB WhatsApp)
+  const pngBuffer = Buffer.from(await imgRes.arrayBuffer());
+  const { default: sharp } = await import("sharp");
+  const jpgBuffer = await sharp(pngBuffer)
+    .flatten({ background: "#070b14" })
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toBuffer();
+
+  return new Response(new Uint8Array(jpgBuffer), {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+    },
+  });
 }

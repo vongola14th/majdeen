@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { cekAksesKelas, muatJalurBelajarKelas } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { lengkapiNamaPembalas } from "@/lib/pesan";
@@ -30,12 +31,48 @@ export async function GET(request: NextRequest) {
     const mode = searchParams.get("mode")?.trim();
 
     if (mode === "tanya_ustadz") {
+      const materiId = searchParams.get("materi_id")?.trim() || "";
+
       // Khusus peserta non-admin/non-editor
       if (sesi.profil.peran !== "peserta") {
         return NextResponse.json({
           sukses: true,
           tanya_ustadz_aktif: false,
           pesan: [],
+        });
+      }
+
+      if (materiId) {
+        const { data: materi } = await adminDb
+          .from("materi")
+          .select("id, status, tanya_ustadz_aktif")
+          .eq("id", materiId)
+          .maybeSingle();
+
+        const aktifMateri = Boolean(
+          materi && materi.status === "terbit" && materi.tanya_ustadz_aktif
+        );
+
+        const { data, error } = await adminDb
+          .from("pesan_peserta")
+          .select(
+            "id, kategori, isi, anonim, status_baca, balasan, dibalas_oleh, dibalas_pada, materi_id, timestamp_detik, judul_materi_snapshot, created_at"
+          )
+          .eq("peserta_id", sesi.user.id)
+          .eq("sumber", "tanya_ustadz")
+          .eq("materi_id", materiId)
+          .order("created_at", { ascending: false })
+          .limit(30);
+
+        if (error) {
+          return NextResponse.json({ error: error.message }, { status: 500 });
+        }
+
+        const pesanDenganNama = await lengkapiNamaPembalas(adminDb, data || []);
+        return NextResponse.json({
+          sukses: true,
+          tanya_ustadz_aktif: aktifMateri,
+          pesan: pesanDenganNama,
         });
       }
 
@@ -198,7 +235,7 @@ export async function POST(request: NextRequest) {
     }
 
     // =========================================================================
-    // 2. Sumber Floating "Tanya Ustadz" (murni pertanyaan, khusus peserta)
+    // 2. Sumber Floating / Materi "Tanya Ustadz" (murni pertanyaan, khusus peserta)
     // =========================================================================
     if (body.sumber === "tanya_ustadz") {
       if (sesi.profil.peran !== "peserta") {
@@ -208,12 +245,78 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const pengaturan = await ambilPengaturanSitus();
-      if (!pengaturan.tanya_ustadz_aktif) {
-        return NextResponse.json(
-          { error: "Fitur Tanya Ustadz sedang dinonaktifkan oleh admin." },
-          { status: 403 }
+      const materiId =
+        typeof body.materi_id === "string" ? body.materi_id.trim() : "";
+      let judulMateriSnapshot: string | null = null;
+      let timestampDetik: number | null = null;
+
+      if (materiId) {
+        const { data: materi } = await adminDb
+          .from("materi")
+          .select("id, kelas_id, judul, status, tanya_ustadz_aktif")
+          .eq("id", materiId)
+          .maybeSingle();
+
+        if (!materi || materi.status !== "terbit") {
+          return NextResponse.json(
+            { error: "Materi tidak ditemukan atau belum diterbitkan." },
+            { status: 404 }
+          );
+        }
+
+        if (!materi.tanya_ustadz_aktif) {
+          return NextResponse.json(
+            { error: "Fitur Tanya Ustadz belum diaktifkan untuk materi ini." },
+            { status: 403 }
+          );
+        }
+
+        const aksesKelas = await cekAksesKelas(
+          adminDb,
+          materi.kelas_id,
+          sesi.user.id,
+          sesi.profil.peran
         );
+        if (!aksesKelas.diizinkan || !aksesKelas.kelas) {
+          return NextResponse.json(
+            { error: "Anda belum memiliki akses ke kelas materi ini." },
+            { status: 403 }
+          );
+        }
+
+        const jalur = await muatJalurBelajarKelas(
+          adminDb,
+          aksesKelas.kelas.id,
+          aksesKelas.kelas.mode_alur,
+          sesi.user.id,
+          sesi.profil.peran
+        );
+        if (!jalur.peta[materi.id]?.terbuka) {
+          return NextResponse.json(
+            { error: "Materi ini masih terkunci pada jalur belajar Anda." },
+            { status: 403 }
+          );
+        }
+
+        judulMateriSnapshot = materi.judul;
+        if (
+          body.timestamp_detik !== null &&
+          body.timestamp_detik !== undefined &&
+          body.timestamp_detik !== ""
+        ) {
+          timestampDetik = Math.max(
+            0,
+            Math.floor(Number(body.timestamp_detik) || 0)
+          );
+        }
+      } else {
+        const pengaturan = await ambilPengaturanSitus();
+        if (!pengaturan.tanya_ustadz_aktif) {
+          return NextResponse.json(
+            { error: "Fitur Tanya Ustadz sedang dinonaktifkan oleh admin." },
+            { status: 403 }
+          );
+        }
       }
 
       const isi = typeof body.isi === "string" ? body.isi.trim() : "";
@@ -257,14 +360,17 @@ export async function POST(request: NextRequest) {
           kategori: "pertanyaan",
           isi,
           anonim,
-          judul_ujian_snapshot: "Tanya Ustadz",
+          materi_id: materiId || null,
+          timestamp_detik: timestampDetik,
+          judul_materi_snapshot: judulMateriSnapshot,
+          judul_ujian_snapshot: judulMateriSnapshot || "Tanya Ustadz",
           nama_peserta_snapshot: anonim
             ? null
             : sesi.profil.nama_lengkap || sesi.profil.email,
           nilai_snapshot: null,
         })
         .select(
-          "id, kategori, isi, anonim, status_baca, balasan, dibalas_pada, created_at"
+          "id, kategori, isi, anonim, status_baca, balasan, dibalas_pada, materi_id, timestamp_detik, judul_materi_snapshot, created_at"
         )
         .single();
 

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { bolehBacaStaf, dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { ambilSetKelasDiakses } from "@/lib/akses-kelas";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import type { PercobaanUjian, Profil, Ujian } from "@/types/database";
 
@@ -95,14 +96,31 @@ export async function GET(request: NextRequest) {
 
     const adminDb = buatKlienSupabaseAdmin();
 
-    // 1. Ambil daftar ujian yang statusnya 'terbit' untuk dropdown
-    const { data: daftarUjianRaw } = await adminDb
-      .from("ujian")
-      .select("id, judul")
-      .eq("status", "terbit")
-      .order("created_at", { ascending: false });
+    // 1. Ambil daftar ujian yang statusnya 'terbit' & filter isolasi Kelas tertutup
+    const [{ data: daftarUjianRaw }, setKelasDiakses] = await Promise.all([
+      adminDb
+        .from("ujian")
+        .select("id, judul, kelas_id")
+        .eq("status", "terbit")
+        .order("created_at", { ascending: false }),
+      ambilSetKelasDiakses(
+        adminDb,
+        sesi?.user.id ?? null,
+        sesi?.profil.peran ?? null
+      ),
+    ]);
 
-    const daftarUjian = (daftarUjianRaw || []) as Array<{ id: string; judul: string }>;
+    const ujianDiizinkan = (daftarUjianRaw || []).filter(
+      (u: { id: string; judul: string; kelas_id?: string | null }) =>
+        !u.kelas_id || setKelasDiakses.has(u.kelas_id)
+    );
+    const setUjianDiizinkan = new Set(
+      ujianDiizinkan.map((u: { id: string }) => u.id)
+    );
+    const daftarUjian = ujianDiizinkan.map((u: { id: string; judul: string }) => ({
+      id: u.id,
+      judul: u.judul,
+    }));
 
     // 2. Tentukan filter rentang waktu
     const { mulai, selesai } = dapatkanRentangWaktuWIB(periode);
@@ -111,12 +129,28 @@ export async function GET(request: NextRequest) {
     let query = adminDb
       .from("percobaan_ujian")
       .select(
-        "id, ujian_id, peserta_id, status, waktu_selesai, durasi_detik, nilai, grade, lulus, created_at, ujian:ujian_id(judul)"
+        "id, ujian_id, peserta_id, status, waktu_selesai, durasi_detik, nilai, grade, lulus, created_at, ujian:ujian_id(judul, kelas_id)"
       )
       .eq("status", "selesai")
       .is("dianulir_oleh", null);
 
     if (ujianId && ujianId !== "semua") {
+      if (!setUjianDiizinkan.has(ujianId) && !adalahStaf) {
+        return NextResponse.json({
+          sukses: true,
+          periode,
+          mode_nilai: modeNilai,
+          rentang_waktu: { mulai, selesai },
+          daftar_ujian: daftarUjian,
+          papan_peringkat: [],
+          statistik: {
+            total_peserta_unik: 0,
+            rata_rata_skor: 0,
+            tingkat_kelulusan: 0,
+            total_percobaan: 0,
+          },
+        });
+      }
       query = query.eq("ujian_id", ujianId);
     }
 
@@ -132,7 +166,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: errPercobaan.message }, { status: 500 });
     }
 
-    const dataPercobaan = dataPercobaanRaw || [];
+    const dataPercobaan = (dataPercobaanRaw || []).filter((p) => {
+      if (adalahStaf) return true;
+      const uRel = Array.isArray(p.ujian) ? p.ujian[0] : p.ujian;
+      const kId = (uRel as { kelas_id?: string | null } | null)?.kelas_id ?? null;
+      return !kId || setKelasDiakses.has(kId);
+    });
 
     // 4. Ambil profil peserta yang terlibat
     const setPesertaId = new Set<string>();

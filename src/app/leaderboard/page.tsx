@@ -3,6 +3,7 @@ import AppShellPeserta from "@/components/AppShellPeserta";
 import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import LeaderboardPublik from "@/components/LeaderboardPublik";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { ambilSetKelasDiakses } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -16,12 +17,23 @@ export default async function LeaderboardPage() {
     ambilPengaturanSitus(),
     adminDb
       .from("ujian")
-      .select("id, judul")
+      .select("id, judul, kelas_id")
       .eq("status", "terbit")
       .order("created_at", { ascending: false }),
   ]);
 
-  const daftarUjian = (daftarUjianRaw || []) as Array<{ id: string; judul: string }>;
+  const setKelasDiakses = await ambilSetKelasDiakses(
+    adminDb,
+    sesi?.user.id ?? null,
+    sesi?.profil.peran ?? null
+  );
+
+  const daftarUjian = (daftarUjianRaw || [])
+    .filter(
+      (u: { id: string; judul: string; kelas_id?: string | null }) =>
+        !u.kelas_id || setKelasDiakses.has(u.kelas_id)
+    )
+    .map((u: { id: string; judul: string }) => ({ id: u.id, judul: u.judul }));
 
   return (
     <AppShellPeserta

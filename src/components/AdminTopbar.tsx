@@ -30,7 +30,9 @@ export default function AdminTopbar({
       { label: "Dasbor", href: "/admin" },
     ];
 
-    if (pathname === "/admin/ujian") {
+    if (pathname === "/admin/materi" || pathname.startsWith("/admin/materi/")) {
+      bagian.push({ label: "Kelas & Materi" });
+    } else if (pathname === "/admin/ujian") {
       bagian.push({ label: "Ujian & Bank Soal" });
     } else if (pathname.includes("/admin/ujian/") && pathname.endsWith("/soal")) {
       bagian.push({ label: "Ujian", href: "/admin/ujian" });

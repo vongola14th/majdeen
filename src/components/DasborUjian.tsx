@@ -61,6 +61,11 @@ interface FormUjianState {
   aktif_sertifikat: boolean;
   aktif_pesan_peserta: boolean;
   prompt_pesan_peserta: string;
+  kelas_id: string;
+  materi_gerbang_id: string;
+  materi_wajib: boolean;
+  materi_gerbang: boolean;
+  jeda_ulang_menit: number;
   status: StatusUjian;
 }
 
@@ -83,6 +88,11 @@ const FORM_AWAL: FormUjianState = {
   aktif_sertifikat: false,
   aktif_pesan_peserta: false,
   prompt_pesan_peserta: "",
+  kelas_id: "",
+  materi_gerbang_id: "",
+  materi_wajib: false,
+  materi_gerbang: false,
+  jeda_ulang_menit: 30,
   status: "draf",
 };
 
@@ -181,6 +191,46 @@ export default function DasborUjian() {
   const [ujianAkanDihapus, setUjianAkanDihapus] = useState<Ujian | null>(null);
   const [sedangHapus, setSedangHapus] = useState(false);
   const [sedangUbahStatusId, setSedangUbahStatusId] = useState<string | null>(null);
+  const [daftarKelasOpsi, setDaftarKelasOpsi] = useState<
+    Array<{ id: string; judul: string; mode_akses: string }>
+  >([]);
+  const [daftarMateriKelasOpsi, setDaftarMateriKelasOpsi] = useState<
+    Array<{ id: string; judul: string; kelas_id: string }>
+  >([]);
+  const [tautanDiubah, setTautanDiubah] = useState(false);
+  const [tautanMultiBacaSaja, setTautanMultiBacaSaja] = useState<
+    Array<{
+      materi_id: string;
+      judul_materi?: string;
+      wajib: boolean;
+      gerbang: boolean;
+      jeda_ulang_menit: number;
+    }>
+  >([]);
+
+  useEffect(() => {
+    fetch("/api/admin/kelas", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.kelas)) setDaftarKelasOpsi(d.kelas);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!form.kelas_id) {
+      setDaftarMateriKelasOpsi([]);
+      return;
+    }
+    fetch(`/api/admin/materi?kelas_id=${encodeURIComponent(form.kelas_id)}`, {
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.materi)) setDaftarMateriKelasOpsi(d.materi);
+      })
+      .catch(() => {});
+  }, [form.kelas_id]);
 
   const muatDaftarUjian = useCallback(async () => {
     setSedangMuat(true);
@@ -210,6 +260,8 @@ export default function DasborUjian() {
     setTabModal("umum");
     setForm({ ...FORM_AWAL, maks_percobaan: "1" });
     setTipePercobaan("sekali");
+    setTautanDiubah(false);
+    setTautanMultiBacaSaja([]);
     setErrorForm(null);
     setBukaModal(true);
   };
@@ -226,6 +278,12 @@ export default function DasborUjian() {
       tipe = "tak_terbatas";
     }
     setTipePercobaan(tipe);
+
+    const daftarTautan = ujian.ujian_materi || [];
+    const tautanTunggal = daftarTautan.length === 1 ? daftarTautan[0] : null;
+    setTautanMultiBacaSaja(daftarTautan.length > 1 ? daftarTautan : []);
+    setTautanDiubah(false);
+
     setForm({
       id: ujian.id,
       judul: ujian.judul,
@@ -247,6 +305,11 @@ export default function DasborUjian() {
       aktif_sertifikat: Boolean(ujian.aktif_sertifikat),
       aktif_pesan_peserta: Boolean(ujian.aktif_pesan_peserta),
       prompt_pesan_peserta: ujian.prompt_pesan_peserta || "",
+      kelas_id: ujian.kelas_id || "",
+      materi_gerbang_id: tautanTunggal?.materi_id || "",
+      materi_wajib: Boolean(tautanTunggal?.wajib),
+      materi_gerbang: Boolean(tautanTunggal?.gerbang),
+      jeda_ulang_menit: tautanTunggal?.jeda_ulang_menit ?? 30,
       status: ujian.status,
     });
     setErrorForm(null);
@@ -301,6 +364,22 @@ export default function DasborUjian() {
         aktif_sertifikat: Boolean(form.aktif_sertifikat),
         aktif_pesan_peserta: Boolean(form.aktif_pesan_peserta),
         prompt_pesan_peserta: form.prompt_pesan_peserta.trim() || null,
+        kelas_id: form.kelas_id || null,
+        ...(tautanDiubah && tautanMultiBacaSaja.length === 0
+          ? {
+              ujian_materi:
+                form.kelas_id && form.materi_gerbang_id
+                  ? [
+                      {
+                        materi_id: form.materi_gerbang_id,
+                        wajib: Boolean(form.materi_gerbang || form.materi_wajib),
+                        gerbang: Boolean(form.materi_gerbang),
+                        jeda_ulang_menit: Number(form.jeda_ulang_menit) || 30,
+                      },
+                    ]
+                  : [],
+            }
+          : {}),
         status: form.status,
       };
 
@@ -387,21 +466,6 @@ export default function DasborUjian() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: ujian.id,
-          judul: ujian.judul,
-          deskripsi: ujian.deskripsi,
-          petunjuk: ujian.petunjuk,
-          jumlah_soal_tampil: ujian.jumlah_soal_tampil,
-          timer_aktif: ujian.timer_aktif,
-          durasi_menit: ujian.durasi_menit,
-          nilai_kelulusan: ujian.nilai_kelulusan,
-          acak_soal: ujian.acak_soal,
-          acak_pilihan: ujian.acak_pilihan,
-          maks_percobaan: ujian.maks_percobaan,
-          mode_jadwal: ujian.mode_jadwal,
-          jadwal_mulai: ujian.jadwal_mulai,
-          jadwal_selesai: ujian.jadwal_selesai,
-          tampilkan_pembahasan: ujian.tampilkan_pembahasan,
-          batas_pelanggaran: ujian.batas_pelanggaran,
           status: statusBaru,
         }),
       });
@@ -607,7 +671,14 @@ export default function DasborUjian() {
                           kunci: "soal",
                           nilai: `${ujian.jumlah_soal ?? 0}`,
                           unlimited: false,
-                          teks: `${ujian.jumlah_soal ?? 0} Soal (Tampil ${ujian.jumlah_soal_tampil})`,
+                          teks: `${ujian.jumlah_soal ?? 0} Soal (${
+                            ujian.jumlah_soal_tampil >= 200
+                              ? "Tampil Semua"
+                              : `Tampil ${Math.min(
+                                  ujian.jumlah_soal_tampil,
+                                  ujian.jumlah_soal ?? ujian.jumlah_soal_tampil
+                                )}`
+                          })`,
                           Ikon: BookOpen,
                           warna:
                             "bg-slate-100/80 dark:bg-white/[0.06] border-slate-200/70 dark:border-white/[0.08] text-slate-700 dark:text-slate-200",
@@ -1034,6 +1105,155 @@ export default function DasborUjian() {
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                       />
                     </div>
+
+                    {/* Koneksi Kelas & Materi (Opsional) */}
+                    {daftarKelasOpsi.length > 0 && (
+                      <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-3">
+                        <div>
+                          <label className="block text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-1">
+                            Hubungkan ke Kelas (Opsional)
+                          </label>
+                          <select
+                            value={form.kelas_id}
+                            disabled={tautanMultiBacaSaja.length > 0}
+                            onChange={(e) => {
+                              setTautanDiubah(true);
+                              setForm({
+                                ...form,
+                                kelas_id: e.target.value,
+                                materi_gerbang_id: "",
+                                materi_wajib: false,
+                                materi_gerbang: false,
+                              });
+                            }}
+                            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white disabled:opacity-60"
+                          >
+                            <option value="">Ujian Mandiri (Semua Peserta)</option>
+                            {daftarKelasOpsi.map((k) => (
+                              <option key={k.id} value={k.id}>
+                                {k.judul} ({k.mode_akses === "tertutup" ? "privat" : "publik"})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {tautanMultiBacaSaja.length > 0 ? (
+                          <div className="space-y-1.5 pt-2 border-t border-indigo-200/60 dark:border-indigo-900/40">
+                            <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                              Terhubung ke {tautanMultiBacaSaja.length} Materi (Baca Saja)
+                            </p>
+                            <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                              {tautanMultiBacaSaja.map((t) => (
+                                <li key={t.materi_id} className="flex items-center gap-2">
+                                  <span>• {t.judul_materi || t.materi_id}</span>
+                                  {t.gerbang && (
+                                    <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                      Gerbang
+                                    </span>
+                                  )}
+                                  {t.wajib && !t.gerbang && (
+                                    <span className="rounded bg-blue-100 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                                      Wajib
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ) : form.kelas_id && daftarMateriKelasOpsi.length > 0 && (
+                          <div className="space-y-2.5 pt-1 border-t border-indigo-200/60 dark:border-indigo-900/40">
+                            <div>
+                              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                                Tautkan ke Materi (Opsional)
+                              </label>
+                              <select
+                                value={form.materi_gerbang_id}
+                                onChange={(e) => {
+                                  setTautanDiubah(true);
+                                  setForm({
+                                    ...form,
+                                    materi_gerbang_id: e.target.value,
+                                  });
+                                }}
+                                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white"
+                              >
+                                <option value="">Tanpa tautan materi spesifik</option>
+                                {daftarMateriKelasOpsi.map((m) => (
+                                  <option key={m.id} value={m.id}>
+                                    {m.judul}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {form.materi_gerbang_id && (
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+                                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={form.materi_wajib || form.materi_gerbang}
+                                    onChange={(e) => {
+                                      setTautanDiubah(true);
+                                      setForm({
+                                        ...form,
+                                        materi_wajib: e.target.checked,
+                                      });
+                                    }}
+                                    className="h-4 w-4 rounded accent-blue-600"
+                                  />
+                                  <span>Wajib simak dulu</span>
+                                </label>
+
+                                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={form.materi_gerbang}
+                                    onChange={(e) => {
+                                      const aktif = e.target.checked;
+                                      setTautanDiubah(true);
+                                      setForm({
+                                        ...form,
+                                        materi_gerbang: aktif,
+                                        materi_wajib: aktif ? true : form.materi_wajib,
+                                        tampilkan_pembahasan: aktif
+                                          ? "tidak_pernah"
+                                          : form.tampilkan_pembahasan,
+                                        maks_percobaan: aktif ? "" : form.maks_percobaan,
+                                      });
+                                      if (aktif) setTipePercobaan("tak_terbatas");
+                                    }}
+                                    className="h-4 w-4 rounded accent-amber-600"
+                                  />
+                                  <span>Gerbang KKM</span>
+                                </label>
+
+                                {form.materi_gerbang && (
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[11px] font-semibold text-slate-500">
+                                      Jeda (mnt):
+                                    </span>
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={1440}
+                                      value={form.jeda_ulang_menit}
+                                      onChange={(e) => {
+                                        setTautanDiubah(true);
+                                        setForm({
+                                          ...form,
+                                          jeda_ulang_menit: Number(e.target.value),
+                                        });
+                                      }}
+                                      className="w-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1 text-xs font-bold"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 

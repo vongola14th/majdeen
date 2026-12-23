@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const RUTE_TERLINDUNGI = ["/ujian", "/riwayat", "/profil", "/admin"];
+const RUTE_TERLINDUNGI = ["/ujian", "/materi", "/riwayat", "/profil", "/admin"];
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -51,7 +51,9 @@ export async function middleware(request: NextRequest) {
     if (perluLogin) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
-      loginUrl.searchParams.set("lanjut", pathname);
+      const tujuanLengkap = `${pathname}${request.nextUrl.search || ""}`;
+      loginUrl.search = "";
+      loginUrl.searchParams.set("lanjut", tujuanLengkap);
       return NextResponse.redirect(loginUrl);
     }
     return supabaseResponse;
@@ -90,7 +92,9 @@ export async function middleware(request: NextRequest) {
   if (perluLogin && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.searchParams.set("lanjut", pathname);
+    const tujuanLengkap = `${pathname}${request.nextUrl.search || ""}`;
+    loginUrl.search = "";
+    loginUrl.searchParams.set("lanjut", tujuanLengkap);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -105,8 +109,11 @@ export async function middleware(request: NextRequest) {
     // Wajib lengkapi profil jika belum lengkap (kecuali sedang di halaman /profil)
     if (profil && !profil.profil_lengkap && pathname !== "/profil") {
       const profilUrl = request.nextUrl.clone();
+      const tujuanLengkap = `${pathname}${request.nextUrl.search || ""}`;
       profilUrl.pathname = "/profil";
+      profilUrl.search = "";
       profilUrl.searchParams.set("lengkapi", "1");
+      profilUrl.searchParams.set("lanjut", tujuanLengkap);
       return NextResponse.redirect(profilUrl);
     }
 
@@ -122,12 +129,13 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(ujianUrl);
       }
 
-      // Editor Soal hanya boleh membuka /admin, /admin/ujian, /admin/soal, dan /admin/pesan
+      // Editor Soal hanya boleh membuka /admin, /admin/ujian, /admin/soal, /admin/materi, dan /admin/pesan
       if (peran === "editor_soal") {
         const diizinkan =
           pathname === "/admin" ||
           pathname.startsWith("/admin/ujian") ||
           pathname.startsWith("/admin/soal") ||
+          pathname.startsWith("/admin/materi") ||
           pathname.startsWith("/admin/pesan");
 
         if (!diizinkan) {

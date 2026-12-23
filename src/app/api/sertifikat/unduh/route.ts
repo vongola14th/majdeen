@@ -19,6 +19,7 @@ import {
   buatNamaFileSertifikat,
   ELEMEN_DEFAULT_SERTIFIKAT,
   FAKTOR_SKALA_FONT_SERTIFIKAT,
+  LATAR_DEFAULT_SERTIFIKAT,
   LEBAR_PDF_SERTIFIKAT,
   parseTeksBergayaSertifikat,
   TINGGI_PDF_SERTIFIKAT,
@@ -153,7 +154,11 @@ async function ambilBytesGoogleFont(
  * maupun dari folder public/ (termasuk /sertifikat-dummy.png).
  */
 async function muatBytesGambarLatar(latarPath?: string | null): Promise<Uint8Array | null> {
-  const sumber = (latarPath || "/sertifikat-dummy.png").trim();
+  const pathBersih = (latarPath || "").trim();
+  const sumber =
+    !pathBersih || pathBersih === "/sertifikat-dummy.png"
+      ? LATAR_DEFAULT_SERTIFIKAT
+      : pathBersih;
   if (!sumber) return null;
 
   try {
@@ -358,7 +363,11 @@ export async function GET(request: NextRequest) {
       nama: sumberTemplate.nama || "Template Sertifikat Standar",
       adalah_bawaan: sumberTemplate.adalah_bawaan ?? true,
       aktif: true,
-      latar_path: sumberTemplate.latar_path || "/sertifikat-dummy.png",
+      latar_path:
+        !sumberTemplate.latar_path ||
+        sumberTemplate.latar_path === "/sertifikat-dummy.png"
+          ? LATAR_DEFAULT_SERTIFIKAT
+          : sumberTemplate.latar_path,
       lebar_asli: sumberTemplate.lebar_asli || 1754,
       tinggi_asli: sumberTemplate.tinggi_asli || 1240,
       elemen_json: rawElemen,

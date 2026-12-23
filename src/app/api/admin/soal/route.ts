@@ -104,6 +104,18 @@ function validasiPayloadSoal(body: Record<string, unknown>, wajibUjianId: boolea
         typeof body.pembahasan_gambar_url === "string" && body.pembahasan_gambar_url.trim()
           ? body.pembahasan_gambar_url.trim()
           : null,
+      materi_id:
+        typeof body.materi_id === "string" && body.materi_id.trim()
+          ? body.materi_id.trim()
+          : null,
+      timestamp_detik:
+        typeof body.materi_id === "string" &&
+        body.materi_id.trim() &&
+        body.timestamp_detik !== null &&
+        body.timestamp_detik !== undefined &&
+        body.timestamp_detik !== ""
+          ? Math.max(0, Math.floor(Number(body.timestamp_detik) || 0))
+          : null,
     },
   };
 }

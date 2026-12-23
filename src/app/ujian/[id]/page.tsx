@@ -7,6 +7,7 @@ import PratinjauUjianTamu, {
   type DataPratinjauSoal,
 } from "@/components/PratinjauUjianTamu";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { cekAksesKelas } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { hitungJumlahKunci } from "@/lib/jawaban";
@@ -90,21 +91,45 @@ export async function generateMetadata({
   const adminDb = buatKlienSupabaseAdmin();
   const pengaturan = await ambilPengaturanSitus();
 
-  const { data: ujian } = await adminDb
-    .from("ujian")
-    .select("judul, deskripsi, jumlah_soal_tampil")
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: ujian }, { count: jumlahSoalAktif }] = await Promise.all([
+    adminDb
+      .from("ujian")
+      .select("judul, deskripsi, jumlah_soal_tampil, status, kelas_id")
+      .eq("id", id)
+      .maybeSingle(),
+    adminDb
+      .from("soal")
+      .select("id", { count: "exact", head: true })
+      .eq("ujian_id", id)
+      .eq("dihapus", false)
+      .eq("status", "aktif"),
+  ]);
 
-  if (!ujian) {
+  if (!ujian || ujian.status !== "terbit") {
     return {
-      title: `Ujian Tidak Ditemukan — ${pengaturan.nama_situs}`,
+      title: `Ujian Online — ${pengaturan.nama_situs}`,
     };
   }
 
+  // Isolasi metadata untuk ujian milik Kelas tertutup atau non-terbit
+  if (ujian.kelas_id) {
+    const aksesPublik = await cekAksesKelas(adminDb, ujian.kelas_id, null, null);
+    if (!aksesPublik.diizinkan) {
+      return {
+        title: `Ujian Khusus Kelas — ${pengaturan.nama_situs}`,
+        description: `Masuk untuk mengikuti evaluasi di ${pengaturan.nama_situs}.`,
+      };
+    }
+  }
+
+  const jumlahEfektif =
+    jumlahSoalAktif !== null && jumlahSoalAktif > 0
+      ? Math.min(ujian.jumlah_soal_tampil, jumlahSoalAktif)
+      : ujian.jumlah_soal_tampil;
+
   const deskripsi =
     ujian.deskripsi?.trim() ||
-    `Uji pemahamanmu di ${ujian.jumlah_soal_tampil} soal "${ujian.judul}" di ${pengaturan.nama_situs}. Langsung intip soal #1 gratis!`;
+    `Uji pemahamanmu di ${jumlahEfektif} soal "${ujian.judul}" di ${pengaturan.nama_situs}. Langsung intip soal #1 gratis!`;
 
   const h = await headers();
   const host = h.get("x-forwarded-host") || h.get("host");
@@ -164,22 +189,35 @@ export default async function LayarUjianPage({
 
   // Jika belum login -> tampilkan pratinjau Soal #1 + 50% gradual blur + tombol login Gmail
   if (!sesi) {
-    if (ujian.status !== "terbit") {
+    let bolehPratinjauPublik = ujian.status === "terbit";
+    if (bolehPratinjauPublik && ujian.kelas_id) {
+      const aksesPublik = await cekAksesKelas(adminDb, ujian.kelas_id, null, null);
+      bolehPratinjauPublik = aksesPublik.diizinkan;
+    }
+    if (!bolehPratinjauPublik) {
       redirect(`/login?lanjut=${encodeURIComponent(`/ujian/${ujian.id}/persiapan`)}`);
     }
 
     const pengaturan = await ambilPengaturanSitus();
-    const { data: soalPertamaRow } = await adminDb
-      .from("soal")
-      .select(
-        "pertanyaan_html, pertanyaan_dir, gambar_soal_url, pilihan_a_html, pilihan_a_dir, pilihan_a_gambar_url, pilihan_b_html, pilihan_b_dir, pilihan_b_gambar_url, pilihan_c_html, pilihan_c_dir, pilihan_c_gambar_url, pilihan_d_html, pilihan_d_dir, pilihan_d_gambar_url"
-      )
-      .eq("ujian_id", ujian.id)
-      .eq("dihapus", false)
-      .eq("status", "aktif")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+    const [{ data: soalPertamaRow }, { count: jumlahSoalAktif }] = await Promise.all([
+      adminDb
+        .from("soal")
+        .select(
+          "pertanyaan_html, pertanyaan_dir, gambar_soal_url, pilihan_a_html, pilihan_a_dir, pilihan_a_gambar_url, pilihan_b_html, pilihan_b_dir, pilihan_b_gambar_url, pilihan_c_html, pilihan_c_dir, pilihan_c_gambar_url, pilihan_d_html, pilihan_d_dir, pilihan_d_gambar_url"
+        )
+        .eq("ujian_id", ujian.id)
+        .eq("dihapus", false)
+        .eq("status", "aktif")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle(),
+      adminDb
+        .from("soal")
+        .select("id", { count: "exact", head: true })
+        .eq("ujian_id", ujian.id)
+        .eq("dihapus", false)
+        .eq("status", "aktif"),
+    ]);
 
     const soalPertama: DataPratinjauSoal | null = soalPertamaRow
       ? {
@@ -224,7 +262,10 @@ export default async function LayarUjianPage({
           deskripsi: ujian.deskripsi,
           durasi_menit: ujian.durasi_menit,
           timer_aktif: ujian.timer_aktif,
-          jumlah_soal_tampil: ujian.jumlah_soal_tampil,
+          jumlah_soal_tampil:
+            jumlahSoalAktif !== null && jumlahSoalAktif > 0
+              ? Math.min(ujian.jumlah_soal_tampil, jumlahSoalAktif)
+              : ujian.jumlah_soal_tampil,
           nilai_kelulusan: ujian.nilai_kelulusan,
         }}
         soalPertama={soalPertama}
@@ -234,7 +275,7 @@ export default async function LayarUjianPage({
 
   const { profil } = sesi;
   if (!profil.profil_lengkap) {
-    redirect(`/profil?lengkapi=1`);
+    redirect(`/profil?lengkapi=1&lanjut=${encodeURIComponent(`/ujian/${ujian.id}`)}`);
   }
 
   // 3. Ambil percobaan aktif

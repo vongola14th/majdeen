@@ -25,12 +25,14 @@ export default function LoginForm({
   googleAktif = true,
   pendaftaranTerbuka = true,
   errorAwal = null,
+  lanjutAwal = null,
 }: {
   namaSitus: string;
   logoUrl?: string | null;
   googleAktif?: boolean;
   pendaftaranTerbuka?: boolean;
   errorAwal?: string | null;
+  lanjutAwal?: string | null;
 }) {
   const router = useRouter();
   const supabase = buatKlienSupabaseBrowser();
@@ -100,10 +102,13 @@ export default function LoginForm({
     } catch {
       // Abaikan jika sessionStorage tidak tersedia
     }
+    const callbackUrl = lanjutAwal
+      ? `${siteUrl}/auth/callback?next=${encodeURIComponent(lanjutAwal)}`
+      : `${siteUrl}/auth/callback`;
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${siteUrl}/auth/callback`,
+        redirectTo: callbackUrl,
         skipBrowserRedirect: true,
       },
     });
@@ -144,14 +149,35 @@ export default function LoginForm({
         }
 
         let tujuan = "/ujian";
+        let peranUser = "peserta";
         if (dataLogin.user) {
           const { data: profil } = await supabase
             .from("profil")
-            .select("peran")
+            .select("peran, profil_lengkap")
             .eq("id", dataLogin.user.id)
             .maybeSingle();
-          if (profil?.peran === "admin" || profil?.peran === "editor_soal") {
+          peranUser = profil?.peran || "peserta";
+          if (peranUser === "admin" || peranUser === "editor_soal") {
             tujuan = "/admin";
+          }
+          if (
+            lanjutAwal &&
+            lanjutAwal.startsWith("/") &&
+            !lanjutAwal.startsWith("//") &&
+            !lanjutAwal.startsWith("/\\")
+          ) {
+            const adalahStafUser =
+              peranUser === "admin" ||
+              peranUser === "demo_admin" ||
+              peranUser === "editor_soal";
+            if (!lanjutAwal.startsWith("/admin") || adalahStafUser) {
+              tujuan = lanjutAwal;
+            }
+          }
+          if (profil && !profil.profil_lengkap) {
+            tujuan = lanjutAwal
+              ? `/profil?lengkapi=1&lanjut=${encodeURIComponent(tujuan)}`
+              : "/profil?lengkapi=1";
           }
         }
 
@@ -160,8 +186,7 @@ export default function LoginForm({
         } catch {
           // Abaikan
         }
-        router.replace(tujuan);
-        router.refresh();
+        window.location.assign(tujuan);
       } else if (mode === "daftar") {
         if (!pendaftaranTerbuka) {
           setPesanError(
@@ -180,11 +205,14 @@ export default function LoginForm({
           setMemuat(false);
           return;
         }
+        const emailRedirectTo = lanjutAwal
+          ? `${siteUrl}/auth/callback?next=${encodeURIComponent(lanjutAwal)}`
+          : `${siteUrl}/auth/callback`;
         const { data, error } = await supabase.auth.signUp({
           email: emailBersih,
           password: kataSandi,
           options: {
-            emailRedirectTo: `${siteUrl}/auth/callback`,
+            emailRedirectTo,
           },
         });
         if (error) {
@@ -199,8 +227,10 @@ export default function LoginForm({
           return;
         }
         if (data.session) {
-          router.push("/profil?lengkapi=1");
-          router.refresh();
+          const profilUrl = lanjutAwal
+            ? `/profil?lengkapi=1&lanjut=${encodeURIComponent(lanjutAwal)}`
+            : "/profil?lengkapi=1";
+          window.location.assign(profilUrl);
         } else {
           setPesanSukses(
             "Pendaftaran berhasil. Silakan periksa kotak masuk email Anda untuk tautan verifikasi."

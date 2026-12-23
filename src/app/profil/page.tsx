@@ -1,6 +1,7 @@
 import AppShellPeserta from "@/components/AppShellPeserta";
 import ProfilForm from "@/components/ProfilForm";
 import { apakahProfilLengkap, wajibLogin } from "@/lib/auth";
+import { validasiPathLanjut } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { User, Sparkles, ShieldCheck, AlertCircle } from "lucide-react";
 
@@ -23,7 +24,7 @@ function dapatkanInisial(nama?: string | null, email?: string | null): string {
 export default async function ProfilPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lengkapi?: string }>;
+  searchParams: Promise<{ lengkapi?: string; lanjut?: string }>;
 }) {
   const [{ profil }, pengaturan, params] = await Promise.all([
     wajibLogin(),
@@ -32,6 +33,7 @@ export default async function ProfilPage({
   ]);
   const wajibLengkapi =
     params.lengkapi === "1" && !apakahProfilLengkap(profil);
+  const lanjutTujuan = validasiPathLanjut(params.lanjut, profil.peran);
   const inisial = dapatkanInisial(profil.nama_lengkap, profil.email);
 
   return (
@@ -96,7 +98,11 @@ export default async function ProfilPage({
         {/* ============================================================== */}
         {/* 2. FORM PENGATURAN PROFIL & AKUN                               */}
         {/* ============================================================== */}
-        <ProfilForm profil={profil} wajibLengkapi={wajibLengkapi} />
+        <ProfilForm
+          profil={profil}
+          wajibLengkapi={wajibLengkapi}
+          lanjutTujuan={lanjutTujuan}
+        />
       </div>
     </AppShellPeserta>
   );

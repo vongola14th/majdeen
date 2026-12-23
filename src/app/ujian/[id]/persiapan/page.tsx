@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GraduationCap, ArrowLeft, ShieldCheck } from "lucide-react";
+import { Lock, BookMarked, Clock, ArrowLeft } from "lucide-react";
 import SakelarTema from "@/components/SakelarTema";
 import PersiapanUjian from "@/components/PersiapanUjian";
 import { wajibLogin } from "@/lib/auth";
+import { cekPrasyaratUjian } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Ujian } from "@/types/database";
@@ -42,6 +43,22 @@ export default async function PersiapanUjianPage({
 
   const ujian = ujianData as Ujian;
   const inisial = dapatkanInisial(profil.nama_lengkap);
+
+  const [hasilPrasyarat, { count: jumlahSoalAktif }] = await Promise.all([
+    cekPrasyaratUjian(
+      adminDb,
+      ujian.id,
+      ujian.kelas_id,
+      profil.id,
+      profil.peran
+    ),
+    adminDb
+      .from("soal")
+      .select("id", { count: "exact", head: true })
+      .eq("ujian_id", ujian.id)
+      .eq("dihapus", false)
+      .eq("status", "aktif"),
+  ]);
 
   return (
     <div className="min-h-dvh bg-slate-50 dark:bg-[#090d16] text-slate-900 dark:text-slate-100 transition-colors duration-200">
@@ -92,11 +109,78 @@ export default async function PersiapanUjianPage({
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:py-8 space-y-6">
-        <PersiapanUjian
-          ujian={ujian}
-          namaPeserta={profil.nama_lengkap || "Peserta"}
-          emailPeserta={profil.email}
-        />
+        {!hasilPrasyarat.diizinkan ? (
+          <div className="glass-card rounded-3xl p-6 sm:p-10 border border-amber-200/80 dark:border-amber-800/60 shadow-xl space-y-5 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
+              {hasilPrasyarat.alasan === "jeda_ulang_aktif" ? (
+                <Clock className="h-8 w-8" />
+              ) : (
+                <Lock className="h-8 w-8" />
+              )}
+            </div>
+            <div className="space-y-2 max-w-lg mx-auto">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                {hasilPrasyarat.alasan === "butuh_gabung_kelas"
+                  ? "Khusus Anggota Kelas"
+                  : hasilPrasyarat.alasan === "materi_wajib_belum_selesai"
+                  ? "Selesaikan Materi Prasyarat Terlebih Dahulu"
+                  : hasilPrasyarat.alasan === "jeda_ulang_aktif"
+                  ? "Jeda Muraja'ah Aktif"
+                  : "Ujian Belum Dapat Diakses"}
+              </h1>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                {hasilPrasyarat.pesan}
+              </p>
+            </div>
+
+            {hasilPrasyarat.materiBelumSelesai &&
+              hasilPrasyarat.materiBelumSelesai.length > 0 && (
+                <div className="max-w-md mx-auto space-y-2 text-left">
+                  {hasilPrasyarat.materiBelumSelesai.map((m) => (
+                    <Link
+                      key={m.id}
+                      href={`/materi/${m.id}`}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/70 px-4 py-3 hover:border-blue-500 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <BookMarked className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                          {m.judul}
+                        </span>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-blue-50 dark:bg-blue-950/60 px-2.5 py-0.5 text-xs font-bold text-blue-700 dark:text-blue-300">
+                        {m.persen_simak}%
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                href="/materi"
+                className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-600/25 hover:bg-blue-500 transition-colors"
+              >
+                <BookMarked className="h-4 w-4" />
+                <span>Buka Materi Belajar</span>
+              </Link>
+              <Link
+                href="/ujian"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-5 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>Kembali ke Katalog</span>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <PersiapanUjian
+            ujian={ujian}
+            namaPeserta={profil.nama_lengkap || "Peserta"}
+            emailPeserta={profil.email}
+            jumlahSoalAktif={jumlahSoalAktif ?? undefined}
+          />
+        )}
       </main>
     </div>
   );

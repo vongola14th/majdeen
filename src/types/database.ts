@@ -90,6 +90,9 @@ export interface PengaturanSitus {
   pendaftaran_terbuka?: boolean;
   aktif_minigame_juz30?: boolean;
   leaderboard_juz30_publik?: boolean;
+  notif_materi_aktif?: boolean;
+  notif_materi_judul?: string | null;
+  notif_materi_isi?: string | null;
   updated_at?: string;
   diperbarui_pada?: string;
 }
@@ -154,6 +157,14 @@ export interface Ujian {
   aktif_sertifikat?: boolean;
   aktif_pesan_peserta?: boolean;
   prompt_pesan_peserta?: string | null;
+  kelas_id?: string | null;
+  ujian_materi?: Array<{
+    materi_id: string;
+    judul_materi?: string;
+    wajib: boolean;
+    gerbang: boolean;
+    jeda_ulang_menit: number;
+  }>;
   status: StatusUjian;
   dibuat_oleh: string | null;
   diubah_oleh?: string | null;
@@ -199,6 +210,8 @@ export interface Soal {
   pembahasan_html: string | null;
   pembahasan_dir: ArahTeks;
   pembahasan_gambar_url: string | null;
+  materi_id?: string | null;
+  timestamp_detik?: number | null;
   dihapus: boolean;
   dibuat_oleh: string | null;
   diubah_oleh?: string | null;
@@ -272,6 +285,9 @@ export interface PesanPeserta {
   judul_ujian_snapshot: string | null;
   nama_peserta_snapshot: string | null;
   nilai_snapshot: number | null;
+  materi_id?: string | null;
+  timestamp_detik?: number | null;
+  judul_materi_snapshot?: string | null;
   created_at: string;
 }
 
@@ -361,4 +377,99 @@ export interface Sertifikat {
   snapshot_template_json: TemplateSertifikat;
   status: "valid" | "dibatalkan";
   terbit_pada: string;
+}
+
+export type ModeAksesKelas = "publik" | "tertutup";
+export type ModeAlurKelas = "bebas" | "bertingkat";
+export type StatusKelas = "draf" | "terbit" | "arsip";
+export type JenisMediaMateri = "video" | "audio" | "teks";
+export type StatusMateri = "draf" | "terbit" | "arsip";
+export type SumberAnggotaKelas = "kode" | "admin";
+export type JenisCatatanMateri = "catatan" | "bookmark";
+
+export interface Kelas {
+  id: string;
+  judul: string;
+  deskripsi: string | null;
+  sampul_url: string | null;
+  urutan: number;
+  mode_akses: ModeAksesKelas;
+  kode_gabung?: string | null;
+  mode_alur: ModeAlurKelas;
+  cek_hadir_menit: number | null;
+  status: StatusKelas;
+  dibuat_oleh: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AnggotaKelas {
+  kelas_id: string;
+  peserta_id: string;
+  sumber: SumberAnggotaKelas;
+  bergabung_pada: string;
+}
+
+export interface BabMateri {
+  detik: number;
+  judul: string;
+}
+
+export interface Materi {
+  id: string;
+  kelas_id: string;
+  judul: string;
+  urutan: number;
+  jenis_media: JenisMediaMateri;
+  youtube_video_id: string | null;
+  audio_path: string | null;
+  transkrip: string | null;
+  durasi_detik: number | null;
+  ambang_selesai_persen: number;
+  bab_json: BabMateri[];
+  ringkasan_html: string | null;
+  ringkasan_dir: ArahTeks;
+  lampiran_pdf_path: string | null;
+  lampiran_nama: string | null;
+  jadwal_rilis: string | null;
+  notif_rilis_terkirim: boolean;
+  tanya_ustadz_aktif?: boolean;
+  status: StatusMateri;
+  dibuat_oleh: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProgresMateri {
+  id: string;
+  materi_id: string;
+  peserta_id: string;
+  posisi_detik: number;
+  detik_ditonton: number;
+  persen_simak: number;
+  selesai: boolean;
+  selesai_pada: string | null;
+  detak_tonton_terakhir: string | null;
+  updated_at: string;
+}
+
+export interface CatatanMateri {
+  id: string;
+  materi_id: string;
+  peserta_id: string;
+  detik: number | null;
+  jenis: JenisCatatanMateri;
+  format?: "teks" | "html";
+  isi: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UjianMateri {
+  ujian_id: string;
+  materi_id: string;
+  wajib: boolean;
+  gerbang: boolean;
+  jeda_ulang_menit: number;
+  created_at: string;
 }

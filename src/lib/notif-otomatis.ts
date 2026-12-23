@@ -227,7 +227,7 @@ export async function jalankanCronNotifikasiOtomatis(opsi?: {
 
       const { data: kandidatMulai } = await adminDb
         .from("ujian")
-        .select("id, judul, durasi_menit, timer_aktif, jadwal_mulai")
+        .select("id, judul, durasi_menit, timer_aktif, jadwal_mulai, kelas_id")
         .eq("status", "terbit")
         .eq("mode_jadwal", "terjadwal")
         .eq("notif_sebelum_mulai_terkirim", false)
@@ -235,14 +235,51 @@ export async function jalankanCronNotifikasiOtomatis(opsi?: {
         .lte("jadwal_mulai", batasMaksIso);
 
       if (kandidatMulai && kandidatMulai.length > 0) {
-        const { data: semuaPesertaMulai } = await adminDb
-          .from("profil")
-          .select("id")
-          .eq("peran", "peserta");
+        const [{ data: semuaPesertaMulai }, { data: gerbangMulai }, { data: kelasInfoRows }] =
+          await Promise.all([
+            adminDb.from("profil").select("id").eq("peran", "peserta"),
+            adminDb
+              .from("ujian_materi")
+              .select("ujian_id")
+              .eq("gerbang", true)
+              .in(
+                "ujian_id",
+                kandidatMulai.map((k) => k.id)
+              ),
+            adminDb.from("kelas").select("id, status, mode_akses"),
+          ]);
         const idsPeserta = (semuaPesertaMulai || []).map((p) => p.id);
+        const setGerbangMulai = new Set(
+          (gerbangMulai || []).map((g: { ujian_id: string }) => g.ujian_id)
+        );
+        const mapKelas = new Map(
+          (kelasInfoRows || []).map((k: { id: string; status: string; mode_akses: string }) => [
+            k.id,
+            k,
+          ])
+        );
 
         for (const u of kandidatMulai) {
           if (!u.jadwal_mulai) continue;
+          if (setGerbangMulai.has(u.id)) {
+            await adminDb
+              .from("ujian")
+              .update({ notif_sebelum_mulai_terkirim: true })
+              .eq("id", u.id);
+            continue;
+          }
+          let targetIds = idsPeserta;
+          if (u.kelas_id) {
+            const k = mapKelas.get(u.kelas_id);
+            if (!k || k.status !== "terbit") continue;
+            if (k.mode_akses === "tertutup") {
+              const { data: anggota } = await adminDb
+                .from("anggota_kelas")
+                .select("peserta_id")
+                .eq("kelas_id", u.kelas_id);
+              targetIds = (anggota || []).map((a) => a.peserta_id);
+            }
+          }
           const sisaMenit = Math.max(
             1,
             Math.round(
@@ -253,15 +290,18 @@ export async function jalankanCronNotifikasiOtomatis(opsi?: {
             ? `${u.durasi_menit} Menit`
             : "Bebas Waktu";
 
-          const hasil = await kirimPushKeUserIds({
-            userIds: idsPeserta,
-            judul:
-              sisaMenit <= 1
-                ? "⏰ Ujian Segera Dimulai!"
-                : `⏰ ${sisaMenit} Menit Lagi Ujian Dimulai!`,
-            isi: `${u.judul} — Segera bersiap (${durasiTeks}).`,
-            url: `/ujian/${u.id}`,
-          });
+          const hasil =
+            targetIds.length > 0
+              ? await kirimPushKeUserIds({
+                  userIds: targetIds,
+                  judul:
+                    sisaMenit <= 1
+                      ? "⏰ Ujian Segera Dimulai!"
+                      : `⏰ ${sisaMenit} Menit Lagi Ujian Dimulai!`,
+                  isi: `${u.judul} — Segera bersiap (${durasiTeks}).`,
+                  url: `/ujian/${u.id}`,
+                })
+              : { terkirim: 0 };
 
           await adminDb
             .from("ujian")
@@ -303,6 +343,106 @@ export async function jalankanCronNotifikasiOtomatis(opsi?: {
         }
       }
     }
+  }
+
+  // 1C. Notifikasi Otomatis Rilis Materi Terjadwal + Pembersihan Rutin (log gabung >7 hari & file yatim materi-aset maks 50)
+  try {
+    if (pengaturan.notif_materi_aktif !== false) {
+      const { data: materiBaruRilis } = await adminDb
+        .from("materi")
+        .select("id, judul, kelas_id, kelas!inner(id, judul, status, mode_akses)")
+        .eq("status", "terbit")
+        .eq("notif_rilis_terkirim", false)
+        .not("jadwal_rilis", "is", null)
+        .lte("jadwal_rilis", sekarang.toISOString())
+        .limit(20);
+
+      if (materiBaruRilis && materiBaruRilis.length > 0) {
+        const { data: semuaPesertaMateri } = await adminDb
+          .from("profil")
+          .select("id")
+          .eq("peran", "peserta");
+        const semuaPesertaIds = (semuaPesertaMateri || []).map((p) => p.id);
+
+        for (const m of materiBaruRilis) {
+          const kRel = Array.isArray(m.kelas) ? m.kelas[0] : m.kelas;
+          const kObj = kRel as { status?: string; mode_akses?: string } | null;
+          if (!kObj || kObj.status !== "terbit") continue;
+
+          let targetIds = semuaPesertaIds;
+          if (kObj.mode_akses === "tertutup") {
+            const { data: anggota } = await adminDb
+              .from("anggota_kelas")
+              .select("peserta_id")
+              .eq("kelas_id", m.kelas_id);
+            targetIds = (anggota || []).map((a) => a.peserta_id);
+          }
+
+          await adminDb
+            .from("materi")
+            .update({ notif_rilis_terkirim: true })
+            .eq("id", m.id);
+
+          if (targetIds.length > 0) {
+            const varMateri = { judul: m.judul };
+            await kirimPushKeUserIds({
+              userIds: targetIds,
+              judul: formatTemplateNotifikasi(
+                pengaturan.notif_materi_judul || "🎬 Materi Baru: {judul}",
+                varMateri
+              ),
+              isi: formatTemplateNotifikasi(
+                pengaturan.notif_materi_isi ||
+                  "Rekaman materi terbaru sudah tersedia. Yuk simak sekarang!",
+                varMateri
+              ),
+              url: `/materi/${m.id}`,
+            });
+          }
+        }
+      }
+    }
+
+    // Hapus log_percobaan_gabung lebih lama dari 7 hari
+    const batas7Hari = new Date(
+      sekarang.getTime() - 7 * 24 * 60 * 60 * 1000
+    ).toISOString();
+    await adminDb
+      .from("log_percobaan_gabung")
+      .delete()
+      .lt("created_at", batas7Hari);
+
+    // Sapu bersih maksimal 50 file yatim (>24 jam) di bucket materi-aset
+    const batas24JamMs = sekarang.getTime() - 24 * 60 * 60 * 1000;
+    const { data: refMateri } = await adminDb
+      .from("materi")
+      .select("lampiran_pdf_path, audio_path");
+    const dipakai = new Set<string>();
+    for (const r of refMateri || []) {
+      if (r.lampiran_pdf_path) dipakai.add(r.lampiran_pdf_path);
+      if (r.audio_path) dipakai.add(r.audio_path);
+    }
+
+    const yatimHapus: string[] = [];
+    for (const folder of ["pdf", "audio"]) {
+      if (yatimHapus.length >= 50) break;
+      const { data: files } = await adminDb.storage
+        .from("materi-aset")
+        .list(folder, { limit: 100 });
+      for (const f of files || []) {
+        if (yatimHapus.length >= 50) break;
+        const fullPath = `${folder}/${f.name}`;
+        const createdMs = f.created_at ? Date.parse(f.created_at) : 0;
+        if (!dipakai.has(fullPath) && createdMs > 0 && createdMs < batas24JamMs) {
+          yatimHapus.push(fullPath);
+        }
+      }
+    }
+    if (yatimHapus.length > 0) {
+      await adminDb.storage.from("materi-aset").remove(yatimHapus);
+    }
+  } catch {
+    // Abaikan jika migrasi 0014 belum dijalankan
   }
 
   // 2. Pengingat Harian untuk Peserta yang Belum Mengerjakan
@@ -349,20 +489,51 @@ export async function jalankanCronNotifikasiOtomatis(opsi?: {
     };
   }
 
-  const [{ data: daftarUjianTerbit }, { data: semuaPeserta }] =
+  const [{ data: daftarUjianTerbit }, { data: semuaPeserta }, { data: gerbangAll }, { data: semuaKelas }] =
     await Promise.all([
       adminDb
         .from("ujian")
         .select(
-          "id, judul, jumlah_soal_tampil, durasi_menit, timer_aktif, nilai_kelulusan, jadwal_mulai, jadwal_selesai, terakhir_pengingat_pada, jumlah_pengingat_terkirim, created_at, updated_at"
+          "id, judul, kelas_id, jumlah_soal_tampil, durasi_menit, timer_aktif, nilai_kelulusan, jadwal_mulai, jadwal_selesai, terakhir_pengingat_pada, jumlah_pengingat_terkirim, created_at, updated_at"
         )
         .eq("status", "terbit"),
       adminDb.from("profil").select("id").eq("peran", "peserta"),
+      adminDb.from("ujian_materi").select("ujian_id").eq("gerbang", true),
+      adminDb.from("kelas").select("id, status, mode_akses"),
     ]);
 
   const daftarIdPeserta = (semuaPeserta || []).map((p) => p.id);
+  const setGerbangAll = new Set(
+    (gerbangAll || []).map((g: { ujian_id: string }) => g.ujian_id)
+  );
+  const mapKelasHarian = new Map(
+    (semuaKelas || []).map((k: { id: string; status: string; mode_akses: string }) => [
+      k.id,
+      k,
+    ])
+  );
+
+  // Batch query percobaan_ujian (anti-N+1) untuk semua ujian terbit sekaligus
+  const ujianTerbitIds = (daftarUjianTerbit || []).map((u) => u.id);
+  const mapSudahKerjakan = new Map<string, Set<string>>();
+  if (ujianTerbitIds.length > 0) {
+    const { data: batchPercobaan } = await adminDb
+      .from("percobaan_ujian")
+      .select("ujian_id, peserta_id")
+      .in("ujian_id", ujianTerbitIds)
+      .neq("status", "dianulir");
+    for (const r of batchPercobaan || []) {
+      let s = mapSudahKerjakan.get(r.ujian_id);
+      if (!s) {
+        s = new Set<string>();
+        mapSudahKerjakan.set(r.ujian_id, s);
+      }
+      s.add(r.peserta_id);
+    }
+  }
 
   for (const u of daftarUjianTerbit || []) {
+    if (setGerbangAll.has(u.id)) continue;
     if (u.jadwal_mulai && new Date(u.jadwal_mulai) > sekarang) continue;
     if (u.jadwal_selesai && new Date(u.jadwal_selesai) <= sekarang) continue;
 
@@ -384,14 +555,22 @@ export async function jalankanCronNotifikasiOtomatis(opsi?: {
       if (jarakHari < intervalHari) continue;
     }
 
-    const { data: sudahKerjakanRows } = await adminDb
-      .from("percobaan_ujian")
-      .select("peserta_id")
-      .eq("ujian_id", u.id)
-      .neq("status", "dianulir");
+    // Isolasi penerima untuk Kelas tertutup / non-terbit
+    let kandidatIds = daftarIdPeserta;
+    if (u.kelas_id) {
+      const k = mapKelasHarian.get(u.kelas_id);
+      if (!k || k.status !== "terbit") continue;
+      if (k.mode_akses === "tertutup") {
+        const { data: anggota } = await adminDb
+          .from("anggota_kelas")
+          .select("peserta_id")
+          .eq("kelas_id", u.kelas_id);
+        kandidatIds = (anggota || []).map((a) => a.peserta_id);
+      }
+    }
 
-    const sudahSet = new Set((sudahKerjakanRows || []).map((r) => r.peserta_id));
-    const belumMengerjakanIds = daftarIdPeserta.filter(
+    const sudahSet = mapSudahKerjakan.get(u.id) || new Set<string>();
+    const belumMengerjakanIds = kandidatIds.filter(
       (id) => !sudahSet.has(id)
     );
 

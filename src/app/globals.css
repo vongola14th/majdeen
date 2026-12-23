@@ -240,6 +240,80 @@ html:not(.dark) .stat-card-orange {
 }
 
 /* Micro-animations */
+.konten-html p {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.konten-html p:first-child {
+  margin-top: 0;
+}
+.konten-html p:last-child {
+  margin-bottom: 0;
+}
+.konten-html h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-top: 1.1rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.3;
+}
+.konten-html h3 {
+  font-size: 1.075rem;
+  font-weight: 700;
+  margin-top: 0.95rem;
+  margin-bottom: 0.4rem;
+  line-height: 1.35;
+}
+.konten-html h4 {
+  font-size: 0.975rem;
+  font-weight: 700;
+  margin-top: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+.konten-html ul {
+  list-style-type: disc;
+  padding-inline-start: 1.4rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.konten-html ol {
+  list-style-type: decimal;
+  padding-inline-start: 1.4rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.konten-html li {
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+.konten-html blockquote {
+  border-inline-start: 3px solid #3b82f6;
+  padding-inline-start: 0.9rem;
+  margin-top: 0.65rem;
+  margin-bottom: 0.65rem;
+  color: #475569;
+  font-style: italic;
+}
+.dark .konten-html blockquote {
+  color: #cbd5e1;
+}
+.konten-html a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .konten-html a {
+  color: #60a5fa;
+}
+.konten-html strong,
+.konten-html b {
+  font-weight: 700;
+}
+.konten-html em,
+.konten-html i {
+  font-style: italic;
+}
+
 .hover-lift {
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }

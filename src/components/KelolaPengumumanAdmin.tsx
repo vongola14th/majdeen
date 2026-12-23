@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import ToastNotifikasi from "@/components/ToastNotifikasi";
 import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
-import EditorTeksPengumuman from "@/components/EditorTeksPengumuman";
+import EditorTeksKaya from "@/components/EditorTeksKaya";
 import {
   INFO_KATEGORI_PENGUMUMAN,
   formatTanggalWib,
@@ -970,7 +970,7 @@ export default function KelolaPengumumanAdmin() {
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                         Isi <span className="text-rose-500">*</span>
                       </label>
-                      <EditorTeksPengumuman
+                      <EditorTeksKaya
                         key={kunciEditor}
                         nilaiAwal={isiHtml}
                         onChange={setIsiHtml}

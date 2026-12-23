@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { cekPrasyaratUjian } from "@/lib/akses-kelas";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { hitungJumlahKunci } from "@/lib/jawaban";
 import type {
@@ -112,6 +113,27 @@ export async function POST(request: NextRequest) {
     if (ujian.status !== "terbit") {
       return NextResponse.json(
         { error: "Ujian ini belum diterbitkan atau sudah ditutup." },
+        { status: 403 }
+      );
+    }
+
+    // Cek isolasi Kelas tertutup, prasyarat materi wajib, dan jeda ulang gerbang
+    const hasilPrasyarat = await cekPrasyaratUjian(
+      adminDb,
+      ujian.id,
+      ujian.kelas_id,
+      sesi.user.id,
+      sesi.profil.peran
+    );
+    if (!hasilPrasyarat.diizinkan) {
+      return NextResponse.json(
+        {
+          error: hasilPrasyarat.pesan || "Anda belum memenuhi prasyarat ujian ini.",
+          alasan: hasilPrasyarat.alasan,
+          materi_belum_selesai: hasilPrasyarat.materiBelumSelesai,
+          boleh_ulang_pada: hasilPrasyarat.bolehUlangPada,
+          sisa_jeda_detik: hasilPrasyarat.sisaJedaDetik,
+        },
         { status: 403 }
       );
     }

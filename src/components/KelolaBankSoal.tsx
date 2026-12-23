@@ -87,9 +87,23 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
   // Konfirmasi hapus
   const [soalAkanDihapus, setSoalAkanDihapus] = useState<Soal | null>(null);
   const [sedangHapus, setSedangHapus] = useState(false);
+  const [idSoalDisorot, setIdSoalDisorot] = useState<string | null>(null);
 
-  const muatData = useCallback(async () => {
-    setSedangMuat(true);
+  const sorotKartuSoal = useCallback((idTarget: string | null) => {
+    if (!idTarget) return;
+    setIdSoalDisorot(idTarget);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`kartu-soal-${idTarget}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    setTimeout(() => {
+      setIdSoalDisorot((curr) => (curr === idTarget ? null : curr));
+    }, 3500);
+  }, []);
+
+  const muatData = useCallback(async (muatUlangDiam = false) => {
+    if (!muatUlangDiam) setSedangMuat(true);
     setPesanError(null);
     try {
       const [resUjian, resSoal] = await Promise.all([
@@ -192,12 +206,14 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
       throw new Error(json.error || "Gagal menyimpan soal.");
     }
 
+    const idTargetSimpan = soalDiedit?.id || json.soal?.id || null;
     setEditorTerbuka(false);
     setSoalDiedit(null);
     setPesanSukses(
       soalDiedit ? "Soal berhasil diperbarui." : "Soal baru berhasil ditambahkan."
     );
-    await muatData();
+    await muatData(true);
+    sorotKartuSoal(idTargetSimpan);
     setTimeout(() => setPesanSukses(null), 4000);
   };
 
@@ -234,10 +250,12 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
       if (!res.ok) {
         throw new Error(json.error || "Gagal menduplikat soal.");
       }
+      const idSalinan = json.soal?.id || soalDiedit?.id || null;
       setEditorTerbuka(false);
       setSoalDiedit(null);
       setPesanSukses("Soal berhasil diduplikat dengan status Draf.");
-      await muatData();
+      await muatData(true);
+      sorotKartuSoal(idSalinan);
       setTimeout(() => setPesanSukses(null), 4000);
     } catch (err: unknown) {
       setPesanError(err instanceof Error ? err.message : "Gagal menduplikat soal.");
@@ -281,8 +299,10 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
       if (!res.ok) {
         throw new Error(json.error || "Gagal menduplikat soal.");
       }
+      const idSalinan = json.soal?.id || soal.id;
       setPesanSukses("Salinan soal berhasil dibuat dengan status Draf.");
-      await muatData();
+      await muatData(true);
+      sorotKartuSoal(idSalinan);
       setTimeout(() => setPesanSukses(null), 4000);
     } catch (err: unknown) {
       setPesanError(err instanceof Error ? err.message : "Gagal menduplikat soal.");
@@ -305,7 +325,7 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
       }
       setSoalAkanDihapus(null);
       setPesanSukses("Soal berhasil dihapus.");
-      await muatData();
+      await muatData(true);
       setTimeout(() => setPesanSukses(null), 4000);
     } catch (err: unknown) {
       setPesanError(err instanceof Error ? err.message : "Gagal menghapus soal.");
@@ -348,7 +368,16 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
               Total di bank soal: <strong className="text-slate-900 dark:text-white">{daftarSoal.length}</strong> soal •
-              Soal tampil per peserta: <strong className="text-slate-900 dark:text-white">{infoUjian.jumlah_soal_tampil}</strong>
+              Soal tampil per peserta:{" "}
+              <strong className="text-slate-900 dark:text-white">
+                {infoUjian.jumlah_soal_tampil >= 200
+                  ? `Semua (${daftarSoal.filter((s) => s.status === "aktif").length} aktif)`
+                  : Math.min(
+                    infoUjian.jumlah_soal_tampil,
+                    daftarSoal.filter((s) => s.status === "aktif").length ||
+                    infoUjian.jumlah_soal_tampil
+                  )}
+              </strong>
             </p>
           </div>
 
@@ -502,7 +531,7 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
 
             <button
               type="button"
-              onClick={muatData}
+              onClick={() => muatData(false)}
               disabled={sedangMuat}
               aria-label="Muat Ulang Soal"
               title="Muat Ulang"
@@ -540,7 +569,7 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
 
             <button
               type="button"
-              onClick={muatData}
+              onClick={() => muatData(false)}
               disabled={sedangMuat}
               className="hidden sm:inline-flex tombol-sekunder !min-h-[38px] !px-3 !text-xs sm:!text-sm"
             >
@@ -592,7 +621,11 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
             return (
               <div
                 key={soal.id}
-                className="glass-card shadow-kartu-bawah rounded-2xl p-4 sm:p-5 transition-all hover:border-blue-400/60"
+                id={`kartu-soal-${soal.id}`}
+                className={`glass-card shadow-kartu-bawah rounded-2xl p-4 sm:p-5 transition-all hover:border-blue-400/60 scroll-mt-24 ${idSoalDisorot === soal.id
+                    ? "ring-2 ring-emerald-500/80 border-emerald-400/80 bg-emerald-50/40 dark:bg-emerald-950/25"
+                    : ""
+                  }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex-1 min-w-0 space-y-2">
@@ -626,9 +659,8 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
 
                     <p
                       dir={soal.pertanyaan_dir === "rtl" ? "rtl" : "ltr"}
-                      className={`text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-relaxed ${
-                        soal.pertanyaan_dir === "rtl" ? "font-[Amiri] text-lg" : ""
-                      }`}
+                      className={`text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-relaxed ${soal.pertanyaan_dir === "rtl" ? "font-[Amiri] text-lg" : ""
+                        }`}
                     >
                       {ringkasHtml(soal.pertanyaan_html)}
                     </p>
@@ -637,32 +669,32 @@ export default function KelolaBankSoal({ ujianId }: { ujianId: string }) {
                     {(soal.nama_pembuat ||
                       (soal.nama_pengedit &&
                         soal.diubah_oleh !== soal.dibuat_oleh)) && (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                        {soal.nama_pembuat && (
-                          <span
-                            className="inline-flex items-center gap-1 min-w-0 max-w-full"
-                            title={`Dibuat / diimpor oleh ${soal.nama_pembuat}`}
-                          >
-                            <User className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
-                            <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
-                              {soal.nama_pembuat}
-                            </span>
-                          </span>
-                        )}
-                        {soal.nama_pengedit &&
-                          soal.diubah_oleh !== soal.dibuat_oleh && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          {soal.nama_pembuat && (
                             <span
                               className="inline-flex items-center gap-1 min-w-0 max-w-full"
-                              title={`Terakhir diedit oleh ${soal.nama_pengedit}`}
+                              title={`Dibuat / diimpor oleh ${soal.nama_pembuat}`}
                             >
-                              <Pencil className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
+                              <User className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
                               <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
-                                {soal.nama_pengedit}
+                                {soal.nama_pembuat}
                               </span>
                             </span>
                           )}
-                      </div>
-                    )}
+                          {soal.nama_pengedit &&
+                            soal.diubah_oleh !== soal.dibuat_oleh && (
+                              <span
+                                className="inline-flex items-center gap-1 min-w-0 max-w-full"
+                                title={`Terakhir diedit oleh ${soal.nama_pengedit}`}
+                              >
+                                <Pencil className="h-3 w-3 shrink-0 text-slate-400 dark:text-slate-500" />
+                                <span className="truncate max-w-[155px] sm:max-w-[220px] font-medium">
+                                  {soal.nama_pengedit}
+                                </span>
+                              </span>
+                            )}
+                        </div>
+                      )}
                   </div>
 
                   {/* Tombol Aksi Soal */}

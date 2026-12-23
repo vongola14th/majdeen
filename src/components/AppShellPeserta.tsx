@@ -37,6 +37,8 @@ interface AppShellPesertaProps {
   namaPengguna?: string | null;
   peran: PeranPengguna;
   tanyaUstadzAktif?: boolean;
+  /** Halaman sudah punya Tanya Ustadz sendiri, jadi tombol melayang tidak perlu. */
+  sembunyikanTanyaMelayang?: boolean;
   minigameJuz30Aktif?: boolean;
 }
 
@@ -56,16 +58,15 @@ export default function AppShellPeserta({
   namaPengguna,
   peran,
   tanyaUstadzAktif,
+  sembunyikanTanyaMelayang = false,
   minigameJuz30Aktif,
 }: AppShellPesertaProps) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = buatKlienSupabaseBrowser();
   const [sedangKeluar, setSedangKeluar] = useState(false);
-  const [tampilTooltipMateri, setTampilTooltipMateri] = useState(false);
   const [adalahModeGelap, setAdalahModeGelap] = useState(false);
   const [adminPillTerbuka, setAdminPillTerbuka] = useState(false);
-  const timerTooltipRef = useRef<NodeJS.Timeout | null>(null);
   const adminPillRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -99,15 +100,6 @@ export default function AppShellPeserta({
     return () => observer.disconnect();
   }, []);
 
-  function tanganiKlikMateri(e: React.MouseEvent) {
-    e.preventDefault();
-    if (timerTooltipRef.current) clearTimeout(timerTooltipRef.current);
-    setTampilTooltipMateri(true);
-    timerTooltipRef.current = setTimeout(() => {
-      setTampilTooltipMateri(false);
-    }, 2400);
-  }
-
   async function tanganiKeluar() {
     setSedangKeluar(true);
     await supabase.auth.signOut();
@@ -120,6 +112,13 @@ export default function AppShellPeserta({
 
   // Menu Desktop Sidebar (Terfokus & Presisi)
   const navItemsDesktop = [
+    {
+      href: "/materi",
+      label: "Materi Belajar",
+      sublabel: "Kelas, rekaman & rangkuman",
+      ikon: BookMarked,
+      aktif: pathname === "/materi" || pathname.startsWith("/materi/"),
+    },
     {
       href: "/ujian",
       label: "Katalog & Riwayat Ulangan",
@@ -309,40 +308,6 @@ export default function AppShellPeserta({
             </Link>
           )}
 
-          {/* Menu Materi (Coming Soon dengan Tooltip) */}
-          <div className="relative pt-1">
-            {tampilTooltipMateri && (
-              <div
-                role="status"
-                className="absolute -top-9 left-4 z-50 animate-bounce rounded-xl bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-3 py-1.5 text-[11px] font-black shadow-xl border border-slate-700/80 dark:border-slate-300/80 whitespace-nowrap pointer-events-none transition-all flex items-center gap-1.5"
-              >
-                <Sparkles className="h-3 w-3 text-blue-400 dark:text-blue-600 shrink-0" />
-                <span>Fitur Segera Hadir!</span>
-                <div className="absolute -bottom-1 left-4 w-2 h-2 bg-slate-900/95 dark:bg-white/95 rotate-45" />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={tanganiKlikMateri}
-              className="w-full group flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  <BookMarked className="h-4 w-4" />
-                </div>
-                <div className="flex flex-col text-left min-w-0">
-                  <span className="truncate">Materi Belajar</span>
-                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 truncate">
-                    Modul & rangkuman
-                  </span>
-                </div>
-              </div>
-              <span className="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/80">
-                Segera
-              </span>
-            </button>
-          </div>
-
           {adalahStaf && (
             <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800/80">
               <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -471,31 +436,19 @@ export default function AppShellPeserta({
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 border-t border-white/60 dark:border-white/[0.12] bg-white/55 dark:bg-slate-950/35 backdrop-blur-md backdrop-saturate-150 px-2 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] dark:shadow-[0_-8px_32px_rgba(0,0,0,0.5)]"
       >
         <div className="grid grid-cols-5 h-full items-center relative">
-          {/* Slot 1: Materi Belajar (Coming Soon dengan Tooltip) */}
-          <div className="relative flex flex-col items-center justify-center">
-            {tampilTooltipMateri && (
-              <div
-                role="status"
-                className="absolute -top-11 left-1 z-50 animate-bounce rounded-xl bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-3 py-1.5 text-[11px] font-black shadow-xl border border-slate-700/80 dark:border-slate-300/80 whitespace-nowrap pointer-events-none transition-all flex items-center gap-1.5"
-              >
-                <Sparkles className="h-3 w-3 text-blue-400 dark:text-blue-600 shrink-0" />
-                <span>Fitur Segera Hadir!</span>
-                <div className="absolute -bottom-1 left-7 w-2 h-2 bg-slate-900/95 dark:bg-white/95 rotate-45" />
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={tanganiKlikMateri}
-              className="flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 active:scale-95 transition-all cursor-pointer w-full py-1"
-              title="Materi Pembelajaran (Segera Hadir)"
-            >
-              <div className="relative">
-                <BookMarked className="h-5 w-5" />
-                <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-blue-500 ring-2 ring-white dark:ring-[#0d121f]" />
-              </div>
-              <span className="text-[10px] tracking-tight font-medium">Materi</span>
-            </button>
-          </div>
+          {/* Slot 1: Materi Belajar */}
+          <Link
+            href="/materi"
+            prefetch={true}
+            className={`flex flex-col items-center justify-center gap-1 transition-colors ${
+              pathname === "/materi" || pathname.startsWith("/materi/")
+                ? "text-blue-600 dark:text-blue-400 font-bold"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            <BookMarked className="h-5 w-5" />
+            <span className="text-[10px] tracking-tight">Materi</span>
+          </Link>
 
           {/* Slot 2: Papan Peringkat */}
           <Link
@@ -564,7 +517,7 @@ export default function AppShellPeserta({
         <TombolJuz30Melayang aktifDariServer={minigameJuz30Aktif} />
 
         {/* Slot Bawah (Peserta): Tanya Ustadz */}
-        {!adalahStaf && (
+        {!adalahStaf && !sembunyikanTanyaMelayang && (
           <TombolTanyaUstadzMelayang
             dalamWadah
             aktifAwal={tanyaUstadzAktif}

@@ -20,6 +20,8 @@ type TargetPush =
   | "peserta"
   | "belum_mengerjakan"
   | "belum_lulus"
+  | "anggota_kelas"
+  | "belum_menyimak"
   | "tes_sendiri";
 
 export async function GET() {
@@ -165,6 +167,8 @@ export async function POST(request: NextRequest) {
       image?: string;
       target?: TargetPush;
       ujian_id?: string;
+      kelas_id?: string;
+      materi_id?: string;
     };
 
     const judul = body.judul?.trim() || "";
@@ -173,6 +177,8 @@ export async function POST(request: NextRequest) {
     const image = body.image?.trim() || undefined;
     const target: TargetPush = body.target || "semua";
     const ujianId = body.ujian_id?.trim() || "";
+    const kelasId = body.kelas_id?.trim() || "";
+    const materiId = body.materi_id?.trim() || "";
 
     if (!judul || !isi) {
       return NextResponse.json(
@@ -248,12 +254,132 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // 4 & 5. Target berbasis ujian tertentu
+    // 3B. Target anggota kelas tertentu
+    if (target === "anggota_kelas") {
+      if (!kelasId) {
+        return NextResponse.json(
+          { error: "Pilih kelas terlebih dahulu." },
+          { status: 400 }
+        );
+      }
+      const { data: kelasInfo } = await adminDb
+        .from("kelas")
+        .select("id, mode_akses")
+        .eq("id", kelasId)
+        .maybeSingle();
+      if (!kelasInfo) {
+        return NextResponse.json({ error: "Kelas tidak ditemukan." }, { status: 404 });
+      }
+      let targetIds = daftarIdPeserta;
+      if (kelasInfo.mode_akses === "tertutup") {
+        const { data: anggota } = await adminDb
+          .from("anggota_kelas")
+          .select("peserta_id")
+          .eq("kelas_id", kelasId);
+        targetIds = (anggota || []).map((a) => a.peserta_id);
+      }
+      if (targetIds.length === 0) {
+        return NextResponse.json(
+          { error: "Belum ada anggota peserta di kelas tersebut." },
+          { status: 400 }
+        );
+      }
+      const hasil = await kirimPushKeUserIds({
+        userIds: targetIds,
+        judul,
+        isi,
+        url: url || "/materi",
+        image,
+      });
+      return NextResponse.json({
+        sukses: true,
+        pesan: `Notifikasi dikirim ke ${hasil.terkirim} perangkat anggota kelas.`,
+        ...hasil,
+      });
+    }
+
+    // 3C. Target peserta yang belum menyimak satu materi tertentu
+    if (target === "belum_menyimak") {
+      if (!materiId) {
+        return NextResponse.json(
+          { error: "Pilih materi terlebih dahulu." },
+          { status: 400 }
+        );
+      }
+      const { data: materiInfo } = await adminDb
+        .from("materi")
+        .select("id, kelas_id, kelas!inner(mode_akses)")
+        .eq("id", materiId)
+        .maybeSingle();
+      if (!materiInfo) {
+        return NextResponse.json({ error: "Materi tidak ditemukan." }, { status: 404 });
+      }
+      const kelasObj = Array.isArray(materiInfo.kelas)
+        ? materiInfo.kelas[0]
+        : materiInfo.kelas;
+      let kandidatIds = daftarIdPeserta;
+      if ((kelasObj as { mode_akses?: string } | null)?.mode_akses === "tertutup") {
+        const { data: anggota } = await adminDb
+          .from("anggota_kelas")
+          .select("peserta_id")
+          .eq("kelas_id", materiInfo.kelas_id);
+        kandidatIds = (anggota || []).map((a) => a.peserta_id);
+      }
+      const { data: sudahSimakRows } = await adminDb
+        .from("progres_materi")
+        .select("peserta_id")
+        .eq("materi_id", materiId)
+        .eq("selesai", true);
+      const sudahSet = new Set((sudahSimakRows || []).map((r) => r.peserta_id));
+      const belumIds = kandidatIds.filter((id) => !sudahSet.has(id));
+      if (belumIds.length === 0) {
+        return NextResponse.json(
+          { error: "Semua peserta target sudah menyelesaikan materi ini." },
+          { status: 400 }
+        );
+      }
+      const hasil = await kirimPushKeUserIds({
+        userIds: belumIds,
+        judul,
+        isi,
+        url: url || `/materi/${materiId}`,
+        image,
+      });
+      return NextResponse.json({
+        sukses: true,
+        pesan: `Notifikasi dikirim ke ${hasil.terkirim} perangkat peserta yang belum menyimak.`,
+        ...hasil,
+      });
+    }
+
+    // 4 & 5. Target berbasis ujian tertentu (isolasi Kelas tertutup!)
     if (!ujianId) {
       return NextResponse.json(
         { error: "Pilih ujian terlebih dahulu untuk target pengiriman ini." },
         { status: 400 }
       );
+    }
+
+    const { data: infoUjianTarget } = await adminDb
+      .from("ujian")
+      .select("id, kelas_id")
+      .eq("id", ujianId)
+      .maybeSingle();
+
+    let kandidatPesertaUjian = daftarIdPeserta;
+    if (infoUjianTarget?.kelas_id) {
+      const { data: kelasUjian } = await adminDb
+        .from("kelas")
+        .select("mode_akses")
+        .eq("id", infoUjianTarget.kelas_id)
+        .maybeSingle();
+      if (kelasUjian?.mode_akses === "tertutup") {
+        const { data: anggota } = await adminDb
+          .from("anggota_kelas")
+          .select("peserta_id")
+          .eq("kelas_id", infoUjianTarget.kelas_id);
+        kandidatPesertaUjian = (anggota || []).map((a) => a.peserta_id);
+      }
     }
 
     const { data: daftarPercobaan } = await adminDb
@@ -268,16 +394,17 @@ export async function POST(request: NextRequest) {
       const sudahMengerjakan = new Set(
         (daftarPercobaan || []).map((p) => p.peserta_id)
       );
-      targetUserIds = daftarIdPeserta.filter((id) => !sudahMengerjakan.has(id));
+      targetUserIds = kandidatPesertaUjian.filter((id) => !sudahMengerjakan.has(id));
     } else if (target === "belum_lulus") {
       const sudahLulus = new Set(
         (daftarPercobaan || []).filter((p) => p.lulus).map((p) => p.peserta_id)
       );
+      const kandidatSet = new Set(kandidatPesertaUjian);
       const pernahMengerjakan = new Set(
         (daftarPercobaan || []).map((p) => p.peserta_id)
       );
       targetUserIds = Array.from(pernahMengerjakan).filter(
-        (id) => !sudahLulus.has(id)
+        (id) => !sudahLulus.has(id) && kandidatSet.has(id)
       );
     }
 

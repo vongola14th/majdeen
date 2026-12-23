@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
+import { cekAksesKelas } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 
 export const runtime = "nodejs";
@@ -115,28 +116,55 @@ export default async function Image({
   const { id } = await params;
   const adminDb = buatKlienSupabaseAdmin();
 
-  const [pengaturan, hasilUjian, hasilSoal] = await Promise.all([
+  const [pengaturan, hasilUjian] = await Promise.all([
     ambilPengaturanSitus(),
     adminDb
       .from("ujian")
-      .select("id, judul, deskripsi, durasi_menit, timer_aktif, jumlah_soal_tampil")
+      .select("id, judul, deskripsi, durasi_menit, timer_aktif, jumlah_soal_tampil, status, kelas_id")
       .eq("id", id)
-      .maybeSingle(),
-    adminDb
-      .from("soal")
-      .select(
-        "pertanyaan_html, pilihan_a_html, pilihan_b_html, pilihan_c_html, pilihan_d_html"
-      )
-      .eq("ujian_id", id)
-      .eq("dihapus", false)
-      .eq("status", "aktif")
-      .order("created_at", { ascending: true })
-      .limit(1)
       .maybeSingle(),
   ]);
 
-  const ujian = hasilUjian.data;
-  const soalPertama = hasilSoal.data;
+  const ujianRaw = hasilUjian.data;
+  let bolehTampilPratinjau = Boolean(ujianRaw && ujianRaw.status === "terbit");
+  if (bolehTampilPratinjau && ujianRaw?.kelas_id) {
+    const aksesPublik = await cekAksesKelas(adminDb, ujianRaw.kelas_id, null, null);
+    bolehTampilPratinjau = aksesPublik.diizinkan;
+  }
+
+  const ujian = bolehTampilPratinjau ? ujianRaw : null;
+  let soalPertama: {
+    pertanyaan_html: string;
+    pilihan_a_html: string;
+    pilihan_b_html: string;
+    pilihan_c_html: string;
+    pilihan_d_html: string;
+  } | null = null;
+  let jumlahSoalAktif = 0;
+
+  if (bolehTampilPratinjau && ujian) {
+    const [hasilSoal, hasilHitung] = await Promise.all([
+      adminDb
+        .from("soal")
+        .select(
+          "pertanyaan_html, pilihan_a_html, pilihan_b_html, pilihan_c_html, pilihan_d_html"
+        )
+        .eq("ujian_id", id)
+        .eq("dihapus", false)
+        .eq("status", "aktif")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle(),
+      adminDb
+        .from("soal")
+        .select("id", { count: "exact", head: true })
+        .eq("ujian_id", id)
+        .eq("dihapus", false)
+        .eq("status", "aktif"),
+    ]);
+    soalPertama = hasilSoal.data;
+    jumlahSoalAktif = hasilHitung.count ?? 0;
+  }
 
   const judulUjian = bersihkanHtml(ujian?.judul || "Ujian Online", 80) || "Ujian Online";
   const teksPertanyaan = soalPertama
@@ -276,7 +304,13 @@ export default async function Image({
                 fontWeight: 700,
               }}
             >
-              {`${ujian?.jumlah_soal_tampil ?? 10} Soal`}
+              {`${
+                ujian
+                  ? jumlahSoalAktif > 0
+                    ? Math.min(ujian.jumlah_soal_tampil, jumlahSoalAktif)
+                    : ujian.jumlah_soal_tampil
+                  : 10
+              } Soal`}
             </div>
           </div>
         </div>

@@ -21,6 +21,8 @@ import GerbangHasilPesan, {
 import CountdownPembahasan from "@/components/CountdownPembahasan";
 import Velaris from "@/components/ui/velaris";
 import { wajibLogin } from "@/lib/auth";
+import { cekAksesKelas, formatDurasiDetik } from "@/lib/akses-kelas";
+import { clampDetikRemedial } from "@/lib/jalur-belajar";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { lengkapiNamaPembalas } from "@/lib/pesan";
@@ -134,17 +136,29 @@ export default async function HasilUjianPage({
 
   const percobaan = percobaanData as PercobaanUjian;
 
-  // 3. Cek apakah pembahasan boleh ditampilkan
+  // 3. Cek apakah pembahasan boleh ditampilkan (isolasi anggota dikeluarkan dari Kelas tertutup)
+  let punyaAksesKelas = true;
+  if (ujian.kelas_id) {
+    const akses = await cekAksesKelas(
+      adminDb,
+      ujian.kelas_id,
+      profil.id,
+      profil.peran
+    );
+    punyaAksesKelas = akses.diizinkan;
+  }
+
   const sudahLewatJadwalSelesai =
     Boolean(ujian.jadwal_selesai) &&
     new Date() >= new Date(ujian.jadwal_selesai as string);
 
   const bolehTampilPembahasan =
-    ujian.tampilkan_pembahasan === "langsung" ||
-    (ujian.tampilkan_pembahasan === "setelah_ditutup" &&
-      (ujian.status === "ditutup" ||
-        ujian.status === "arsip" ||
-        sudahLewatJadwalSelesai));
+    punyaAksesKelas &&
+    (ujian.tampilkan_pembahasan === "langsung" ||
+      (ujian.tampilkan_pembahasan === "setelah_ditutup" &&
+        (ujian.status === "ditutup" ||
+          ujian.status === "arsip" ||
+          sudahLewatJadwalSelesai)));
 
   // 4. Jika pembahasan boleh tampil, ambil data soal dan jawaban peserta
   let daftarReview: Array<{
@@ -155,6 +169,7 @@ export default async function HasilUjianPage({
     pemetaan: Array<{ label: "A" | "B" | "C" | "D"; asal: "A" | "B" | "C" | "D" }>;
   }> = [];
 
+  const mapDurasiMateri: Record<string, number | null> = {};
   if (bolehTampilPembahasan) {
     const urutan = percobaan.urutan_soal_json as UrutanSoalItem[];
     const daftarId = urutan.map((u) => u.soal_id);
@@ -166,6 +181,23 @@ export default async function HasilUjianPage({
         .select("*")
         .eq("percobaan_id", percobaan.id),
     ]);
+
+    const materiIdsRemedial = Array.from(
+      new Set(
+        (soalList || [])
+          .map((s) => (s as Soal).materi_id)
+          .filter((mid): mid is string => Boolean(mid))
+      )
+    );
+    if (materiIdsRemedial.length > 0) {
+      const { data: materiDurasiRows } = await adminDb
+        .from("materi")
+        .select("id, durasi_detik")
+        .in("id", materiIdsRemedial);
+      for (const mr of materiDurasiRows || []) {
+        mapDurasiMateri[mr.id] = mr.durasi_detik ?? null;
+      }
+    }
 
     const mapSoal: Record<string, Soal> = {};
     for (const s of soalList || []) {
@@ -543,6 +575,35 @@ export default async function HasilUjianPage({
                             __html: soal.pembahasan_html,
                           }}
                         />
+                      </div>
+                    )}
+
+                    {/* Tombol Remedial ke Menit Materi Terkait */}
+                    {soal.materi_id && (
+                      <div className="pt-1">
+                        <Link
+                          href={
+                            soal.timestamp_detik != null
+                              ? `/materi/${soal.materi_id}?t=${clampDetikRemedial(
+                                  soal.timestamp_detik,
+                                  mapDurasiMateri[soal.materi_id]
+                                )}`
+                              : `/materi/${soal.materi_id}`
+                          }
+                          className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/80 dark:bg-indigo-950/40 px-3.5 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>
+                            {soal.timestamp_detik != null
+                              ? `Pelajari Ulang di Materi (${formatDurasiDetik(
+                                  clampDetikRemedial(
+                                    soal.timestamp_detik,
+                                    mapDurasiMateri[soal.materi_id]
+                                  )
+                                )})`
+                              : "Pelajari Ulang di Materi"}
+                          </span>
+                        </Link>
                       </div>
                     )}
                   </div>

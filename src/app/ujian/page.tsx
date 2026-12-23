@@ -4,6 +4,7 @@ import HalamanKatalogDanRiwayat, {
   type ItemRiwayatPeserta,
 } from "@/components/HalamanKatalogDanRiwayat";
 import { wajibLogin } from "@/lib/auth";
+import { ambilSetKelasDiakses } from "@/lib/akses-kelas";
 import { ambilPengaturanSitus } from "@/lib/pengaturan";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Pengumuman, PercobaanUjian, Ujian } from "@/types/database";
@@ -18,24 +19,39 @@ export default async function DaftarUjianPage() {
 
   const adminDb = buatKlienSupabaseAdmin();
 
-  // Ambil daftar ulangan terbit & seluruh percobaan pengguna secara paralel
-  const [{ data: daftarUjianRaw }, { data: percobaanListRaw }] =
-    await Promise.all([
-      adminDb
-        .from("ujian")
-        .select("*")
-        .eq("status", "terbit")
-        .order("created_at", { ascending: false }),
-      adminDb
-        .from("percobaan_ujian")
-        .select(
-          "id, ujian_id, status, nilai, grade, lulus, jumlah_benar, total_soal, durasi_detik, waktu_mulai, waktu_selesai, created_at, ujian:ujian_id(judul, nilai_kelulusan, aktif_sertifikat), sertifikat:sertifikat(id, status)"
-        )
-        .eq("peserta_id", profil.id)
-        .order("created_at", { ascending: false }),
-    ]);
+  // Ambil daftar ulangan terbit, akses kelas, gerbang materi & seluruh percobaan pengguna secara paralel
+  const [
+    { data: daftarUjianRaw },
+    { data: percobaanListRaw },
+    setKelasDiakses,
+    { data: gerbangRows },
+  ] = await Promise.all([
+    adminDb
+      .from("ujian")
+      .select("*")
+      .eq("status", "terbit")
+      .order("created_at", { ascending: false }),
+    adminDb
+      .from("percobaan_ujian")
+      .select(
+        "id, ujian_id, status, nilai, grade, lulus, jumlah_benar, total_soal, durasi_detik, waktu_mulai, waktu_selesai, created_at, ujian:ujian_id(judul, nilai_kelulusan, aktif_sertifikat), sertifikat:sertifikat(id, status)"
+      )
+      .eq("peserta_id", profil.id)
+      .order("created_at", { ascending: false }),
+    ambilSetKelasDiakses(adminDb, profil.id, profil.peran),
+    adminDb.from("ujian_materi").select("ujian_id").eq("gerbang", true),
+  ]);
 
-  const daftarUjian = (daftarUjianRaw || []) as Ujian[];
+  const setUjianGerbang = new Set(
+    (gerbangRows || []).map((g: { ujian_id: string }) => g.ujian_id)
+  );
+
+  // Isolasi Kelas tertutup/non-terbit & sembunyikan soal gerbang dari katalog umum (Bagian 2A.E0)
+  const daftarUjian = ((daftarUjianRaw || []) as Ujian[]).filter((u) => {
+    if (setUjianGerbang.has(u.id)) return false;
+    if (!u.kelas_id) return true;
+    return setKelasDiakses.has(u.kelas_id);
+  });
 
   const percobaanList = (percobaanListRaw || []) as any[];
 

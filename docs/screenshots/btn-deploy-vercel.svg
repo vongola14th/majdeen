@@ -1,0 +1,20 @@
+<svg width="380" height="58" viewBox="0 0 380 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="btnBg" x1="0" y1="0" x2="380" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <linearGradient id="btnBorder" x1="0" y1="0" x2="380" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="377" height="55" rx="14" fill="url(#btnBg)" stroke="url(#btnBorder)" stroke-width="2"/>
+  <!-- Ikon Segitiga Vercel -->
+  <path d="M36 18L47.5 38H24.5L36 18Z" fill="#FFFFFF"/>
+  <!-- Teks Utama -->
+  <text x="64" y="34" fill="#FFFFFF" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="800" letter-spacing="0.1">Install 1-Klik di Vercel · Wizard</text>
+  <!-- Panah Kanan -->
+  <path d="M342 29H354M354 29L349 24M354 29L349 34" stroke="#6EE7B7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

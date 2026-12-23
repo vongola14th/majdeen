@@ -37,11 +37,17 @@ export default function PersiapanUjian({
   ujian,
   namaPeserta,
   emailPeserta,
+  jumlahSoalAktif,
 }: {
   ujian: Ujian;
   namaPeserta: string;
   emailPeserta: string;
+  jumlahSoalAktif?: number;
 }) {
+  const jumlahSoalEfektif =
+    jumlahSoalAktif !== undefined && jumlahSoalAktif > 0
+      ? Math.min(ujian.jumlah_soal_tampil, jumlahSoalAktif)
+      : ujian.jumlah_soal_tampil;
   const router = useRouter();
   const [setuju, setSetuju] = useState(false);
   const [sedangMemulai, setSedangMemulai] = useState(false);
@@ -160,7 +166,7 @@ export default function PersiapanUjian({
               Jumlah Soal
             </p>
             <p className="mt-0.5 text-xs sm:text-base md:text-lg font-black text-slate-900 dark:text-white">
-              {ujian.jumlah_soal_tampil}{" "}
+              {jumlahSoalEfektif}{" "}
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hidden xs:inline">
                 Soal
               </span>

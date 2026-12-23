@@ -36,6 +36,7 @@ import {
   buatNamaFileSertifikat,
   buatPrefixKodeSertifikat,
   FAKTOR_SKALA_FONT_SERTIFIKAT,
+  LATAR_DEFAULT_SERTIFIKAT,
   LEBAR_PDF_SERTIFIKAT,
   parseTeksBergayaSertifikat,
 } from "@/lib/sertifikat";
@@ -627,7 +628,7 @@ export default function DesainerSertifikat({
   const tanganiResetLatarBawaan = () => {
     setTemplate((prev) => ({
       ...prev,
-      latar_path: "/sertifikat-dummy.png",
+      latar_path: LATAR_DEFAULT_SERTIFIKAT,
       lebar_asli: 1754,
       tinggi_asli: 1240,
     }));
@@ -644,7 +645,7 @@ export default function DesainerSertifikat({
     const rasioX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
     const rasioY = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
 
-    const sumber = (template.latar_path || "/sertifikat-dummy.png").trim();
+    const sumber = (template.latar_path || LATAR_DEFAULT_SERTIFIKAT).trim();
     try {
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const el = new Image();
@@ -759,7 +760,9 @@ export default function DesainerSertifikat({
             />
           </label>
 
-          {template.latar_path && template.latar_path !== "/sertifikat-dummy.png" && (
+          {template.latar_path &&
+            template.latar_path !== LATAR_DEFAULT_SERTIFIKAT &&
+            template.latar_path !== "/sertifikat-dummy.png" && (
             <button
               type="button"
               onClick={tanganiResetLatarBawaan}

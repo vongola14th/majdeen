@@ -61,7 +61,7 @@ function bangunIsiOutput() {
     ...migrasiLanjutan.map((m) => {
       const versiAman = m.versi.replace(/'/g, "''");
       const deskripsiAman = m.deskripsi.replace(/'/g, "''");
-      return `-- >>> MIGRASI: ${m.berkas}\n${m.sql}\n\nINSERT INTO public.schema_migrations (version, description)\nVALUES ('${versiAman}', '${deskripsiAman}')\nON CONFLICT (version) DO NOTHING;`;
+      return `-- >>> MIGRASI: ${m.berkas}\n${m.sql}\n\nINSERT INTO public.schema_migrations (versi, deskripsi)\nVALUES ('${versiAman}', '${deskripsiAman}')\nON CONFLICT (versi) DO NOTHING;`;
     }),
   ];
 

@@ -29,9 +29,11 @@ interface IdentitasRingkas {
 export default function ProfilForm({
   profil,
   wajibLengkapi,
+  lanjutTujuan = null,
 }: {
   profil: Profil;
   wajibLengkapi: boolean;
+  lanjutTujuan?: string | null;
 }) {
   const router = useRouter();
   const supabase = buatKlienSupabaseBrowser();
@@ -106,11 +108,14 @@ export default function ProfilForm({
 
       setSukses("Perubahan profil berhasil disimpan.");
       setMemuat(false);
-      router.refresh();
 
       if (wajibLengkapi) {
-        router.push(profil.peran === "peserta" ? "/ujian" : "/admin");
+        const tujuan =
+          lanjutTujuan || (profil.peran === "peserta" ? "/ujian" : "/admin");
+        window.location.assign(tujuan);
+        return;
       }
+      router.refresh();
     } catch {
       setError("Terjadi gangguan jaringan. Silakan coba lagi.");
       setMemuat(false);

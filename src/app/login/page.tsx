@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import Antigravity from "@/components/Antigravity";
-import BannerInstallPwa from "@/components/BannerInstallPwa";
 import LoginForm from "@/components/LoginForm";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
+import { validasiPathLanjut } from "@/lib/akses-kelas";
 import { cekGoogleAuthAktif } from "@/lib/google-auth";
 import { cekStatusInstalasi } from "@/lib/instalasi";
 import { buatMetadataWebUtama } from "@/lib/og-utama";
@@ -11,13 +11,13 @@ import { ambilPengaturanSitus } from "@/lib/pengaturan";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
-  return buatMetadataWebUtama();
+  return buatMetadataWebUtama("login");
 }
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; lanjut?: string }>;
 }) {
   const sp = await searchParams;
   const statusInstalasi = await cekStatusInstalasi();
@@ -34,6 +34,10 @@ export default async function LoginPage({
     cekGoogleAuthAktif(),
   ]);
   if (pengguna) {
+    const tujuanLanjut = validasiPathLanjut(sp.lanjut, pengguna.profil.peran);
+    if (tujuanLanjut) {
+      redirect(tujuanLanjut);
+    }
     if (
       pengguna.profil.peran === "admin" ||
       pengguna.profil.peran === "editor_soal"
@@ -42,6 +46,8 @@ export default async function LoginPage({
     }
     redirect("/ujian");
   }
+
+  const lanjutUntukForm = validasiPathLanjut(sp.lanjut, "admin");
 
   return (
     <div className="relative h-dvh overflow-hidden md:h-auto md:min-h-dvh md:overflow-visible flex flex-col md:items-center md:justify-center bg-gradient-to-br from-[#3730a3] via-[#1e3a8a] to-[#172554] md:bg-none md:bg-[#eef1f6] md:dark:bg-slate-950 md:px-4 md:py-6 sm:md:p-8">
@@ -67,14 +73,9 @@ export default async function LoginPage({
           googleAktif={googleAktif}
           pendaftaranTerbuka={pengaturan.pendaftaran_terbuka !== false}
           errorAwal={sp.error || null}
+          lanjutAwal={lanjutUntukForm}
         />
       </div>
-
-      <BannerInstallPwa
-        namaSitus={pengaturan.nama_situs}
-        logoUrl={pengaturan.logo_url}
-        varian="melayang"
-      />
     </div>
   );
 }

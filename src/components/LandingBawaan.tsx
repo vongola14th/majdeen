@@ -18,14 +18,20 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  BookOpen,
   Check,
   Clock,
+  EyeOff,
   FileSpreadsheet,
   GraduationCap,
+  Lock,
+  MessageCircleQuestion,
   QrCode,
   RotateCcw,
   ShieldCheck,
   Shuffle,
+  Sparkles,
+  Star,
   Trophy,
   Wifi,
 } from "lucide-react";
@@ -39,6 +45,19 @@ interface Props {
   sections: LandingSection[];
   ujianPublik: Array<{ id: string; judul: string; deskripsi: string | null }>;
   sudahLogin: boolean;
+}
+
+function IkonGitHub({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
 }
 
 /* ========================================================================== *
@@ -273,6 +292,7 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
 
   // Navbar adaptif saat melewati Hero
   const [lewatHero, setLewatHero] = useState(false);
+  const [gagalLatarVideo, setGagalLatarVideo] = useState(false);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (y) => {
     setLewatHero(y > 60);
@@ -368,8 +388,8 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
     damping: 20,
     mass: 0.6,
   });
-  const jipingBgY = useTransform(progresJipingVert, [0, 1], ["-14%", "14%"]);
-  const kitabY = useTransform(progresJipingVert, [0, 1], [110, -110]);
+  const jipingBgX = useTransform(progresJipingVert, [0, 1], ["-6%", "6%"]);
+  const kitabX = useTransform(progresJipingVert, [0, 1], [90, -90]);
   const kitabRotate = useTransform(progresJipingVert, [0, 1], [-8, 8]);
   const jipingTakeawayOpacity = useTransform(progresJiping, [0.76, 0.9], [0, 1]);
   const jipingTakeawayY = useTransform(progresJiping, [0.76, 0.9], [16, 0]);
@@ -386,12 +406,18 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
     damping: 24,
     mass: 0.35,
   });
-  const card1Scale = useTransform(progresStack, [0.02, 0.5, 0.96], [1, 0.91, 0.83]);
-  const card1Y = useTransform(progresStack, [0.02, 0.5, 0.96], [0, -14, -28]);
-  const card1Dim = useTransform(progresStack, [0.02, 0.5, 0.96], [0, 0.3, 0.55]);
-  const card2Scale = useTransform(progresStack, [0.46, 0.96], [1, 0.91]);
-  const card2Y = useTransform(progresStack, [0.46, 0.96], [0, -14]);
-  const card2Dim = useTransform(progresStack, [0.46, 0.96], [0, 0.32]);
+  const card1Scale = useTransform(progresStack, [0.02, 0.25, 0.96], [1, 0.94, 0.82]);
+  const card1Y = useTransform(progresStack, [0.02, 0.25, 0.96], [0, -10, -28]);
+  const card1Dim = useTransform(progresStack, [0.02, 0.25, 0.96], [0, 0.2, 0.55]);
+  const card2Scale = useTransform(progresStack, [0.22, 0.48, 0.96], [1, 0.94, 0.85]);
+  const card2Y = useTransform(progresStack, [0.22, 0.48, 0.96], [0, -10, -24]);
+  const card2Dim = useTransform(progresStack, [0.22, 0.48, 0.96], [0, 0.2, 0.48]);
+  const card3Scale = useTransform(progresStack, [0.45, 0.72, 0.96], [1, 0.94, 0.88]);
+  const card3Y = useTransform(progresStack, [0.45, 0.72, 0.96], [0, -10, -20]);
+  const card3Dim = useTransform(progresStack, [0.45, 0.72, 0.96], [0, 0.2, 0.4]);
+  const card4Scale = useTransform(progresStack, [0.7, 0.96], [1, 0.93]);
+  const card4Y = useTransform(progresStack, [0.7, 0.96], [0, -12]);
+  const card4Dim = useTransform(progresStack, [0.7, 0.96], [0, 0.3]);
 
   // 4. EPILOG — TRUE MULTI-LAYER SOFT PARALLAX
   const epilogRef = useRef<HTMLElement>(null);
@@ -503,22 +529,20 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                     <button
                       type="button"
                       onClick={() => setTabAnalisis("fikih")}
-                      className={`rounded-lg px-2.5 py-1 font-medium transition-all cursor-pointer ${
-                        tabAnalisis === "fikih"
+                      className={`rounded-lg px-2.5 py-1 font-medium transition-all cursor-pointer ${tabAnalisis === "fikih"
                           ? "bg-[#2563eb] text-white shadow-sm"
                           : "bg-white/[0.06] text-slate-300 hover:bg-white/10"
-                      }`}
+                        }`}
                     >
                       Fikih Ibadah
                     </button>
                     <button
                       type="button"
                       onClick={() => setTabAnalisis("aqidah")}
-                      className={`rounded-lg px-2.5 py-1 font-medium transition-all cursor-pointer ${
-                        tabAnalisis === "aqidah"
+                      className={`rounded-lg px-2.5 py-1 font-medium transition-all cursor-pointer ${tabAnalisis === "aqidah"
                           ? "bg-[#2563eb] text-white shadow-sm"
                           : "bg-white/[0.06] text-slate-300 hover:bg-white/10"
-                      }`}
+                        }`}
                     >
                       Aqidah Dasar
                     </button>
@@ -561,21 +585,20 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                           b.level === "merah"
                             ? "bg-red-500/15 text-red-300 border-red-500/30"
                             : b.level === "oranye"
-                            ? "bg-orange-500/15 text-orange-300 border-orange-500/30"
-                            : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+                              ? "bg-orange-500/15 text-orange-300 border-orange-500/30"
+                              : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
                         const barClass =
                           b.level === "merah"
                             ? "bg-gradient-to-r from-[#dc2626] to-rose-500"
                             : b.level === "oranye"
-                            ? "bg-gradient-to-r from-[#ea580c] to-orange-400"
-                            : "bg-gradient-to-r from-emerald-600 to-emerald-400";
+                              ? "bg-gradient-to-r from-[#ea580c] to-orange-400"
+                              : "bg-gradient-to-r from-emerald-600 to-emerald-400";
 
                         return (
                           <div
                             key={`${tabAnalisis}-${b.peringkat}`}
-                            className={`${
-                              idx >= 3 ? "hidden sm:block" : "block"
-                            } rounded-lg border border-white/10 bg-[#0e172c]/90 p-2.5 space-y-1.5`}
+                            className={`${idx >= 3 ? "hidden sm:block" : "block"
+                              } rounded-lg border border-white/10 bg-[#0e172c]/90 p-2.5 space-y-1.5`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[9px] font-medium text-slate-400">
@@ -710,33 +733,22 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
        *  NAVBAR TRANSPARAN → FROSTED GLASS                                    *
        * ==================================================================== */}
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
-          lewatHero
+        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${lewatHero
             ? "backdrop-blur-2xl bg-white/80 dark:bg-[#070b14]/80 border-b border-slate-200/70 dark:border-white/10 text-slate-900 dark:text-white py-3.5"
             : "bg-transparent text-white py-6"
-        }`}
+          }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 sm:px-10">
           <Link href="/" className="flex items-center gap-3">
-            {pengaturan.logo_url ? (
-              <Image
-                src={pengaturan.logo_url}
-                alt={pengaturan.nama_situs}
-                width={32}
-                height={32}
-                className="h-8 w-8 rounded-lg object-contain bg-white p-0.5"
-              />
-            ) : (
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold tracking-wider transition-colors ${
-                  lewatHero
-                    ? "bg-[#1e3a8a] text-white"
-                    : "bg-white/15 backdrop-blur-md border border-white/25 text-white"
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={pengaturan.logo_url?.trim() || "/arkana.webp"}
+              alt={pengaturan.nama_situs}
+              className={`h-8 w-8 rounded-lg shadow-xs ${pengaturan.logo_url?.trim()
+                  ? "bg-white/95 object-cover p-0.5"
+                  : "bg-gradient-to-tr from-blue-700 to-indigo-600 object-contain p-1 ring-1 ring-white/20"
                 }`}
-              >
-                {pengaturan.nama_situs?.slice(0, 1).toUpperCase() || "A"}
-              </span>
-            )}
+            />
             <span
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               className="whitespace-nowrap text-base sm:text-xl font-semibold tracking-[0.02em]"
@@ -769,13 +781,12 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
             <SakelarTema ringkas />
             <Link
               href={tujuanUtama}
-              className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs sm:text-[13px] font-semibold transition-all ${
-                lewatHero
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-[13px] font-semibold transition-all ${lewatHero
                   ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90"
-                  : "backdrop-blur-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white"
-              }`}
+                  : "bg-white text-slate-950 hover:bg-blue-50"
+                }`}
             >
-              <span>{sudahLogin ? "Dasbor" : "Masuk"}</span>
+              <span>{sudahLogin ? "Dasbor" : "Lihat Demo"}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -792,15 +803,30 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
               style={{ scale: heroScale }}
               className="absolute inset-0 will-change-transform"
             >
-              <Image
-                src={pengaturan.hero_gambar_url || "/landing/hero-majelis.jpg"}
-                alt="Suasana mencatat kajian dan evaluasi digital"
-                fill
-                priority
-                fetchPriority="high"
-                sizes="100vw"
-                className="object-cover object-center"
-              />
+              {!pengaturan.hero_gambar_url && !gagalLatarVideo ? (
+                <video
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                  poster="/landing/hero-majelis.jpg"
+                  onError={() => setGagalLatarVideo(true)}
+                  className="h-full w-full object-cover object-center"
+                >
+                  <source src="/latar.webm?v=2" type="video/webm" />
+                </video>
+              ) : (
+                <Image
+                  src={pengaturan.hero_gambar_url || "/landing/hero-majelis.jpg"}
+                  alt="Suasana mencatat kajian dan evaluasi digital"
+                  fill
+                  priority
+                  fetchPriority="high"
+                  sizes="100vw"
+                  className="object-cover object-center"
+                />
+              )}
             </motion.div>
 
             <div
@@ -833,18 +859,29 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                     pengajar tahu persis materi mana yang belum mengakar.
                   </p>
 
-                  <div className="flex items-center gap-3.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <Link
                       href={tujuanUtama}
-                      className="group inline-flex min-h-[52px] items-center gap-2.5 rounded-full bg-white text-slate-950 hover:bg-blue-50 px-7 py-3 text-sm font-semibold transition-all"
+                      className="group inline-flex min-h-[50px] items-center gap-2.5 rounded-full bg-white text-slate-950 hover:bg-blue-50 px-6 sm:px-7 py-3 text-sm font-semibold transition-all"
                     >
-                      <span>Mulai Evaluasi</span>
+                      <span>{sudahLogin ? "Buka Dasbor" : "Coba Sistem Evaluasi"}</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </Link>
 
                     <a
+                      href="https://github.com/azulzulzul/arkanacbt"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[50px] items-center gap-2 rounded-full backdrop-blur-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-5 sm:px-6 py-3 text-sm font-semibold text-emerald-100 transition-all"
+                    >
+                      <IkonGitHub className="h-4 w-4 text-emerald-300" />
+                      <span>Install Gratis</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
+                    </a>
+
+                    <a
                       href="#peta-pemahaman"
-                      className="inline-flex min-h-[52px] items-center gap-2 rounded-full backdrop-blur-xl bg-white/10 hover:bg-white/20 border border-white/25 px-6 py-3 text-sm font-medium text-white transition-all"
+                      className="hidden sm:inline-flex min-h-[50px] items-center gap-2 rounded-full backdrop-blur-xl bg-white/10 hover:bg-white/20 border border-white/25 px-5 py-3 text-sm font-medium text-white transition-all"
                     >
                       <span>Lihat Fitur</span>
                       <ArrowDown className="h-4 w-4" />
@@ -901,21 +938,19 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                 <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
                   <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs">
                     <span
-                      className={`font-medium transition-colors ${
-                        slideDeck === 1
+                      className={`font-medium transition-colors ${slideDeck === 1
                           ? "text-slate-900 dark:text-white font-semibold"
                           : "text-slate-400"
-                      }`}
+                        }`}
                     >
                       Analisis Pengajar
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">→</span>
                     <span
-                      className={`font-medium transition-colors ${
-                        slideDeck === 2
+                      className={`font-medium transition-colors ${slideDeck === 2
                           ? "text-slate-900 dark:text-white font-semibold"
                           : "text-slate-400"
-                      }`}
+                        }`}
                     >
                       Sertifikat Peserta
                     </span>
@@ -976,14 +1011,14 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
           className="relative z-20 scroll-mt-16 h-[240dvh] w-full bg-[#070b14]"
         >
           <div className="sticky top-0 h-[100dvh] w-full overflow-hidden flex items-center pt-20 sm:pt-24 pb-8 sm:pb-12">
-            {/* Foto Latar Penuh dengan Parallax Halus */}
+            {/* Foto Latar Penuh dengan Parallax Horizontal Halus */}
             <motion.div
               aria-hidden="true"
-              style={{ y: jipingBgY }}
-              className="pointer-events-none absolute -inset-y-24 inset-x-0 will-change-transform"
+              style={{ x: jipingBgX }}
+              className="pointer-events-none absolute inset-y-0 -inset-x-24 will-change-transform"
             >
               <Image
-                src="/landing/story-jiping.jpg"
+                src="/landing/story-jiping.webp"
                 alt=""
                 fill
                 loading="lazy"
@@ -997,9 +1032,9 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
               className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#070b14]/88 via-[#070b14]/75 to-[#070b14]/92"
             />
 
-            {/* FLOATING CUTOUT PNG — KITAB & PENA BERGERAK DENGAN PARALLAX */}
+            {/* FLOATING CUTOUT PNG — KITAB & PENA BERGERAK DENGAN PARALLAX HORIZONTAL */}
             <motion.div
-              style={{ y: kitabY, rotate: kitabRotate }}
+              style={{ x: kitabX, rotate: kitabRotate }}
               aria-hidden="true"
               className="pointer-events-none hidden lg:block absolute right-[4%] xl:right-[7%] top-1/2 -translate-y-1/2 z-10 w-64 xl:w-80 drop-shadow-[0_40px_60px_rgba(0,0,0,0.65)] will-change-transform"
             >
@@ -1093,7 +1128,7 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
               {/* ============================================================ *
                *  KARTU 1 — RUANG BACA TENANG (HP MOCKUP AUTO-CHOREOGRAPHY)    *
                * ============================================================ */}
-              <div className="sticky top-20 sm:top-24 z-10">
+              <div className="sticky top-[max(5rem,calc(50dvh-265px))] sm:top-[max(6rem,calc(50dvh-235px))] z-10">
                 <motion.div
                   style={{ scale: card1Scale, y: card1Y }}
                   className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#0b1120] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_32px_90px_-24px_rgba(15,23,42,0.55)] origin-top will-change-transform"
@@ -1142,11 +1177,10 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                             <span>20:14</span>
                             <span className="h-3.5 w-16 rounded-full bg-slate-950" />
                             <span
-                              className={`flex items-center gap-1 transition-colors ${
-                                demoStep === 2
+                              className={`flex items-center gap-1 transition-colors ${demoStep === 2
                                   ? "text-orange-500"
                                   : "text-emerald-600 dark:text-emerald-400"
-                              }`}
+                                }`}
                             >
                               <Wifi className="h-3 w-3" />
                               {demoStep === 2 ? "Offline" : "Online"}
@@ -1161,20 +1195,18 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                             <div className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 dark:bg-white/10 p-0.5 text-[10px] font-semibold">
                               <span className="px-1.5 py-0.5 text-slate-400">A-</span>
                               <span
-                                className={`rounded-full px-1.5 py-0.5 transition-all ${
-                                  skalaFontAuto === "normal"
+                                className={`rounded-full px-1.5 py-0.5 transition-all ${skalaFontAuto === "normal"
                                     ? "bg-white text-slate-950 shadow-xs"
                                     : "text-slate-400"
-                                }`}
+                                  }`}
                               >
                                 A
                               </span>
                               <span
-                                className={`rounded-full px-1.5 py-0.5 transition-all ${
-                                  skalaFontAuto === "besar"
+                                className={`rounded-full px-1.5 py-0.5 transition-all ${skalaFontAuto === "besar"
                                     ? "bg-[#2563eb] text-white shadow-xs"
                                     : "text-slate-400"
-                                }`}
+                                  }`}
                               >
                                 A+
                               </span>
@@ -1190,37 +1222,34 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                                 key={demoStep}
                                 initial={{ opacity: 0, y: 4 }}
                                 animate={{ opacity: 1, y: 0 }}
-                                className={`font-semibold ${
-                                  demoStep === 2
+                                className={`font-semibold ${demoStep === 2
                                     ? "text-orange-600 dark:text-orange-400"
                                     : "text-emerald-600 dark:text-emerald-400"
-                                }`}
+                                  }`}
                               >
                                 {demoStep === 2
                                   ? "✓ Cadangan Offline Aman"
                                   : demoStep === 1
-                                  ? "✓ Teks Diperbesar (A+)"
-                                  : "✓ Tersimpan Otomatis"}
+                                    ? "✓ Teks Diperbesar (A+)"
+                                    : "✓ Tersimpan Otomatis"}
                               </motion.span>
                             </div>
 
                             <div className="h-[82px] flex flex-col justify-center space-y-1 overflow-hidden">
                               <p
                                 dir="rtl"
-                                className={`font-serif text-slate-900 dark:text-white leading-tight transition-all duration-500 ${
-                                  skalaFontAuto === "besar"
+                                className={`font-serif text-slate-900 dark:text-white leading-tight transition-all duration-500 ${skalaFontAuto === "besar"
                                     ? "text-2xl"
                                     : "text-lg"
-                                }`}
+                                  }`}
                               >
                                 قَيِّدُوا الْعِلْمَ بِالْكِتَابِ
                               </p>
                               <p
-                                className={`font-medium leading-snug text-slate-700 dark:text-slate-200 transition-all duration-500 line-clamp-2 ${
-                                  skalaFontAuto === "besar"
+                                className={`font-medium leading-snug text-slate-700 dark:text-slate-200 transition-all duration-500 line-clamp-2 ${skalaFontAuto === "besar"
                                     ? "text-[13px]"
                                     : "text-xs"
-                                }`}
+                                  }`}
                               >
                                 Langkah terbaik agar faidah kajian tidak menguap...
                               </p>
@@ -1232,18 +1261,16 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                                 return (
                                   <div
                                     key={o.label}
-                                    className={`flex items-center gap-2 rounded-xl p-2.5 border transition-all ${
-                                      aktif
+                                    className={`flex items-center gap-2 rounded-xl p-2.5 border transition-all ${aktif
                                         ? "border-[#2563eb] bg-blue-50/80 dark:bg-blue-500/15"
                                         : "border-slate-200/80 dark:border-white/10"
-                                    }`}
+                                      }`}
                                   >
                                     <span
-                                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
-                                        aktif
+                                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${aktif
                                           ? "bg-[#2563eb] text-white"
                                           : "bg-slate-100 dark:bg-white/10 text-slate-500"
-                                      }`}
+                                        }`}
                                     >
                                       {aktif ? <Check className="h-3 w-3" /> : o.label}
                                     </span>
@@ -1263,12 +1290,12 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
               </div>
 
               {/* ============================================================ *
-               *  KARTU 2 — ACAK SOAL ANTI-CONTEK (AUTO-SHUFFLE SPRING LOOP)   *
+               *  KARTU 2 — TANYA USTADZ PRIVAT & ANONIM (AUTO-CHOREOGRAPHY)   *
                * ============================================================ */}
-              <div className="sticky top-24 sm:top-28 z-20">
+              <div className="sticky top-[max(5.5rem,calc(50dvh-257px))] sm:top-[max(6.75rem,calc(50dvh-225px))] z-20">
                 <motion.div
                   style={{ scale: card2Scale, y: card2Y }}
-                  className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#0c1222] via-[#111c36] to-[#080d1a] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_-18px_55px_rgba(0,0,0,0.4),0_32px_90px_-24px_rgba(15,23,42,0.65)] origin-top will-change-transform"
+                  className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#0f172a] via-[#1e1b4b] to-[#0a0f1d] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_-18px_55px_rgba(0,0,0,0.4),0_32px_90px_-24px_rgba(15,23,42,0.65)] origin-top will-change-transform"
                 >
                   <motion.div
                     aria-hidden="true"
@@ -1279,8 +1306,155 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                   <div className="relative z-10 grid w-full gap-8 lg:grid-cols-12 items-center">
                     {/* Kiri: Narasi Ringkas */}
                     <div className="lg:col-span-5 min-w-0 space-y-4">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-indigo-300">
+                        03.02 · Tanya Ustadz Privat
+                      </span>
+                      <h3
+                        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                        className="text-2xl sm:text-4xl font-normal leading-[1.22] text-white"
+                      >
+                        Bertanya Tanpa Sungkan,{" "}
+                        <span className="italic text-indigo-200/85">
+                          Privasi Tetap Terjaga.
+                        </span>
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-[1.85] text-slate-300">
+                        Kirim pertanyaan seputar materi maupun persoalan pribadi
+                        secara anonim. Identitas disembunyikan, dan balasan
+                        ustadz diterima secara privat serta terarsip rapi.
+                      </p>
+                      <div className="inline-flex items-center gap-2 rounded-full bg-indigo-500/15 border border-indigo-400/30 px-3.5 py-1.5 text-[11px] font-mono text-indigo-200">
+                        <EyeOff className="h-3.5 w-3.5" />
+                        <span>Mode Anonim · 100% Privat</span>
+                      </div>
+                    </div>
+
+                    {/* Kanan: Mockup UI Tanya Ustadz Anonim (Auto-Choreography 3 Fase) */}
+                    <div className="lg:col-span-7 min-w-0 w-full">
+                      <div className="w-full rounded-2xl border border-white/10 bg-[#0b1021]/90 p-4 sm:p-5 space-y-3.5 shadow-xl">
+                        {/* Top Bar Mockup */}
+                        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300">
+                              <MessageCircleQuestion className="h-4 w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-white truncate">
+                                Ruang Tanya Ustadz
+                              </p>
+                              <p className="font-mono text-[10px] text-slate-400">
+                                Jalur Konsultasi Pribadi
+                              </p>
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 shrink-0">
+                            <Lock className="h-3 w-3" />
+                            <span>Privat</span>
+                          </span>
+                        </div>
+
+                        {/* Toggle Mode Anonim */}
+                        <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3.5 py-2.5">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <EyeOff className="h-3.5 w-3.5 text-indigo-300 shrink-0" />
+                            <span className="text-[11px] font-medium text-indigo-100 truncate">
+                              Kirim sebagai Anonim (Identitas Disembunyikan)
+                            </span>
+                          </div>
+                          <span className="flex h-5 w-9 shrink-0 items-center justify-end rounded-full bg-indigo-500 p-0.5">
+                            <span className="h-4 w-4 rounded-full bg-white shadow-xs" />
+                          </span>
+                        </div>
+
+                        {/* Gelembung Pertanyaan Peserta */}
+                        <div className="rounded-2xl rounded-tr-sm border border-white/10 bg-white/[0.05] p-3.5 space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                            <span className="text-indigo-300 font-semibold">
+                              Penanya: Anonim
+                            </span>
+                            <span>19:42 WIB</span>
+                          </div>
+                          <p className="text-xs sm:text-[13px] leading-relaxed text-slate-100">
+                            &ldquo;Ustadz, bagaimana adab terbaik menasihati
+                            keluarga terkait ibadah tanpa membuat mereka
+                            tersinggung?&rdquo;
+                          </p>
+                        </div>
+
+                        {/* Status / Balasan Ustadz (Auto-Play sesuai demoStep) */}
+                        <div className="min-h-[76px] flex items-center">
+                          <AnimatePresence mode="wait">
+                            {demoStep === 2 ? (
+                              <motion.div
+                                key="balasan-ustadz"
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.25 }}
+                                className="w-full rounded-2xl rounded-tl-sm border border-emerald-400/30 bg-emerald-500/10 p-3.5 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between text-[10px] font-mono">
+                                  <span className="text-emerald-300 font-semibold flex items-center gap-1">
+                                    <Check className="h-3 w-3" />
+                                    Dijawab Ustadz · Hanya Anda yang Melihat
+                                  </span>
+                                  <span className="text-slate-400">19:50 WIB</span>
+                                </div>
+                                <p className="text-xs leading-relaxed text-emerald-50/95">
+                                  &ldquo;Mulailah dengan mendoakan mereka, pilih
+                                  waktu berdua yang tenang, dan sampaikan dengan
+                                  kata yang lembut penuh kasih sayang...&rdquo;
+                                </p>
+                              </motion.div>
+                            ) : (
+                              <motion.div
+                                key={`status-privasi-${demoStep}`}
+                                initial={{ opacity: 0, y: 6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.25 }}
+                                className="w-full flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-[11px] text-slate-300"
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-300" />
+                                  <span className="truncate">
+                                    {demoStep === 0
+                                      ? "Nama & email Anda otomatis disamarkan sebelum terkirim"
+                                      : "Pertanyaan diterima pengajar · Menunggu balasan privat"}
+                                  </span>
+                                </span>
+                                <span className="font-mono text-[10px] text-indigo-300 shrink-0">
+                                  {demoStep === 0 ? "Siap Kirim" : "Terkirim"}
+                                </span>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* ============================================================ *
+               *  KARTU 3 — ACAK SOAL ANTI-CONTEK (AUTO-SHUFFLE SPRING LOOP)   *
+               * ============================================================ */}
+              <div className="sticky top-[max(6rem,calc(50dvh-249px))] sm:top-[max(7.5rem,calc(50dvh-215px))] z-30">
+                <motion.div
+                  style={{ scale: card3Scale, y: card3Y }}
+                  className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#0c1222] via-[#111c36] to-[#080d1a] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_-18px_55px_rgba(0,0,0,0.4),0_32px_90px_-24px_rgba(15,23,42,0.65)] origin-top will-change-transform"
+                >
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ opacity: card3Dim }}
+                    className="pointer-events-none absolute inset-0 z-30 bg-black"
+                  />
+
+                  <div className="relative z-10 grid w-full gap-8 lg:grid-cols-12 items-center">
+                    {/* Kiri: Narasi Ringkas */}
+                    <div className="lg:col-span-5 min-w-0 space-y-4">
                       <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-300">
-                        03.02 · Acak Soal &amp; Opsi
+                        03.03 · Acak Soal &amp; Opsi
                       </span>
                       <h3
                         style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -1347,15 +1521,23 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
               </div>
 
               {/* ============================================================ *
-               *  KARTU 3 — PENGAWASAN SENYAP (LIVE PROCTOR AUTO-CHOREOGRAPHY) *
+               *  KARTU 4 — PENGAWASAN SENYAP (LIVE PROCTOR AUTO-CHOREOGRAPHY) *
                * ============================================================ */}
-              <div className="sticky top-28 sm:top-32 z-30">
-                <div className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#0f172a] via-[#1a132b] to-[#090d16] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_-22px_65px_rgba(0,0,0,0.5),0_32px_90px_-24px_rgba(15,23,42,0.75)]">
+              <div className="sticky top-[max(6.5rem,calc(50dvh-241px))] sm:top-[max(8.25rem,calc(50dvh-205px))] z-40">
+                <motion.div
+                  style={{ scale: card4Scale, y: card4Y }}
+                  className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#0f172a] via-[#1a132b] to-[#090d16] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_-22px_65px_rgba(0,0,0,0.5),0_32px_90px_-24px_rgba(15,23,42,0.75)] origin-top will-change-transform"
+                >
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ opacity: card4Dim }}
+                    className="pointer-events-none absolute inset-0 z-30 bg-black"
+                  />
                   <div className="relative z-10 grid w-full gap-8 lg:grid-cols-12 items-center">
                     {/* Kiri: Narasi Ringkas */}
                     <div className="lg:col-span-5 min-w-0 space-y-4">
                       <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-orange-300">
-                        03.03 · Pengawasan Senyap
+                        03.04 · Pengawasan Senyap
                       </span>
                       <h3
                         style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -1394,11 +1576,10 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                           </div>
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${
-                                proctorResetAktif
+                              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold transition-all ${proctorResetAktif
                                   ? "bg-[#2563eb] text-white ring-2 ring-blue-400/50"
                                   : "bg-white/10 text-slate-300"
-                              }`}
+                                }`}
                             >
                               <RotateCcw className="h-3 w-3" />
                               Reset
@@ -1418,24 +1599,22 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                               return (
                                 <div
                                   key={p.nama}
-                                  className={`rounded-xl border p-2.5 space-y-1.5 transition-all duration-500 ${
-                                    kenaPeringatan
+                                  className={`rounded-xl border p-2.5 space-y-1.5 transition-all duration-500 ${kenaPeringatan
                                       ? "bg-orange-500/15 border-orange-500/50 shadow-[0_0_20px_rgba(234,88,12,0.2)]"
                                       : "bg-white/[0.03] border-white/10"
-                                  }`}
+                                    }`}
                                 >
                                   <div className="flex items-center justify-between">
                                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[10px] font-bold">
                                       {p.inisial}
                                     </span>
                                     <span
-                                      className={`h-2 w-2 rounded-full ${
-                                        kenaPeringatan
+                                      className={`h-2 w-2 rounded-full ${kenaPeringatan
                                           ? "bg-[#ea580c] animate-ping"
                                           : p.status === "selesai"
-                                          ? "bg-blue-400"
-                                          : "bg-emerald-400"
-                                      }`}
+                                            ? "bg-blue-400"
+                                            : "bg-emerald-400"
+                                        }`}
                                     />
                                   </div>
                                   <div>
@@ -1449,15 +1628,15 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                                           kenaPeringatan
                                             ? "text-orange-300 font-semibold"
                                             : p.status === "selesai"
-                                            ? "text-blue-300"
-                                            : "text-emerald-300"
+                                              ? "text-blue-300"
+                                              : "text-emerald-300"
                                         }
                                       >
                                         {kenaPeringatan
                                           ? "1x Tab"
                                           : p.status === "selesai"
-                                          ? "Selesai"
-                                          : "Fokus"}
+                                            ? "Selesai"
+                                            : "Fokus"}
                                       </span>
                                     </p>
                                   </div>
@@ -1475,13 +1654,12 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -6 }}
                                 transition={{ duration: 0.25 }}
-                                className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[11px] ${
-                                  proctorAlertAktif
+                                className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-[11px] ${proctorAlertAktif
                                     ? "bg-orange-500/15 border-orange-500/40 text-orange-200"
                                     : proctorResetAktif
-                                    ? "bg-blue-500/15 border-blue-500/40 text-blue-200"
-                                    : "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
-                                }`}
+                                      ? "bg-blue-500/15 border-blue-500/40 text-blue-200"
+                                      : "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
+                                  }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
                                   {proctorAlertAktif ? (
@@ -1493,8 +1671,8 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                                     {proctorAlertAktif
                                       ? "Rizki Pratama berpindah tab (1/3 batas)"
                                       : proctorResetAktif
-                                      ? "Sesi Rizki Pratama di-reset 1 klik oleh pengajar"
-                                      : "Seluruh 42 peserta dalam sesi bersih & fokus"}
+                                        ? "Sesi Rizki Pratama di-reset 1 klik oleh pengajar"
+                                        : "Seluruh 42 peserta dalam sesi bersih & fokus"}
                                   </span>
                                 </div>
                                 <span className="font-mono text-[10px] shrink-0 opacity-80">
@@ -1503,6 +1681,129 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                               </motion.div>
                             </AnimatePresence>
                           </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+
+              {/* ============================================================ *
+               *  KARTU 5 — MINI-GAME HAFALAN JUZ 30 (KILLING TIME BERMANFAAT) *
+               * ============================================================ */}
+              <div className="sticky top-[max(7rem,calc(50dvh-233px))] sm:top-[max(9rem,calc(50dvh-195px))] z-50">
+                <div className="relative min-h-[540px] sm:min-h-[470px] flex items-center overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] bg-gradient-to-br from-[#062c22] via-[#0b1f2a] to-[#070d17] border border-white/15 p-6 sm:p-10 lg:p-12 text-white shadow-[0_-24px_70px_rgba(0,0,0,0.55),0_32px_90px_-24px_rgba(6,44,34,0.8)]">
+                  <div className="relative z-10 grid w-full gap-8 lg:grid-cols-12 items-center">
+                    {/* Kiri: Narasi Ringkas */}
+                    <div className="lg:col-span-5 min-w-0 space-y-4">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-amber-300">
+                        03.05 · Mini-Game Hafalan Juz 30
+                      </span>
+                      <h3
+                        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                        className="text-2xl sm:text-4xl font-normal leading-[1.22] text-white"
+                      >
+                        Isi Waktu Luang,{" "}
+                        <span className="italic text-emerald-200/85">
+                          Hafalan Tetap Terjaga.
+                        </span>
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-[1.85] text-slate-300">
+                        Selingan ringan yang tetap berpahala saat menunggu atau
+                        beristirahat. Susun kata demi kata surat Juz 30 dalam
+                        mode Menghafal maupun Murojaah, raih combo{" "}
+                        <span className="italic text-amber-200">MasyaAllah!</span>{" "}
+                        dan 3 bintang emas.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-[11px] font-mono text-emerald-200">
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>37 Surat Juz 30</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-1 text-[11px] font-mono text-amber-200">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Menghafal &amp; Murojaah</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Kanan: Mini Mockup Papan Mushaf & 6 Ubin Juz 30 (Auto-Play) */}
+                    <div className="lg:col-span-7 min-w-0 w-full">
+                      <div className="w-full rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 sm:p-5 space-y-3 shadow-xl">
+                        {/* HUD Atas Mini */}
+                        <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                          <span className="text-emerald-200 font-semibold">
+                            QS 114 · AN-NAS
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-0.5">
+                              {[1, 2, 3].map((n) => (
+                                <Star
+                                  key={n}
+                                  className="h-3 w-3 fill-amber-400 text-amber-400"
+                                />
+                              ))}
+                            </span>
+                            <span className="rounded-full bg-amber-400/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                              {demoStep === 2 ? "⚡ MasyaAllah! x5" : "Mode Murojaah"}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Kartu Kertas Mushaf Mini */}
+                        <div className="rounded-2xl border border-[#E7E0D0]/90 bg-[#FFFDF7] px-4 py-3.5 text-slate-900 shadow-inner space-y-2">
+                          <div className="rounded-lg bg-gradient-to-r from-emerald-700 to-teal-600 py-1 text-center text-sm sm:text-base font-bold text-white" dir="rtl">
+                            سورة الناس
+                          </div>
+                          <div
+                            dir="rtl"
+                            className="flex flex-wrap items-center justify-start gap-2 text-lg sm:text-xl font-bold leading-relaxed"
+                          >
+                            <span>قُلْ</span>
+                            <span>أَعُوذُ</span>
+                            <span>بِرَبِّ</span>
+                            <motion.span
+                              key={`slot-juz30-${demoStep}`}
+                              initial={{ scale: 0.92 }}
+                              animate={{ scale: 1 }}
+                              className={`inline-flex items-center justify-center rounded-lg px-2.5 py-0.5 transition-colors ${demoStep >= 1
+                                  ? "bg-emerald-100 text-emerald-900 ring-1 ring-emerald-400"
+                                  : "bg-[#FEF08A] text-slate-900/20 ring-2 ring-amber-400"
+                                }`}
+                            >
+                              ٱلنَّاسِ
+                            </motion.span>
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-emerald-600 text-xs text-emerald-700">
+                              ١
+                            </span>
+                            <span className="text-slate-900/15">مَلِكِ</span>
+                            <span className="text-slate-900/15">ٱلنَّاسِ</span>
+                          </div>
+                        </div>
+
+                        {/* 6 Ubin Pilihan Kata (3x2) */}
+                        <div className="grid grid-cols-3 gap-2" dir="rtl">
+                          {[
+                            { teks: "ٱلنَّاسِ", benar: true },
+                            { teks: "ٱلْفَلَقِ", benar: false },
+                            { teks: "صُدُورِ", benar: false },
+                            { teks: "ٱلْخَنَّاسِ", benar: false },
+                            { teks: "مَلِكِ", benar: false },
+                            { teks: "إِلَٰهِ", benar: false },
+                          ].map((u) => {
+                            const disorot = u.benar && demoStep >= 1;
+                            return (
+                              <div
+                                key={u.teks}
+                                className={`flex h-10 sm:h-11 items-center justify-center rounded-xl border text-sm sm:text-base font-bold transition-all ${disorot
+                                    ? "bg-emerald-500 border-emerald-300 border-b-[3px] border-b-emerald-700 text-white scale-[0.97]"
+                                    : "bg-[#FEFCE8] border-amber-300 border-b-[3px] border-b-amber-400 text-slate-900"
+                                  }`}
+                              >
+                                {u.teks}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -1570,10 +1871,10 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
               Jadikan Setiap Majelis Ilmu Lebih Berbekas.
             </h2>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
               <Link
                 href={tujuanUtama}
-                className="group inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-white text-slate-950 hover:bg-blue-50 px-8 py-3 text-sm font-semibold transition-all"
+                className="group inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-white text-slate-950 hover:bg-blue-50 px-7 py-3 text-sm font-semibold transition-all"
               >
                 <span>
                   {sudahLogin ? "Buka Ruang Ujian" : "Mulai Evaluasi Sekarang"}
@@ -1581,10 +1882,21 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
 
+              <a
+                href="https://github.com/azulzulzul/arkanacbt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2 rounded-full backdrop-blur-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 px-6 py-3 text-sm font-semibold text-emerald-100 transition-all"
+              >
+                <IkonGitHub className="h-4 w-4 text-emerald-300" />
+                <span>Install Gratis (GitHub)</span>
+                <ArrowUpRight className="h-3.5 w-3.5 opacity-80" />
+              </a>
+
               {pengaturan.leaderboard_publik && (
                 <Link
                   href="/leaderboard"
-                  className="inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2 rounded-full backdrop-blur-xl bg-white/10 hover:bg-white/20 border border-white/30 px-7 py-3 text-sm font-medium text-white transition-all"
+                  className="inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2 rounded-full backdrop-blur-xl bg-white/10 hover:bg-white/20 border border-white/30 px-6 py-3 text-sm font-medium text-white transition-all"
                 >
                   <Trophy className="h-4 w-4 text-orange-300" />
                   <span>Papan Peringkat</span>
@@ -1611,6 +1923,14 @@ export default function LandingBawaan({ pengaturan, sudahLogin }: Props) {
             </a>
             <a href="#jebakan-jiping" className="hover:text-white transition-colors">
               Jebakan Jiping
+            </a>
+            <a
+              href="https://github.com/azulzulzul/arkanacbt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition-colors"
+            >
+              GitHub
             </a>
             <Link href={tujuanUtama} className="text-white font-semibold hover:underline">
               {sudahLogin ? "Dasbor" : "Masuk"}

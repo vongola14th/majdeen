@@ -6,6 +6,7 @@ import {
 } from "@/lib/notif-otomatis";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 async function tanganiCron(request: NextRequest) {
   try {

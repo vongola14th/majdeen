@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import LandingBawaan from "@/components/LandingBawaan";
-import BannerInstallPwa from "@/components/BannerInstallPwa";
 import KreditArkana from "@/components/KreditArkana";
 import { dapatkanPenggunaSaatIni } from "@/lib/auth";
 import { cekStatusInstalasi } from "@/lib/instalasi";
@@ -45,22 +44,44 @@ export default async function HomePage() {
     redirect("/login");
   }
 
-  // Ambil daftar ujian publik yang sedang terbit (tanpa data sensitif)
+  // Ambil daftar ujian publik yang sedang terbit (tanpa kelas tertutup & bukan gerbang)
   let ujianPublik: Array<{ id: string; judul: string; deskripsi: string | null }> =
     [];
   try {
     const adminDb = buatKlienSupabaseAdmin();
-    const { data } = await adminDb
-      .from("ujian")
-      .select("id, judul, deskripsi")
-      .eq("status", "terbit")
-      .order("created_at", { ascending: false })
-      .limit(6);
-    ujianPublik = (data ?? []) as Array<{
-      id: string;
-      judul: string;
-      deskripsi: string | null;
-    }>;
+    const [{ data }, { data: kelasPublik }, { data: gerbangRows }] =
+      await Promise.all([
+        adminDb
+          .from("ujian")
+          .select("id, judul, deskripsi, kelas_id")
+          .eq("status", "terbit")
+          .order("created_at", { ascending: false })
+          .limit(24),
+        adminDb
+          .from("kelas")
+          .select("id")
+          .eq("status", "terbit")
+          .eq("mode_akses", "publik"),
+        adminDb.from("ujian_materi").select("ujian_id").eq("gerbang", true),
+      ]);
+    const setKelasPublik = new Set(
+      (kelasPublik || []).map((k: { id: string }) => k.id)
+    );
+    const setGerbang = new Set(
+      (gerbangRows || []).map((g: { ujian_id: string }) => g.ujian_id)
+    );
+    ujianPublik = (data ?? [])
+      .filter(
+        (u: { id: string; kelas_id?: string | null }) =>
+          !setGerbang.has(u.id) &&
+          (!u.kelas_id || setKelasPublik.has(u.kelas_id))
+      )
+      .slice(0, 6)
+      .map((u: { id: string; judul: string; deskripsi: string | null }) => ({
+        id: u.id,
+        judul: u.judul,
+        deskripsi: u.deskripsi,
+      }));
   } catch {
     ujianPublik = [];
   }
@@ -88,11 +109,6 @@ export default async function HomePage() {
             <footer className="bg-[#070b14] border-t border-white/10 py-4 text-center">
               <KreditArkana varian="gelap" rataTengah ukuran="xs" />
             </footer>
-            <BannerInstallPwa
-        namaSitus={pengaturan.nama_situs}
-        logoUrl={pengaturan.logo_url}
-        varian="melayang"
-      />
           </>
         );
       }
@@ -103,18 +119,11 @@ export default async function HomePage() {
 
   const sections = await ambilLandingSections();
   return (
-    <>
-      <LandingBawaan
-        pengaturan={pengaturan}
-        sections={sections}
-        ujianPublik={ujianPublik}
-        sudahLogin={false}
-      />
-      <BannerInstallPwa
-        namaSitus={pengaturan.nama_situs}
-        logoUrl={pengaturan.logo_url}
-        varian="melayang"
-      />
-    </>
+    <LandingBawaan
+      pengaturan={pengaturan}
+      sections={sections}
+      ujianPublik={ujianPublik}
+      sudahLogin={false}
+    />
   );
 }

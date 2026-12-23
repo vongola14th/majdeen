@@ -4,7 +4,10 @@ import HeaderHalamanAdmin from "@/components/HeaderHalamanAdmin";
 import { wajibLogin } from "@/lib/auth";
 import { buatKlienSupabaseAdmin } from "@/lib/supabase/admin";
 import { ambilPengaturanSitusSegar } from "@/lib/pengaturan";
-import { ELEMEN_DEFAULT_SERTIFIKAT } from "@/lib/sertifikat";
+import {
+  ELEMEN_DEFAULT_SERTIFIKAT,
+  LATAR_DEFAULT_SERTIFIKAT,
+} from "@/lib/sertifikat";
 import type { TemplateSertifikat } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -33,18 +36,30 @@ export default async function AdminSertifikatPage() {
     templateData = firstTemplate;
   }
 
-  const template: TemplateSertifikat = (templateData as TemplateSertifikat) || {
-    id: "default-template",
-    nama: "Template Sertifikat Standar",
-    adalah_bawaan: true,
-    aktif: true,
-    latar_path: "/sertifikat-dummy.png",
-    lebar_asli: 1754,
-    tinggi_asli: 1240,
-    elemen_json: ELEMEN_DEFAULT_SERTIFIKAT,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
+  const templateMentah = templateData as TemplateSertifikat | null;
+  const latarEfektif =
+    !templateMentah?.latar_path ||
+    templateMentah.latar_path === "/sertifikat-dummy.png"
+      ? LATAR_DEFAULT_SERTIFIKAT
+      : templateMentah.latar_path;
+
+  const template: TemplateSertifikat = templateMentah
+    ? {
+        ...templateMentah,
+        latar_path: latarEfektif,
+      }
+    : {
+        id: "default-template",
+        nama: "Template Sertifikat Standar",
+        adalah_bawaan: true,
+        aktif: true,
+        latar_path: LATAR_DEFAULT_SERTIFIKAT,
+        lebar_asli: 1754,
+        tinggi_asli: 1240,
+        elemen_json: ELEMEN_DEFAULT_SERTIFIKAT,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
 
   // 2. Ambil contoh peserta lulus & logo situs untuk pratinjau
   const [{ data: pesertaLulusRaw }, pengaturanSitus] = await Promise.all([

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   LayoutDashboard,
   BookOpen,
+  BookMarked,
   MessageSquareText,
   Bell,
   BarChart3,
@@ -136,6 +137,15 @@ export default function AdminSidebar({
       tepat: true,
       tampil: true,
       grup: "Utama",
+    },
+    {
+      href: "/admin/materi",
+      label: "Kelas & Materi",
+      labelSingkat: "Materi",
+      ikon: BookMarked,
+      tepat: false,
+      tampil: true,
+      grup: "Akademik",
     },
     {
       href: "/admin/ujian",

@@ -141,7 +141,7 @@ export default function DetailPengumumanClient({
           {/* Isi WYSIWYG (Sudah Disanitasi Server) */}
           <div
             dir="auto"
-            className="prose prose-sm sm:prose-base dark:prose-invert max-w-none text-slate-700 dark:text-slate-200 leading-relaxed"
+            className="konten-html text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed"
             dangerouslySetInnerHTML={{ __html: item.isi_html }}
           />
 

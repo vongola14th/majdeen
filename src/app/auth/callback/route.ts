@@ -6,6 +6,7 @@ import {
   cekIzinPendaftaranBaru,
   sinkronkanProfilPengguna,
 } from "@/lib/auth";
+import { validasiPathLanjut } from "@/lib/akses-kelas";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -32,16 +33,24 @@ export async function GET(request: Request) {
       }
 
       const profil = await sinkronkanProfilPengguna(data.user);
-
-      if (next && next.startsWith("/")) {
-        return NextResponse.redirect(`${origin}${next}`);
-      }
+      const nextAman = validasiPathLanjut(next, profil.peran);
 
       if (!apakahProfilLengkap(profil)) {
-        return NextResponse.redirect(`${origin}/profil?lengkapi=1`);
+        const profilUrl = nextAman
+          ? `${origin}/profil?lengkapi=1&lanjut=${encodeURIComponent(nextAman)}`
+          : `${origin}/profil?lengkapi=1`;
+        return NextResponse.redirect(profilUrl);
       }
 
-      if (profil.peran === "admin" || profil.peran === "editor_soal") {
+      if (nextAman) {
+        return NextResponse.redirect(`${origin}${nextAman}`);
+      }
+
+      if (
+        profil.peran === "admin" ||
+        profil.peran === "demo_admin" ||
+        profil.peran === "editor_soal"
+      ) {
         return NextResponse.redirect(`${origin}/admin`);
       }
 
